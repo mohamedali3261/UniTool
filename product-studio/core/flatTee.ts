@@ -338,14 +338,13 @@ export function flatTeeMesh(color: string, a: Appearance) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const label = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.25, 0.055),
+      companyNeckLabelGeometry(a.wrinkles),
       new THREE.MeshStandardMaterial({
         map: texture,
         roughness: 1,
         side: THREE.DoubleSide,
       }),
     );
-    label.geometry.translate(0, 1.13, -0.065);
     label.name = "company-neck-label";
     group.add(label);
   }
@@ -429,4 +428,22 @@ export function flatTeeMesh(color: string, a: Appearance) {
     group.scale.y = 1.04;
   }
   return group;
+}
+
+/** Stitched label follows the inner back shell, with a small anti-z-fighting offset. */
+export function companyNeckLabelGeometry(wrinkles: number) {
+  const geometry = new THREE.PlaneGeometry(0.25, 0.075, 24, 8),
+    p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      baseY = 1.015 + p.getY(i);
+    p.setXYZ(
+      i,
+      x,
+      baseY + backNeckLift(x, baseY),
+      -teeSurfaceDepth(x, baseY, wrinkles) + 0.0015,
+    );
+  }
+  geometry.computeVertexNormals();
+  return geometry;
 }

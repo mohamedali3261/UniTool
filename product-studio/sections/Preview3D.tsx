@@ -1,3 +1,4 @@
+import { teePrintGeometry, teePrintViewport } from "../core/teePrinting";
 import { deformTeeGeometry } from "../core/teeStyles";
 import { parseGarmentGlb, glbBuffer, disposeGlb } from "../core/glb";
 import { teeSurfaceDepth } from "../core/flatTee";
@@ -431,7 +432,18 @@ export const Preview3D = forwardRef<
             previous.color === project.color
           )
             return;
-          const canvas = await drawArtwork(project.sides[face]);
+          const fullTee =
+            project.product === "tee" &&
+            !project.customModel &&
+            (face === "front" || face === "back");
+          const canvas = fullTee
+            ? await drawArtwork(
+                project.sides[face],
+                1536,
+                1280,
+                teePrintViewport,
+              )
+            : await drawArtwork(project.sides[face]);
           if (cancelled) return;
           printed.current.set(face, {
             group,
@@ -483,6 +495,16 @@ export const Preview3D = forwardRef<
             polygonOffsetFactor: -1,
             toneMapped: false,
           });
+          if (fullTee) {
+            const torso = group.getObjectByName("torso") as THREE.Mesh;
+            const print = new THREE.Mesh(
+              teePrintGeometry(torso.geometry, face === "back"),
+              material,
+            );
+            print.name = "print-" + face;
+            group.add(print);
+            return;
+          }
           const plane = new THREE.PlaneGeometry(1.25, 1.25, 48, 48),
             p = plane.attributes.position;
           for (let i = 0; i < p.count; i++) {

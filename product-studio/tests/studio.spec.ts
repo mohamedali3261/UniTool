@@ -1576,3 +1576,33 @@ test("pattern atlas shows six-piece tee overview and working drafting controls",
     page.getByRole("button", { name: "وحدة الخريطة cm", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+test("tee printing remains visible below the old square and follows the back too", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "إضافة مستطيل", exact: true }).click();
+  await page.getByLabel("لون التصميم", { exact: true }).fill("#ff00ff");
+  await page.getByLabel("Y", { exact: true }).fill("1100");
+  await page.getByRole("button", { name: "عرض مقسوم", exact: true }).click();
+  const magenta = () =>
+    page.evaluate(() => {
+      const src =
+        document.querySelector<HTMLCanvasElement>(".ps-three canvas")!;
+      const c = document.createElement("canvas");
+      c.width = src.width;
+      c.height = src.height;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(src, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let count = 0;
+      for (let i = 0; i < d.length; i += 4)
+        if (d[i] > 170 && d[i + 2] > 170 && d[i + 1] < 100) count++;
+      return count;
+    });
+  await expect.poll(magenta, { timeout: 15000 }).toBeGreaterThan(200);
+  await page
+    .getByRole("button", { name: "نسخ التصميم للجزء المقابل", exact: true })
+    .click();
+  await page.getByRole("button", { name: "الوجه الخلفي", exact: true }).click();
+  await expect.poll(magenta, { timeout: 15000 }).toBeGreaterThan(200);
+});
