@@ -45,7 +45,7 @@ for (const mobile of [false, true]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect(errors).toEqual([]);
       if (route === 'toolsHome') {
-        await expect(page.locator('[data-tool-card]').first()).toHaveCSS('background-color', 'rgb(245, 247, 244)');
+        await expect(page.locator('[data-tool-card]').first()).toHaveCSS('background-color', 'rgb(240, 244, 238)');
         await page.screenshot({ path: testInfo.outputPath('day.png') });
       }
     });

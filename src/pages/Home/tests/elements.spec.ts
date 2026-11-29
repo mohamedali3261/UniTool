@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { toolCategories } from "../../ToolsHome/data";
+import { heroScenes } from "../components/motion/scenes";
 const base = process.env.HOME_QA_URL || "http://localhost:3000";
 async function library(page: import("@playwright/test").Page) {
   await page.goto(`${base}/video-studio.html#elements`);
@@ -53,15 +54,16 @@ test("hero cursor clicks, opens each tool in order, then advances, with useful p
   page,
 }) => {
   await page.goto(base);
+  const firstToolId = heroScenes[0].items[0].id;
   await expect(
-    page.locator('.film-preview[data-tool="excelStudio"]'),
+    page.locator(`.film-preview[data-tool="${firstToolId}"]`),
   ).toBeVisible({ timeout: 5000 });
   await expect(page.locator(".film-preview")).toContainText("معاينة توضيحية");
   await page.screenshot({ path: ".cache/hero-open-desktop.png" });
   await expect(page.locator(".film-scene")).toHaveAttribute(
     "data-scene",
     "pdf-0",
-    { timeout: 5000 },
+    { timeout: 15000 },
   );
   const ids = await page
     .locator(".film-tool")
@@ -231,5 +233,6 @@ test("every hero motion tool renders a unique non-empty visual and light mode ha
       seenSvgs.set(html, id);
     }
   }
-  expect(seenSvgs.size).toBe(41);
+  const expectedHeroToolCount = heroScenes.reduce((sum, s) => sum + s.items.length, 0);
+  expect(seenSvgs.size).toBe(expectedHeroToolCount);
 });

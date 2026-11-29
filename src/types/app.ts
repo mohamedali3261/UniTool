@@ -31,6 +31,7 @@ export type PageId =
   | 'qrScanner'
   | 'formatConverter'
   | 'videoFrames'
+  | 'videoCutter'
   | 'pdfSigner';
 
 export type FileHandoffTarget = 'imageCropper' | 'imageCompressor' | 'imageToPdf' | 'documentScanner';

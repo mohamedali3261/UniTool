@@ -24,8 +24,8 @@ async function expectDownload(page: Page, trigger: () => Promise<void>, label: s
 
 test.describe('tool downloads', () => {
   test('QR code tool saves a PNG file', async ({ page }) => {
-    await page.goto('/app.html#qrCodeGenerator');
-    const input = page.locator('textarea, input[type="text"]').first();
+    await page.goto('/app.html#qrCode');
+    const input = page.locator('textarea, input[type="url"], input[type="text"]').first();
     await input.waitFor({ state: 'visible' });
     await input.fill('https://unitool.test/download-check');
 
@@ -38,8 +38,8 @@ test.describe('tool downloads', () => {
   });
 
   test('download popup opens, naming is preserved and the file is saved again', async ({ page }) => {
-    await page.goto('/app.html#qrCodeGenerator');
-    const input = page.locator('textarea, input[type="text"]').first();
+    await page.goto('/app.html#qrCode');
+    const input = page.locator('textarea, input[type="url"], input[type="text"]').first();
     await input.waitFor({ state: 'visible' });
     await input.fill('https://unitool.test/download-center');
 
@@ -80,7 +80,7 @@ test.describe('tool downloads', () => {
 
 test.describe('download plumbing', () => {
   test('blob URLs survive the click and anchors stay attached', async ({ page }) => {
-    await page.goto('/app.html#qrCodeGenerator');
+    await page.goto('/app.html#qrCode');
     const result = await page.evaluate(async () => {
       // Vite serves source modules in dev; the URL is only resolved at runtime.
       const moduleUrl = ['', 'src', 'utils', 'download.ts'].join('/');
@@ -102,8 +102,8 @@ test.describe('download plumbing', () => {
   });
 
   test('the popup re-save works after the blob URL would have been revoked', async ({ page }) => {
-    await page.goto('/app.html#qrCodeGenerator');
-    const input = page.locator('textarea, input[type="text"]').first();
+    await page.goto('/app.html#qrCode');
+    const input = page.locator('textarea, input[type="url"], input[type="text"]').first();
     await input.waitFor({ state: 'visible' });
     await input.fill('https://unitool.test/guard');
 

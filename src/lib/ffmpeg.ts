@@ -5,6 +5,8 @@
 
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
+import coreURL from '@ffmpeg/core?url';
+import wasmURL from '@ffmpeg/core/wasm?url';
 import { CompressionSettings } from '../types';
 
 let ffmpeg: FFmpeg | null = null;
@@ -23,11 +25,18 @@ export const loadFFmpeg = async (): Promise<FFmpeg> => {
 
   loadPromise = (async () => {
     try {
-      const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
-      await instance.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
-      });
+      try {
+        await instance.load({
+          coreURL: new URL(coreURL, location.href).href,
+          wasmURL: new URL(wasmURL, location.href).href,
+        });
+      } catch {
+        const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+        await instance.load({
+          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+        });
+      }
       console.log('[FFmpeg] Load successful');
       return instance;
     } catch (error) {

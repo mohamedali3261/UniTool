@@ -16,7 +16,6 @@ import { Sidebar } from './components/Sidebar';
 import { MobileMenu } from './components/MobileMenu';
 import { PageRouter } from './components/PageRouter';
 import { Footer } from './components/Footer';
-import { LoadingScreen } from './components/LoadingScreen';
 import { ToolErrorBoundary } from './components/ToolErrorBoundary';
 import { ToolNavigationBar } from './components/ToolNavigationBar';
 import { useAudioProcessor } from './hooks/useAudioProcessor';
@@ -49,18 +48,6 @@ export default function App() {
     } catch { return 'ar'; }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [minDelayDone, setMinDelayDone] = useState<boolean>(() => {
-    try {
-      if (sessionStorage.getItem('unitool.tools.splash') === '1') return true;
-      if (document.referrer && new URL(document.referrer).origin === window.location.origin) {
-        sessionStorage.setItem('unitool.tools.splash', '1');
-        return true;
-      }
-    } catch {
-      /* ignore blocked storage */
-    }
-    return false;
-  });
   const t = translations[lang];
 
   useEffect(() => {
@@ -70,15 +57,6 @@ export default function App() {
   useEffect(() => {
     if (currentPage === 'siteStorage') window.location.assign('/storage.html');
   }, [currentPage]);
-
-  useEffect(() => {
-    if (minDelayDone) return;
-    const timer = setTimeout(() => {
-      try { sessionStorage.setItem('unitool.tools.splash', '1'); } catch { /* ignore */ }
-      setMinDelayDone(true);
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [minDelayDone]);
 
   // Keep React tool state synchronized with browser Back / Forward & URL hash changes
   useEffect(() => {
@@ -161,10 +139,6 @@ export default function App() {
     hasIdleFiles,
     hasCompletedFiles,
   } = useAudioProcessor(lang, t);
-
-  if (!minDelayDone) {
-    return <LoadingScreen />;
-  }
 
   return (
     <div className="tools-app-shell flex flex-col h-screen bg-[#0F1115] text-[#D1D5DB] font-sans selection:bg-emerald-500/30 overflow-hidden pt-16" dir={lang === 'ar' ? 'rtl' : 'ltr'}>

@@ -30,6 +30,7 @@ import { DocumentScanner } from '../pages/DocumentScanner';
 import { QrScanner } from '../pages/QrScanner';
 import { FormatConverter } from '../pages/FormatConverter';
 import { VideoFrames } from '../pages/VideoFrames';
+import { VideoCutter } from '../pages/VideoCutter';
 import { PdfSigner } from '../pages/PdfSigner';
 import { ToolsHome } from '../pages/ToolsHome';
 
@@ -113,6 +114,8 @@ export function PageRouter({
       return <FormatConverter {...p} onNavigate={onNavigate} />;
     case 'videoFrames':
       return <VideoFrames {...p} onNavigate={onNavigate} />;
+    case 'videoCutter':
+      return <VideoCutter lang={lang} />;
     case 'pdfSigner':
       return <PdfSigner {...p} onNavigate={onNavigate} />;
     case 'videoToGif':

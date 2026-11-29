@@ -77,9 +77,12 @@ html[data-tools-theme]
   :is(
     [class*='bg-[#08090C]'],
     [class*='bg-[#0A0C0F]'],
+    [class*='bg-[#0B0D11]'],
     [class*='bg-[#0B0E17]'],
     [class*='bg-[#0C0E12]'],
+    [class*='bg-[#0D0F13]'],
     [class*='bg-[#0F1115]'],
+    [class*='bg-[#111418]'],
     [class*='bg-[#14171C]'],
     [class*='bg-[#1a1f26]'],
     [class*='bg-[#1C2541]'],
@@ -95,6 +98,8 @@ html[data-tools-theme]
   .tools-app-shell
   :is(
     [class*='bg-[#1A1D23]'],
+    [class*='bg-[#1E2127]'],
+    [class*='bg-[#1E2229]'],
     [class*='bg-[#2D3139]'],
     [class*='bg-gray-8'],
     [class*='bg-slate-8'],
@@ -340,6 +345,8 @@ html[data-tools-theme]
   .tools-app-shell
   button:is(
     [class*='bg-[#1A1D23]'],
+    [class*='bg-[#1E2127]'],
+    [class*='bg-[#1E2229]'],
     [class*='bg-[#14171C]'],
     [class*='bg-[#2D3139]'],
     [class*='bg-white/['],

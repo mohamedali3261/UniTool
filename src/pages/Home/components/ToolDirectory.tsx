@@ -46,15 +46,15 @@ export function ToolDirectory({
       : [];
   const featuredIds = [
     "siteStorage",
+    "productStudio",
     "cvStudio",
-    "teacherBoard",
     "excelStudio",
+    "teacherBoard",
+    "fontLab",
     "pdfMerger",
     "imageCropper",
-    "videoMerger",
+    "videoCutter",
     "compress",
-    "qrCode",
-    "pdfSigner",
   ];
   const visible =
     q || expanded || category !== "all"
