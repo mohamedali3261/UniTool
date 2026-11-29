@@ -2,6 +2,7 @@ import type { TeeStyle } from "./teeStyles";
 import { gradientPositions, type FabricType, type Gradient } from "./materials";
 import * as THREE from "three";
 export interface Appearance {
+  brandName?: string;
   teeStyle?: TeeStyle;
   previewQuality?: "auto" | "full" | "half" | "quarter";
   material?: FabricType;

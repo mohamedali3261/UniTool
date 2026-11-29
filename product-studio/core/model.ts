@@ -229,6 +229,12 @@ export function parseProject(text: string): Project {
     !teeStyles.some((s) => s.id === p.appearance.teeStyle)
   )
     throw Error("Invalid T-shirt style");
+  if (
+    p.appearance.brandName !== undefined &&
+    (typeof p.appearance.brandName !== "string" ||
+      p.appearance.brandName.length > 40)
+  )
+    throw Error("Invalid company label");
   p.appearance.hanger ??= false;
   p.appearance.backdrop ??= "studio";
   if (

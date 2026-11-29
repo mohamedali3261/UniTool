@@ -1,3 +1,4 @@
+import { armholePoint, armholeX, armholeIndent } from "./garmentDetails";
 import { deformTeeGeometry } from "./teeStyles";
 import * as THREE from "three";
 import {
@@ -113,7 +114,7 @@ export function teeSurfaceDepth(x: number, y: number, wrinkles: number) {
     Math.exp(-(((y - 0.38) / 0.7) ** 2));
   const inflated =
     0.065 +
-    0.12 * Math.exp(-((x / 0.83) ** 6)) * (0.8 + 0.2 * Math.cos(y * 1.5)) +
+    0.19 * Math.exp(-((x / 0.83) ** 6)) * (0.8 + 0.2 * Math.cos(y * 1.5)) +
     0.035 *
       Math.exp(
         -(((Math.abs(x) - 1.03) / 0.4) ** 2) - ((y - 0.63) / 0.55) ** 2,
@@ -121,7 +122,10 @@ export function teeSurfaceDepth(x: number, y: number, wrinkles: number) {
     (vertical + hem + arms) * wrinkles * fade;
   // Front and back meet only along sewn seams; opening edges retain their separation.
   const t = Math.min(1, Math.max(0, seamDistance(x, y) - 0.00001) / 0.22);
-  return inflated * Math.sqrt(Math.max(0, 2 * t - t * t));
+  return Math.max(
+    0,
+    inflated * Math.sqrt(Math.max(0, 2 * t - t * t)) - armholeIndent(x, y),
+  );
 }
 export function flatTeeMesh(color: string, a: Appearance) {
   const group = new THREE.Group();
@@ -174,7 +178,7 @@ export function flatTeeMesh(color: string, a: Appearance) {
     const cx = t.reduce((s, v) => s + v[0] / 3, 0),
       cy = t.reduce((s, v) => s + v[1] / 3, 0),
       name =
-        Math.abs(cx) > 0.79 && cy > 0.21
+        Math.abs(cx) > armholeX(cy) && cy > 0.21
           ? cx < 0
             ? "leftSleeve"
             : "rightSleeve"
@@ -294,6 +298,57 @@ export function flatTeeMesh(color: string, a: Appearance) {
     0.009,
     rib,
   );
+  const thread = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(color).multiplyScalar(0.77),
+    roughness: 1,
+  });
+  // Set-in sleeve seams follow a curved armhole on both panels, not a straight UV border.
+  for (const sign of [-1, 1])
+    for (const face of [-1, 1]) {
+      const points = Array.from({ length: 51 }, (_, i) => {
+        const p = armholePoint(i / 50, sign);
+        return new THREE.Vector3(
+          p.x,
+          p.y,
+          face * (teeSurfaceDepth(p.x, p.y, a.wrinkles) + 0.003),
+        );
+      });
+      seam(points, 0.0024, thread);
+    }
+  // Woven company label on the inside back neck, visible through the open front neckline.
+  if (a.brandName?.trim() && typeof document !== "undefined") {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 192;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#eee9d9";
+    ctx.fillRect(0, 0, 512, 192);
+    ctx.strokeStyle = "#bcb9a9";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 5]);
+    ctx.strokeRect(12, 12, 488, 168);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#293b31";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold 45px Arial";
+    ctx.fillText(a.brandName.trim(), 256, 66, 450);
+    ctx.font = "21px Arial";
+    ctx.fillText("ORIGINAL • STUDIO", 256, 135, 440);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.25, 0.055),
+      new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 1,
+        side: THREE.DoubleSide,
+      }),
+    );
+    label.geometry.translate(0, 1.13, -0.065);
+    label.name = "company-neck-label";
+    group.add(label);
+  }
   // Narrow rib-knit neck binding follows both open boundaries, never caps the neck.
   for (const sign of [1, -1]) {
     const band = new THREE.PlaneGeometry(1, 1, 64, 4),
