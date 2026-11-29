@@ -1,6 +1,27 @@
 import * as THREE from "three";
 export const teeStyles = [
   {
+    id: "relaxed",
+    ar: "ريلاكس — مريح",
+    en: "Relaxed fit",
+    detail: "صدر أوسع وطول متوازن",
+    description: "Roomy chest · balanced length",
+  },
+  {
+    id: "cropped",
+    ar: "كروب — قصير",
+    en: "Cropped tee",
+    detail: "طول قصير وكم متوازن",
+    description: "Short hem · balanced sleeves",
+  },
+  {
+    id: "cap",
+    ar: "كم كاب — رياضي",
+    en: "Cap sleeve",
+    detail: "كم أقصر وقصة رياضية",
+    description: "Short cap sleeve · athletic body",
+  },
+  {
     id: "classic",
     ar: "كلاسيك — رقبة دائرية",
     en: "Classic crew neck",
@@ -51,17 +72,41 @@ export const teeStyles = [
   },
 ] as const;
 export type TeeStyle = (typeof teeStyles)[number]["id"];
+export type GarmentCut = TeeStyle | "sweat" | "sweat-relaxed";
 /** Continuous coordinate deformation shared by cloth, lining, seams and print. UVs stay unchanged. */
 export function teePoint(
   x: number,
   y: number,
   z: number,
-  style: TeeStyle = "classic",
+  style: GarmentCut = "classic",
 ) {
   const arm = THREE.MathUtils.smoothstep(Math.abs(x), 0.77, 1.4);
   let xx = x,
     yy = y,
     zz = z;
+  if (style === "sweat" || style === "sweat-relaxed") {
+    const distance = (Math.abs(x) - 0.76) * 0.78 - (y - 0.88) * 0.625;
+    const extension =
+      THREE.MathUtils.smoothstep(distance, 0, 0.85) *
+      THREE.MathUtils.smoothstep(Math.abs(x), 0.8, 1.04);
+    xx = x + Math.sign(x) * extension * (style === "sweat" ? -0.22 : 0.04);
+    yy = y - extension * (style === "sweat" ? 1.4 : 1.5);
+    zz = z * 1.85;
+  }
+  if (style === "relaxed") {
+    xx = x * 1.08;
+    yy = 1.08 + (y - 1.08) * 1.03;
+    zz = z * 1.08;
+  }
+  if (style === "cropped") {
+    xx = x * 1.06;
+    yy = 1.08 + (y - 1.08) * 0.74;
+  }
+  if (style === "cap") {
+    xx = x * (0.96 - arm * 0.12);
+    yy = y + arm * 0.1;
+    zz = z * 0.94;
+  }
   if (style === "boxy") {
     xx = x * 1.16;
     yy = 1.08 + (y - 1.08) * 0.86;
@@ -102,7 +147,7 @@ export function teePoint(
   }
   return new THREE.Vector3(xx, yy, zz);
 }
-export function deformTeeGeometry(g: THREE.BufferGeometry, style: TeeStyle) {
+export function deformTeeGeometry(g: THREE.BufferGeometry, style: GarmentCut) {
   if (style === "classic") return;
   const p = g.getAttribute("position"),
     n = g.getAttribute("normal"),

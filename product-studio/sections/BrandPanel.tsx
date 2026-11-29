@@ -16,6 +16,7 @@ export function BrandPanel({
     () => setName(project.appearance.brandName ?? ""),
     [project.appearance.brandName],
   );
+  if (["pants", "shorts", "tote"].includes(project.product)) return null;
   return (
     <section>
       <div className="ps-section-head">

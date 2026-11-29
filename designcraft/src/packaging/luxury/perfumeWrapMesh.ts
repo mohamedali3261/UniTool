@@ -72,7 +72,7 @@ export function buildPerfumeWrap(
     root,
     "wrap-spine",
   );
-  const spine = new THREE.Mesh(new THREE.PlaneGeometry(z, h), m.side);
+  const spine = new THREE.Mesh(new THREE.PlaneGeometry(z, h), m.left ?? m.side);
   spine.position.set(-w / 2 - t - 0.001, 0, 0);
   spine.rotation.y = -Math.PI / 2;
   root.add(spine);

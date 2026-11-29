@@ -1,6 +1,6 @@
 import { loadStudioFonts } from "./advanced";
 import {
-  printParts,
+  availableParts,
   partNames,
   type Project,
   type Side,
@@ -59,7 +59,7 @@ export function productionEntries(project: Project) {
     dpi: number;
     bounds: ReturnType<typeof rotatedBounds>;
   }[] = [];
-  for (const part of printParts) {
+  for (const part of availableParts(project.product)) {
     const layers = project.sides[part].filter(
       (l) => l.visible && l.opacity > 0,
     );
@@ -97,7 +97,7 @@ export async function specSheet(project: Project, ar: boolean) {
   pdf.setSubject(
     "Print-area measurements only; not a garment cutting pattern.",
   );
-  for (const part of printParts) {
+  for (const part of availableParts(project.product)) {
     const rows = entries.filter((e) => e.part === part);
     if (!rows.length) continue;
     for (let start = 0; start < rows.length; start += 8) {

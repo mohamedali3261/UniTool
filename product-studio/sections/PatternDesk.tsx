@@ -1,3 +1,5 @@
+import { availableParts, garmentLayout } from "../core/garmentLayout";
+import { PatternTrims } from "./PatternTrims";
 import { PatternRulers } from "./PatternRulers";
 import { NeckRibOverview } from "./NeckRibOverview";
 import { gradientPositions } from "../core/materials";
@@ -91,16 +93,7 @@ export function PatternDesk({
     scale: number;
     svg: SVGSVGElement;
   } | null>(null);
-  const parts =
-    project.product === "tote"
-      ? printParts.slice(0, 2)
-      : project.product === "hoodie"
-        ? printParts
-        : printParts.slice(0, 4);
-  const body =
-    "M38 35 L77 22 Q120 72 163 22 L202 35 Q184 58 188 91 Q190 103 199 108 L198 283 L42 283 L41 108 Q50 103 52 91 Q56 58 38 35 Z";
-  const sleeve = "M22 70 Q66 65 120 20 Q174 65 218 70 L175 280 L65 280 Z";
-  const hood = "M30 280 L30 135 Q28 25 160 20 Q205 100 208 280 Z";
+  const parts = availableParts(project.product);
   return (
     <section
       className={`ps-pattern-desk ps-pattern-atlas ${project.product === "tee" ? "ps-atlas-tee" : ""}`}
@@ -213,26 +206,19 @@ export function PatternDesk({
             )}
             {parts.map((part, index) => {
               const isBody = part === "front" || part === "back",
-                isSleeve = part.includes("Sleeve"),
-                path = isBody
-                  ? part === "back"
-                    ? body.replace("Q120 72", "Q120 42")
-                    : body
-                  : isSleeve
-                    ? project.product === "tee"
-                      ? "M32 90 C60 88 73 72 90 48 C105 28 135 28 150 48 C167 72 180 88 208 90 L202 165 Q120 173 38 165 Z"
-                      : sleeve
-                    : hood;
-              const box = isBody
-                ? { x: 55, y: 84, size: 130 }
-                : isSleeve
-                  ? { x: 22, y: 20, size: 196 }
-                  : { x: 30, y: 20, size: 190 };
+                isSleeve = part.includes("Sleeve");
+              const { path, box } = garmentLayout(
+                project.product,
+                part,
+                project.appearance.teeStyle,
+              );
               const active = side === part,
                 clip = `${uid}-${part}`;
               return (
                 <div
                   key={part}
+                  data-product-part={part}
+                  data-product-kind={project.product}
                   className={`ps-pattern-card ${isSleeve ? "is-sleeve" : ""} ${active ? "active" : ""}`}
                   role="button"
                   tabIndex={0}
@@ -336,19 +322,43 @@ export function PatternDesk({
                       )}
 
                       <clipPath id={clip}>
-                        <path d={path} />
+                        <path d={path} clipRule="evenodd" fillRule="evenodd" />
                       </clipPath>
                     </defs>
                     <path
                       d={path}
+                      fillRule="evenodd"
+                      data-layout-shape={project.product}
                       fill={
-                        project.appearance.gradient
-                          ? `url(#${clip}-fabric)`
-                          : project.color
+                        (part === "back" || part.endsWith("Back")) &&
+                        project.appearance.backColor
+                          ? project.appearance.backColor
+                          : project.appearance.gradient
+                            ? `url(#${clip}-fabric)`
+                            : project.color
                       }
                       stroke={active ? "#a8bb94" : "#818675"}
                       strokeWidth="1"
                     />
+                    {project.product === "hoodie" && part === "front" && (
+                      <path
+                        d="M78 185 L66 236 Q120 245 174 236 L162 185 Z"
+                        fill="none"
+                        stroke="#b6c7b380"
+                        strokeWidth="1"
+                        pointerEvents="none"
+                      />
+                    )}
+                    {project.product === "tote" && (
+                      <path
+                        d="M54 106 H186 M58 265 H182"
+                        fill="none"
+                        stroke="#b6c7b380"
+                        strokeDasharray="3 2"
+                        pointerEvents="none"
+                      />
+                    )}
+                    <PatternTrims project={project} part={part} clip={clip} />
                     <path
                       d="M120 30 V290"
                       stroke="#5c655850"

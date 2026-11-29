@@ -7,7 +7,8 @@ import {
 } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { LuxuryDesign, LuxuryFace } from "./model";
+import { luxuryFaces, type LuxuryDesign } from "./model";
+import { poseLuxury } from "./motion";
 import { faceCanvas } from "./artwork";
 import { buildLuxuryBox, disposeLuxury, type LuxuryMaterials } from "./mesh";
 export interface LuxuryPreviewHandle {
@@ -16,8 +17,8 @@ export interface LuxuryPreviewHandle {
 }
 export const LuxuryPreview = forwardRef<
   LuxuryPreviewHandle,
-  { design: LuxuryDesign; opening: number; ar: boolean }
->(function LuxuryPreview({ design, opening, ar }, ref) {
+  { design: LuxuryDesign; opening: number; exploded?: number; ar: boolean }
+>(function LuxuryPreview({ design, opening, exploded = 0, ar }, ref) {
   const host = useRef<HTMLDivElement>(null),
     [error, setError] = useState(""),
     [ready, setReady] = useState(false),
@@ -31,6 +32,8 @@ export const LuxuryPreview = forwardRef<
       render: () => void;
       fit: () => void;
     } | null>(null);
+  const pose = useRef({ opening, exploded });
+  pose.current = { opening, exploded };
   const pending = useRef<Promise<void>>(Promise.resolve());
   useImperativeHandle(
     ref,
@@ -182,7 +185,9 @@ export const LuxuryPreview = forwardRef<
     let cancelled = false;
     setError("");
     const work = (async () => {
-      const faces = ["front", "lid", "side", "inside"] as LuxuryFace[];
+      await new Promise((resolve) => setTimeout(resolve, 90));
+      if (cancelled) return;
+      const faces = luxuryFaces;
       const canvases = await Promise.all(
         faces.map((f) => faceCanvas(design, f)),
       );
@@ -212,7 +217,7 @@ export const LuxuryPreview = forwardRef<
           side: THREE.DoubleSide,
         });
       });
-      const group = buildLuxuryBox(design, m, opening);
+      const group = buildLuxuryBox(design, m, 0);
       if (r.group) {
         r.scene.remove(r.group);
         disposeLuxury(r.group);
@@ -229,6 +234,7 @@ export const LuxuryPreview = forwardRef<
         1,
       );
       r.scene.add(group);
+      poseLuxury(group, design, pose.current.opening, pose.current.exploded);
       r.fit();
     })().catch((e) => {
       if (!cancelled) setError(String(e));
@@ -237,7 +243,13 @@ export const LuxuryPreview = forwardRef<
     return () => {
       cancelled = true;
     };
-  }, [design, opening, ready]);
+  }, [design, ready]);
+  useEffect(() => {
+    const r = runtime.current;
+    if (!r?.group) return;
+    poseLuxury(r.group, design, opening, exploded);
+    r.render();
+  }, [design, opening, exploded]);
   return (
     <div className="lx-preview" ref={host}>
       {error && <p role="alert">{error}</p>}

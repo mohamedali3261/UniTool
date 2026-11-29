@@ -1,7 +1,10 @@
+import type { TrimColors, TrimZone } from "./garmentColors";
 import type { TeeStyle } from "./teeStyles";
 import { gradientPositions, type FabricType, type Gradient } from "./materials";
 import * as THREE from "three";
 export interface Appearance {
+  trims?: Partial<Record<TrimZone, TrimColors>>;
+  backColor?: string;
   brandName?: string;
   teeStyle?: TeeStyle;
   previewQuality?: "auto" | "full" | "half" | "quarter";
@@ -153,18 +156,23 @@ export function configureFabricMaterial(
         (_, i) => ps[Math.min(i, ps.length - 1)],
       ),
     };
+    shader.uniforms.studioBackColor = {
+      value: new THREE.Color(a.backColor ?? color),
+    };
+    shader.uniforms.studioHasBack = { value: a.backColor ? 1 : 0 };
     shader.uniforms.studioBrightness = { value: a.brightness ?? 1 };
     shader.uniforms.studioAngle = {
       value: ((gradient?.angle ?? 90) * Math.PI) / 180,
     };
     shader.vertexShader =
-      "varying vec2 vStudioPosition;\n" + shader.vertexShader;
+      "varying vec2 vStudioPosition; varying float vStudioZ;\n" +
+      shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
-      "#include <begin_vertex>\nvStudioPosition = (modelMatrix * vec4(transformed,1.0)).xy;",
+      "#include <begin_vertex>\nvStudioPosition = (modelMatrix * vec4(transformed,1.0)).xy; vStudioZ=position.z;",
     );
     shader.fragmentShader =
-      "varying vec2 vStudioPosition; uniform vec3 studioColors[5]; uniform float studioPositions[5]; uniform int studioColorCount; uniform float studioBrightness; uniform float studioAngle;\n" +
+      "varying float vStudioZ; uniform vec3 studioBackColor; uniform float studioHasBack; varying vec2 vStudioPosition; uniform vec3 studioColors[5]; uniform float studioPositions[5]; uniform int studioColorCount; uniform float studioBrightness; uniform float studioAngle;\n" +
       shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
@@ -172,6 +180,7 @@ export function configureFabricMaterial(
     float studioT=clamp(dot(vStudioPosition,vec2(cos(studioAngle),sin(studioAngle)))/2.6+0.5,0.0,1.0);
     vec3 studioBase=studioColors[0];
     for(int i=0;i<4;i++){if(i<studioColorCount-1 && studioT>=studioPositions[i]) studioBase=mix(studioColors[i],studioColors[i+1],clamp((studioT-studioPositions[i])/max(0.00001,studioPositions[i+1]-studioPositions[i]),0.0,1.0));}
+    studioBase=mix(studioBase,studioBackColor,studioHasBack*(1.0-smoothstep(-.015,.015,vStudioZ)));
     studioBase*=studioBrightness;
     #ifdef USE_MAP
       vec4 studioArt=texture2D(map,vMapUv);
@@ -182,7 +191,7 @@ export function configureFabricMaterial(
   `,
     );
   };
-  material.customProgramCacheKey = () => "studio-fabric-v2";
+  material.customProgramCacheKey = () => "studio-fabric-v3";
   material.needsUpdate = true;
 }
 export function surfaceGeometry(

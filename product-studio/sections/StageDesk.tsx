@@ -12,7 +12,7 @@ import {
 import { products, type Project, type Side, type Layer } from "../core/model";
 import { TryOnDesk } from "./TryOnDesk";
 import { PatternDesk } from "./PatternDesk";
-import { partNames } from "../core/model";
+import { availableParts, partNames } from "../core/model";
 import { Editor2D } from "./Editor2D";
 import { Preview3D, type PreviewHandle } from "./Preview3D";
 export function StageDesk({
@@ -75,7 +75,15 @@ export function StageDesk({
             </button>
           </div>
         </div>
-        <TryOnDesk project={project} patch={patch} ar={ar} notify={notify} />
+        {["pants", "shorts"].includes(project.product) ? (
+          <p role="status">
+            {ar
+              ? "تلبيس البنطلون والشورت على صورة شخص غير متاح؛ استخدم المعاينة ثلاثية الأبعاد أو خريطة الأجزاء."
+              : "Photo try-on is not available for bottoms. Use 3D preview or the garment map."}
+          </p>
+        ) : (
+          <TryOnDesk project={project} patch={patch} ar={ar} notify={notify} />
+        )}
       </main>
     );
   const has3D = mode === "3d" || mode === "split";
@@ -113,7 +121,10 @@ export function StageDesk({
                 </span>
               </button>
             ))}
-            <button onClick={() => setMode("person")}>
+            <button
+              disabled={["pants", "shorts"].includes(project.product)}
+              onClick={() => setMode("person")}
+            >
               <UserRound size={16} />
               {ar ? "على شخص 2D" : "On person 2D"}
             </button>
@@ -162,12 +173,15 @@ export function StageDesk({
           </div>
           <div className="ps-stage-number">
             {products.find((p) => p.id === project.product)?.label}
-            <span> / 04</span>
+            <span> / {products.length.toString().padStart(2, "0")}</span>
           </div>
         </div>
         <div className="ps-stage-bottom">
           <div className="ps-segment ps-sides">
-            {(["front", "back"] as const).map((s) => (
+            {(project.product === "pants" || project.product === "shorts"
+              ? availableParts(project.product)
+              : (["front", "back"] as Side[])
+            ).map((s) => (
               <button
                 key={s}
                 className={side === s ? "active" : ""}
@@ -176,13 +190,7 @@ export function StageDesk({
                   select(null);
                 }}
               >
-                {ar
-                  ? s === "front"
-                    ? "الوجه الأمامي"
-                    : "الوجه الخلفي"
-                  : s === "front"
-                    ? "Front side"
-                    : "Back side"}
+                {partNames[s][ar ? "ar" : "en"]}
               </button>
             ))}
           </div>

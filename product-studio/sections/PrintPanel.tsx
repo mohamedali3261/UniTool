@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Project, Side } from "../core/model";
-import { printParts, partNames } from "../core/model";
+import { availableParts, partNames } from "../core/model";
 import { drawArtwork, sourceToken } from "../core/artwork";
 import { effectiveDpi, printPixels, loadStudioFonts } from "../core/advanced";
 import { downloadBlob } from "../../src/utils/download";
@@ -53,7 +53,7 @@ export function PrintPanel({
     setBusy(true);
     try {
       await loadStudioFonts(project.fonts);
-      for (const part of printParts) {
+      for (const part of availableParts(project.product)) {
         if (!project.sides[part].length) continue;
         const a = project.printAreas?.[part];
         const dims = a ? printPixels(a) : { width: 2048, height: 2048 };

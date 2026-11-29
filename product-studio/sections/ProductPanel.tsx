@@ -1,3 +1,6 @@
+import { ProductIcon } from "./ProductIcon";
+import { SweaterTemplatesPanel } from "./SweaterTemplatesPanel";
+import { GarmentColorsPanel } from "./GarmentColorsPanel";
 import { TeeStylePicker } from "./TeeStylePicker";
 import { Shirt, ShoppingBag, Check } from "lucide-react";
 import { products, type Project } from "../core/model";
@@ -31,15 +34,11 @@ export function ProductPanel({
           <button
             key={p.id}
             className={`ps-product ${project.product === p.id ? "active" : ""}`}
-            onClick={() => onChange({ product: p.id })}
+            onClick={() => onChange({ product: p.id, customModel: undefined })}
             aria-pressed={project.product === p.id}
           >
             <span className="ps-product-icon">
-              {p.id === "tote" ? (
-                <ShoppingBag size={31} />
-              ) : (
-                <Shirt size={31} strokeWidth={p.id === "tee" ? 1.2 : 2} />
-              )}
+              <ProductIcon product={p.id} />
             </span>
             <span>
               {ar ? p.ar : p.en}
@@ -88,6 +87,12 @@ export function ProductPanel({
           />
         </label>
       </div>
+      <SweaterTemplatesPanel project={project} ar={ar} change={onChange} />
+      <GarmentColorsPanel
+        project={project}
+        ar={ar}
+        onChange={(appearance) => onChange({ appearance })}
+      />
       <div className="ps-note">
         <span>✳</span>
         <p>

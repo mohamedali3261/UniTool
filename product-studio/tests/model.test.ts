@@ -127,7 +127,7 @@ test("hoodie is volumetric with named hollow hood, sleeves, cuffs and pocket", (
     "hoodLeft",
     "hoodRight",
     "kangaroo-pocket",
-    "waistband",
+    "trim-hem",
   ])
     assert.ok(group.getObjectByName(name), name);
   const torso = group.getObjectByName("torso") as Mesh;

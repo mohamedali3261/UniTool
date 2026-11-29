@@ -34,7 +34,9 @@ for (const style of teeStyles)
         uv = g.attributes.uv;
       assert.ok(p.count > 100);
       g.computeBoundingBox();
-      assert.ok(g.boundingBox!.min.y < -0.75);
+      assert.ok(
+        g.boundingBox!.min.y < (style.id === "cropped" ? -0.55 : -0.75),
+      );
       let j = 0;
       for (let i = 0; i < sp.count; i += 3) {
         const z = (sp.getZ(i) + sp.getZ(i + 1) + sp.getZ(i + 2)) / 3;

@@ -1,3 +1,4 @@
+import { luxuryKinds } from "./luxury/model";
 import { LuxuryEntry } from "./luxury/LuxuryEntry";
 import React, { useEffect, useState } from "react";
 import {
@@ -200,6 +201,7 @@ export function PackagingPage({
 
   const categories = [
     ["all", "كل القوالب", "All templates"],
+    ["rigid", "الهدايا الفاخرة", "Rigid gifts"],
     ["compact", "مدمج ومكعب", "Compact & cube"],
     ["tall", "طويل", "Tall"],
     ["wide", "عريض ومسطح", "Wide & flat"],
@@ -210,6 +212,12 @@ export function PackagingPage({
       (category === "all" || p.category === category) &&
       `${p.ar} ${p.en}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const extraCount =
+    family === "all" && ["all", "rigid"].includes(category)
+      ? luxuryKinds.filter((p) =>
+          `${p.ar} ${p.en}`.toLowerCase().includes(query.trim().toLowerCase()),
+        ).length
+      : 0;
   const scopedBoxProjects = packagingProjects(projects, family);
   const allBoxProjectsCount = packagingProjects(projects, "all").length;
 
@@ -265,7 +273,7 @@ export function PackagingPage({
             <div className="packaging-benefits">
               <span>
                 <Check size={13} />
-                {ar ? "قوالب علب جاهزة (28)" : "28 box templates"}
+                {ar ? "قوالب علب جاهزة (36)" : "36 box templates"}
               </span>
               <span>
                 <Check size={13} />
@@ -288,9 +296,6 @@ export function PackagingPage({
             />
           </div>
         </header>
-        {(activeSection === "all" || activeSection === "templates") && (
-          <LuxuryEntry ar={ar} onCreate={onCreate} />
-        )}
 
         {/* Dedicated Section Filter Bar inside Box Design Studio */}
         <div
@@ -317,7 +322,7 @@ export function PackagingPage({
             <Box size={14} />
             <span>
               {ar
-                ? `قوالب العلب (${ALL_BOX_PRESETS.length})`
+                ? `قوالب العلب (${ALL_BOX_PRESETS.length + 8})`
                 : `Templates (${ALL_BOX_PRESETS.length})`}
             </span>
           </button>
@@ -543,7 +548,7 @@ export function PackagingPage({
             <div className="packaging-catalog-head-row">
               <h2 className="packaging-catalog-title">
                 {ar ? "قوالب العلب الجاهزة" : "Ready Box Templates"}{" "}
-                <small>{filtered.length}</small>
+                <small>{filtered.length + extraCount}</small>
               </h2>
               <div
                 className="carton-unit-switch"
@@ -605,6 +610,14 @@ export function PackagingPage({
               </label>
             </div>
 
+            {filtered.length > 0 && (
+              <h3 className="packaging-template-group-title">
+                {ar
+                  ? "الكرتون والتغليف · بيتزا، مخبوزات وشحن"
+                  : "Cartons · pizza, bakery & shipping"}
+                <small>{filtered.length}</small>
+              </h3>
+            )}
             <div className="packaging-catalog-grid">
               {filtered.map((p) => (
                 <article
@@ -650,7 +663,17 @@ export function PackagingPage({
               ))}
             </div>
 
-            {filtered.length === 0 && (
+            {family === "all" && ["all", "rigid"].includes(category) && (
+              <LuxuryEntry
+                ar={ar}
+                onCreate={onCreate}
+                query={query}
+                unit={pageUnit}
+                category={category}
+              />
+            )}
+
+            {filtered.length + extraCount === 0 && (
               <div className="packaging-empty">
                 {ar ? "لا توجد قوالب مطابقة." : "No matching templates."}
                 <button
