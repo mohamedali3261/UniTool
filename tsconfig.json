@@ -27,6 +27,8 @@
   "include": [
     "excel-studio/**/*.ts",
     "excel-studio/**/*.tsx",
+    "cv-studio/**/*.ts",
+    "cv-studio/**/*.tsx",
     "teacher-board/**/*.ts",
     "teacher-board/**/*.tsx",
     "the-audio-reader/**/*.ts",
@@ -41,6 +43,10 @@
     "text-studio/**/*.ts",
     "text-studio/**/*.tsx",
     "site-storage/**/*.ts",
-    "site-storage/**/*.tsx"
+    "site-storage/**/*.tsx",
+    "font-lab/**/*.ts",
+    "font-lab/**/*.tsx",
+    "product-studio/**/*.ts",
+    "product-studio/**/*.tsx"
   ]
 }

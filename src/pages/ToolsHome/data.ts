@@ -2,7 +2,7 @@ import {
   FileText, Image, Type, Shrink, Merge, Scissors, Lock, Unlock, ScanLine, Files,
   LayoutGrid, Percent, Film, Subtitles, Plus, Combine, Video, Images,
   AudioLines, FileAudio, MessageSquareText, Zap, QrCode, ScanQrCode, Briefcase, Sparkles,
-  FileSignature, ArrowLeftRight, Table2, Presentation,
+  FileSignature, ArrowLeftRight, Table2, FileUser, Presentation,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -34,6 +34,8 @@ export interface ToolCategory {
 }
 
 export const toolCategories: ToolCategory[] = [
+  { id: 'products', titleAr: 'الملابس والمنتجات', titleEn: 'Apparel & products', taglineAr: 'من الفكرة إلى المتجر — تصميم 2D ومعاينة 3D', taglineEn: 'From idea to store — 2D design & 3D previews', icon: Briefcase, accent: 'from-emerald-500 to-teal-600', soft: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20', tools: [{ id: 'productStudio', href: '/product-studio/', icon: Briefcase, titleAr: 'استوديو تصميم الملابس والمنتجات', titleEn: 'Apparel & Product Studio', descAr: 'صمّم تيشيرت وهودي وحقيبة بطبقات النصوص والصور، شاهدها على مجسم 3D وصدّر صور PNG عالية الدقة.', descEn: 'Design T-shirts, hoodies and totes with image and text layers, live 3D previews and high-resolution PNG export.', gradient: 'from-emerald-500 to-teal-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20', badgeAr: 'جديد', badgeEn: 'New' }] },
+ {id:'career',titleAr:'السيرة والتوظيف',titleEn:'CV & Career',taglineAr:'سيرة ذاتية تفاعلية وخطاب تقديم بـ 14 قالباً احترافياً',taglineEn:'Interactive CVs, cover letters, layers & 14 distinct templates',icon:FileUser,accent:'from-emerald-500 to-teal-600',soft:'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',tools:[{id:'cvStudio',href:'/cv-studio/',icon:FileUser,titleAr:'ستوديو السيرة الذاتية الاحترافية',titleEn:'CV & Cover Letter Studio',descAr:'صمّم سيرتك الذاتية وخطاب التقديم بتحريك تفاعلي وطبقات وأشكال و14 قالباً معمارياً وتصدير PDF حاد',descEn:'Craft interactive CVs & cover letters with 14 distinct templates, layers, shapes, signature pad, and crisp PDF export',gradient:'from-emerald-600 to-teal-600',border:'border-emerald-500/25 hover:border-emerald-400/50',glow:'group-hover:shadow-emerald-500/20',badgeAr:'جديد',badgeEn:'New'}]},
  {id:'spreadsheets',titleAr:'جداول وبيانات',titleEn:'Spreadsheets',taglineAr:'جداول ومعادلات Excel بسهولة',taglineEn:'Easy tables and Excel formulas',icon:Table2,accent:'from-emerald-500 to-green-600',soft:'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',tools:[{id:'excelStudio',href:'/excel-studio/',icon:Table2,titleAr:'استوديو الجداول',titleEn:'Sheet Studio',descAr:'صمم جدولك وتعلّم المعادلات بالأمثلة، مع استيراد وتصدير Excel',descEn:'Build tables, learn formulas with examples, import and export Excel',gradient:'from-emerald-500 to-green-600',border:'border-emerald-500/25 hover:border-emerald-400/50',glow:'group-hover:shadow-emerald-500/20',badgeAr:'جديد',badgeEn:'New'}]},
   {
     id: 'pdf',
@@ -42,15 +44,15 @@ export const toolCategories: ToolCategory[] = [
     taglineAr: 'تحويل، دمج، تقسيم، ضغط وحماية ملفات PDF',
     taglineEn: 'Convert, merge, split, compress and protect PDF files',
     icon: FileText,
-    accent: 'from-red-500 to-rose-600',
-    soft: 'bg-red-500/10 text-red-300 border-red-500/20',
+    accent: 'from-emerald-500 to-teal-600',
+    soft: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
     tools: [
       {
         id: 'imageToPdf', icon: Image,
         titleAr: 'صور → PDF', titleEn: 'Images → PDF',
         descAr: 'حوّل مجموعة صور لملف PDF واحد مع ترتيب وتدوير وقص كل صورة',
         descEn: 'Turn multiple images into one PDF with reorder, rotate and crop',
-        gradient: 'from-red-500 to-rose-600', border: 'border-red-500/25 hover:border-red-400/50', glow: 'group-hover:shadow-red-500/20',
+        gradient: 'from-emerald-500 to-teal-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
         badgeAr: 'الأكثر استخدامًا', badgeEn: 'Popular',
       },
       {
@@ -65,7 +67,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'PDF → Word', titleEn: 'PDF → Word',
         descAr: 'استخرج النص من PDF وحوّله لمستند Word قابل للتعديل',
         descEn: 'Extract text from PDF and convert it to an editable Word document',
-        gradient: 'from-blue-500 to-indigo-600', border: 'border-blue-500/25 hover:border-blue-400/50', glow: 'group-hover:shadow-blue-500/20',
+        gradient: 'from-blue-500 to-emerald-600', border: 'border-blue-500/25 hover:border-blue-400/50', glow: 'group-hover:shadow-blue-500/20',
       },
       {
         id: 'wordToPdf', icon: FileText,
@@ -86,7 +88,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'دمج ملفات PDF', titleEn: 'Merge PDF',
         descAr: 'اجمع عدة ملفات PDF في ملف واحد مع ترتيب الصفحات',
         descEn: 'Combine multiple PDF files into one with page ordering',
-        gradient: 'from-violet-500 to-purple-600', border: 'border-violet-500/25 hover:border-violet-400/50', glow: 'group-hover:shadow-violet-500/20',
+        gradient: 'from-emerald-500 to-emerald-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
       },
       {
         id: 'pdfSplitter', icon: Scissors,
@@ -147,7 +149,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'قص وتحرير الصور', titleEn: 'Crop & Edit Images',
         descAr: 'قص وتدوير وتغيير مقاسات الصور مع معاينة مباشرة',
         descEn: 'Crop, rotate and resize images with live preview',
-        gradient: 'from-violet-500 to-indigo-600', border: 'border-violet-500/25 hover:border-violet-400/50', glow: 'group-hover:shadow-violet-500/20',
+        gradient: 'from-emerald-500 to-emerald-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
         badgeAr: 'محرر كامل', badgeEn: 'Full editor',
       },
       {
@@ -196,7 +198,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'ضغط الفيديو', titleEn: 'Compress Video',
         descAr: 'قلّل حجم الفيديو مع الحفاظ على جودة مقبولة',
         descEn: 'Reduce video size while keeping acceptable quality',
-        gradient: 'from-indigo-500 to-blue-600', border: 'border-indigo-500/25 hover:border-indigo-400/50', glow: 'group-hover:shadow-indigo-500/20',
+        gradient: 'from-emerald-500 to-blue-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
       },
       {
         id: 'videoToGif', icon: Film,
@@ -224,7 +226,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'استخراج إطارات الفيديو', titleEn: 'Video Frames',
         descAr: 'استخرج لقطات ثابتة من أي فيديو بجودة عالية',
         descEn: 'Extract high-quality still frames from any video',
-        gradient: 'from-sky-500 to-indigo-600', border: 'border-sky-500/25 hover:border-sky-400/50', glow: 'group-hover:shadow-sky-500/20',
+        gradient: 'from-sky-500 to-emerald-600', border: 'border-sky-500/25 hover:border-sky-400/50', glow: 'group-hover:shadow-sky-500/20',
       },
     ],
   },
@@ -243,7 +245,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'ضغط الصوت', titleEn: 'Audio Compression',
         descAr: 'قلّل حجم الملفات الصوتية مع إعدادات الصيغة والجودة',
         descEn: 'Reduce audio file size with format and quality controls',
-        gradient: 'from-blue-500 to-indigo-600', border: 'border-blue-500/25 hover:border-blue-400/50', glow: 'group-hover:shadow-blue-500/20',
+        gradient: 'from-blue-500 to-emerald-600', border: 'border-blue-500/25 hover:border-blue-400/50', glow: 'group-hover:shadow-blue-500/20',
       },
       {
         id: 'audioExtractor', icon: AudioLines,
@@ -264,7 +266,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'كلام إلى نص', titleEn: 'Speech to Text',
         descAr: 'اكتب مباشرة بالكلام من الميكروفون',
         descEn: 'Dictate directly using your microphone',
-        gradient: 'from-purple-500 to-fuchsia-600', border: 'border-purple-500/25 hover:border-purple-400/50', glow: 'group-hover:shadow-purple-500/20',
+        gradient: 'from-emerald-500 to-emerald-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
       },
       {
         id: 'splitter', icon: Scissors,
@@ -282,22 +284,22 @@ export const toolCategories: ToolCategory[] = [
     taglineAr: 'ضغط الملفات المكتبية وأكواد QR وأكثر',
     taglineEn: 'Office file compression, QR codes and more',
     icon: Sparkles,
-    accent: 'from-indigo-500 to-violet-600',
-    soft: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20',
+    accent: 'from-emerald-500 to-emerald-600',
+    soft: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
     tools: [
       {
         id: 'compressionTools', icon: Zap,
         titleAr: 'أدوات الضغط', titleEn: 'Compression Tools',
         descAr: 'اضغط فيديو، صوت، صور وملفات PDF من مكان واحد',
         descEn: 'Compress video, audio, images and PDF in one place',
-        gradient: 'from-indigo-500 to-blue-600', border: 'border-indigo-500/25 hover:border-indigo-400/50', glow: 'group-hover:shadow-indigo-500/20',
+        gradient: 'from-emerald-500 to-blue-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
       },
       {
         id: 'officeCompressor', icon: Briefcase,
         titleAr: 'ضغط ملفات الأوفيس', titleEn: 'Office Compressor',
         descAr: 'قلّل حجم مستندات Word و PowerPoint',
         descEn: 'Reduce the size of Word and PowerPoint documents',
-        gradient: 'from-blue-500 to-indigo-600', border: 'border-blue-500/25 hover:border-blue-400/50', glow: 'group-hover:shadow-blue-500/20',
+        gradient: 'from-blue-500 to-emerald-600', border: 'border-blue-500/25 hover:border-blue-400/50', glow: 'group-hover:shadow-blue-500/20',
       },
       {
         id: 'qrCode', icon: QrCode,
@@ -318,13 +320,40 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'محول الصيغ', titleEn: 'Format Converter',
         descAr: 'حوّل بين صيغ الصور والملفات المختلفة بسرعة',
         descEn: 'Quickly convert between different image and file formats',
-        gradient: 'from-fuchsia-500 to-purple-600', border: 'border-fuchsia-500/25 hover:border-fuchsia-400/50', glow: 'group-hover:shadow-fuchsia-500/20',
+        gradient: 'from-emerald-500 to-emerald-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
       },
     ],
   },
 ];
 
 toolCategories[toolCategories.length - 1].tools.push({ id: 'siteStorage', href: '/storage.html', icon: FileText, titleAr: 'التخزين والنسخ الاحتياطي', titleEn: 'Storage & backup', descAr: 'نسخة مضغوطة لبيانات الموقع المحفوظة ونقلها بين الأجهزة', descEn: 'Back up and restore saved site data across devices', gradient: 'from-emerald-500 to-cyan-600', border: 'border-emerald-500/25', glow: 'hover:shadow-emerald-500/20' });
+
+toolCategories.push({
+  id: 'typography',
+  titleAr: 'الخطوط والطباعة',
+  titleEn: 'Fonts & Typography',
+  taglineAr: 'معمل خطوط كامل: منحنيات حقيقية، أشكال عربية، وكرننغ وتصدير TTF',
+  taglineEn: 'A full font lab: real outlines, Arabic positional forms, kerning and TTF export',
+  icon: Type,
+  accent: 'from-emerald-500 to-teal-600',
+  soft: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
+  tools: [
+    {
+      id: 'fontLab',
+      href: '/font-lab/',
+      icon: Type,
+      titleAr: 'معمل الخطوط العربي واللاتيني',
+      titleEn: 'Arabic & Latin Font Lab',
+      descAr: 'حرّر منحنيات خط حقيقي نقطة بنقطة، أضف أشكالاً وعمليات منطقية، اضبط الكرننغ والمقاييس، عاين النص بالخط نفسه وصدّر TTF/OTF',
+      descEn: 'Edit real glyph outlines node by node, add shapes and boolean ops, tune kerning and metrics, preview with the actual font and export TTF/OTF',
+      gradient: 'from-emerald-500 to-teal-600',
+      border: 'border-emerald-500/25 hover:border-emerald-400/50',
+      glow: 'group-hover:shadow-emerald-500/20',
+      badgeAr: 'جديد',
+      badgeEn: 'New',
+    },
+  ],
+});
 
 toolCategories.push({
   id: 'education',

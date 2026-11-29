@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 const pages = [
   { id: 'home', url: '/index.html', surface: '.home-page' },
   { id: 'excel', url: '/excel-studio/', surface: '.xs-app' },
+  { id: 'cv', url: '/cv-studio/', surface: '.cv-studio-app' },
   { id: 'teacherBoard', url: '/teacher-board/', surface: '.tb-app' },
   { id: 'logo', url: '/logo-designer/', surface: '.ld-app' },
   { id: 'reader', url: '/the-audio-reader.html', surface: '.reader-app' },
@@ -118,7 +119,7 @@ test('reader day/night and warm paper preserve Arabic text and settings', async 
 });
 
 test('unified green arrow cursor and all companion cursor icons apply across site pages and themes', async ({ page }) => {
-  for (const url of ['/index.html', '/app.html', '/designcraft.html', '/excel-studio/', '/logo-designer/', '/video-studio.html', '/storage.html', '/the-audio-reader.html', '/unitool-svg.html']) {
+  for (const url of ['/index.html', '/app.html', '/designcraft.html', '/excel-studio/', '/cv-studio/', '/teacher-board/', '/logo-designer/', '/video-studio.html', '/storage.html', '/the-audio-reader.html', '/unitool-svg.html']) {
     await page.goto(url);
     await expect(page.locator('button:not(:disabled), a[href]').first()).toBeVisible();
     const cursors = await page.evaluate(() => {
@@ -154,3 +155,18 @@ test('unified green arrow cursor and all companion cursor icons apply across sit
   expect(darkVar.toLowerCase()).toContain('%2385ccac');
 });
 
+
+test('standalone product font and public editors load the canonical cursor sheet',async({page})=>{
+  test.setTimeout(150000);
+  const stylesheet=await page.request.get('/site-cursors.css');
+  expect(stylesheet.ok()).toBeTruthy();
+  expect(await stylesheet.text()).toContain('--ut-cursor-grabbing');
+  for(const url of ['/product-studio/','/font-lab/','/elements.html','/pdf-studio/','/text-studio/','/unitool-svg-editor/']) {
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    if(['/pdf-studio/','/text-studio/'].includes(url)) await page.waitForURL('**/index.html');
+    await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).cursor)).toContain('data:image/svg+xml');
+    await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ut-cursor-pointer'))).toContain('data:image/svg+xml');
+    const cursors=await page.evaluate(()=>{const b=document.createElement('button');b.textContent='cursor probe';document.body.appendChild(b);const c=getComputedStyle(b).cursor;b.remove();return c;});
+    expect(cursors,url).toContain('8 2');
+  }
+});

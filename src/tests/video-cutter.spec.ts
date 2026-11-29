@@ -105,10 +105,13 @@ test.describe('VideoCutter smart silence removal & export', () => {
     const allPages = [
       '/index.html',
       '/app.html',
+      '/cv-studio/',
       '/designcraft.html',
       '/elements.html',
       '/excel-studio/',
+      '/font-lab/',
       '/logo-designer/',
+      '/product-studio/',
       '/storage.html',
       '/teacher-board/',
       '/the-audio-reader.html',

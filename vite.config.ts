@@ -1,3 +1,4 @@
+import { siteCursorsPlugin } from "./scripts/siteCursorsPlugin";
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -5,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), siteCursorsPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
@@ -22,6 +23,7 @@ export default defineConfig(() => {
           landing: path.resolve(__dirname, 'index.html'),
           logoDesigner: path.resolve(__dirname, 'logo-designer/index.html'),
           excelStudio: path.resolve(__dirname, 'excel-studio/index.html'),
+          cvStudio: path.resolve(__dirname, 'cv-studio/index.html'),
           elements: path.resolve(__dirname, 'elements.html'),
           main: path.resolve(__dirname, 'app.html'),
           designcraft: path.resolve(__dirname, 'designcraft.html'),
@@ -29,6 +31,8 @@ export default defineConfig(() => {
           unitoolSvg: path.resolve(__dirname, 'unitool-svg.html'),
           videoStudio: path.resolve(__dirname, 'video-studio.html'),
           teacherBoard: path.resolve(__dirname, 'teacher-board/index.html'),
+          productStudio: path.resolve(__dirname, 'product-studio/index.html'),
+          fontLab: path.resolve(__dirname, 'font-lab/index.html'),
         },
       },
     },

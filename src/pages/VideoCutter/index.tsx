@@ -62,6 +62,7 @@ import type {
   WaveformAnalysis,
 } from './types';
 import { VIDEO_ACCEPT } from '../../utils/video-formats';
+import { downloadBlob } from '../../utils/download';
 import { cn } from '../../lib/utils';
 
 interface VideoCutterProps {
@@ -572,12 +573,7 @@ export function VideoCutter({
         analysis?.hasAudio ?? true,
         () => {}
       );
-      const url = URL.createObjectURL(res.blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = res.filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      downloadBlob(res.blob, res.filename);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Clip export failed');
     } finally {

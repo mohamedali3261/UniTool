@@ -18,9 +18,16 @@
   max-width: 1440px; margin: auto; height: 64px; padding: 0 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
 }
+.ut-site-nav .ut-nav-brand-wrap {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0;
+}
+/* The navbar no longer renders a back button — each tool owns its back bar
+   (ToolNavigationBar). The rules are kept only for legacy markup. */
+.ut-site-nav .ut-nav-back { display: none; }
+/* الشعار شفاف: من غير خلفية ولا إطار ولا حشو */
 .ut-site-nav .ut-nav-brand {
   display: flex; flex-shrink: 0; line-height: 0;
-  background: #f1f4e9; padding: 5px 9px; border-radius: 10px;
+  background: transparent; padding: 0; border-radius: 0; border: 0;
 }
 .ut-site-nav .ut-nav-brand img { display: block; width: 128px; height: 40px; object-fit: contain; border: 0; }
 .ut-site-nav a { color: inherit; text-decoration: none; }
@@ -108,9 +115,13 @@
   .ut-site-nav .ut-nav-mobile .ut-nav-group-links > a { padding: 8px 6px; background: var(--ut-nav-raised); min-height: 48px; }
   .ut-site-nav .ut-nav-mobile .ut-nav-group-links > a[aria-current='page'] { background: var(--ut-nav-selected); }
 }
+@media (max-width: 560px) {
+  .ut-site-nav .ut-nav-brand-wrap { gap: 6px; }
+}
 @media (max-width: 380px) {
-  .ut-site-nav .ut-nav-brand img { width: 96px; }
-  .ut-site-nav .ut-nav-brand { padding: 4px 7px; }
+  .ut-site-nav .ut-nav-brand img { width: 88px; }
+  .ut-site-nav .ut-nav-brand { padding: 0; background: transparent; }
+  .ut-site-nav .ut-nav-brand-wrap { gap: 4px; }
   .ut-site-nav .ut-nav-inner { padding: 0 10px; gap: 6px; }
   .ut-site-nav .ut-nav-actions { gap: 4px; }
   .ut-site-nav .ut-nav-actions > button { padding-inline: 7px; }
@@ -126,3 +137,6 @@
 html .ut-site-nav[data-site-navbar] .ut-nav-actions > a.ut-nav-start { background: #24795e; color: #fff; border-color: #24795e; }
 html .ut-site-nav[data-site-navbar] .ut-nav-actions > a.ut-nav-start:hover { background: #1d634b; color: #fff; }
 html .ut-site-nav[data-site-navbar] .ut-nav-actions > a.ut-nav-start:active { background: #174e3a; }
+
+/* الشعار شفاف في الوضعين */
+.ut-site-nav .ut-nav-brand img { background: transparent; }

@@ -1,0 +1,874 @@
+.cvt-page {
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cvt-page-header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.cvt-page-header p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--cv-muted);
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+.cvt-filter-bar {
+  background: var(--cv-panel);
+  border: 1px solid var(--cv-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cvt-filter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cvt-search-box {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--cv-line);
+  background: var(--cv-raised);
+  color: var(--cv-muted);
+}
+
+.cvt-search-box input {
+  flex: 1;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cv-ink) !important;
+  font-size: 13px;
+  padding: 0 !important;
+  outline: none;
+}
+
+.cvt-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cvt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.cvt-card {
+  background: var(--cv-panel);
+  border: 1px solid var(--cv-line);
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.18s;
+}
+
+.cvt-card.is-current {
+  border-color: #24795e;
+}
+
+.cvt-mini-stage {
+  padding: 18px 20px;
+  background: var(--cv-stage);
+  border-bottom: 1px solid var(--cv-line);
+  display: flex;
+  justify-content: center;
+}
+
+/* Print-white miniature sheet (never turns dark in dark mode) */
+.cvt-mini-paper {
+  width: 210px;
+  height: 268px;
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  border-radius: 4px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.cvt-mini-paper.is-sidebar {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+}
+
+.cvt-mini-side {
+  padding: 12px 8px;
+  border-inline-end: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cvt-mini-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #24795e;
+  background: #f3f4f6;
+}
+
+.cvt-mini-side strong,
+.cvt-mini-head strong {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.cvt-mini-side span,
+.cvt-mini-head span {
+  display: block;
+  font-size: 8px;
+  color: #6b7280 !important;
+}
+
+.cvt-mini-main,
+.cvt-mini-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cvt-mini-head {
+  padding: 11px 12px 8px;
+}
+
+.cvt-mini-sec-bar {
+  width: 44%;
+  height: 3px;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+
+.cvt-mini-paper p {
+  margin: 0;
+  font-size: 7.8px;
+  color: #374151 !important;
+}
+
+.cvt-mini-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cvt-mini-lines i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #e5e7eb;
+}
+
+.cvt-card-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.cvt-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cvt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--cv-accent-soft);
+  color: var(--cv-accent-ink);
+}
+
+.cvt-badge.subtle {
+  background: var(--cv-raised);
+  color: var(--cv-muted);
+}
+
+.cvt-badge.current {
+  background: #24795e;
+  color: #ffffff;
+}
+
+.cvt-card-content h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.cvt-card-content p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cv-muted);
+  line-height: 1.55;
+  flex: 1;
+}
+
+.cvt-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 6px;
+}
+
+.cvt-empty {
+  padding: 36px;
+  text-align: center;
+  background: var(--cv-panel);
+  border: 1px solid var(--cv-line);
+  border-radius: 14px;
+  color: var(--cv-muted);
+}
+
+/* ============================================================
+   8 Distinct Per-Template Miniature Preview Cards
+   ============================================================ */
+.mini-ats-head {
+  text-align: center;
+  padding: 11px 10px 7px;
+  border-bottom: 2px solid #111827;
+}
+.mini-ats-head strong {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.mini-ats-head span {
+  display: block;
+  font-size: 7.5px;
+  color: #4b5563 !important;
+}
+.mini-ats-head small {
+  display: block;
+  font-size: 6.8px;
+  color: #6b7280 !important;
+  margin-top: 2px;
+}
+.mini-rule-title {
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 2px;
+}
+.mini-comma-skills {
+  font-size: 7px !important;
+  color: #475569 !important;
+}
+
+.mini-pill-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.mini-pill-wrap b {
+  font-size: 6.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+.mini-bar-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+.mini-bar-heading em {
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  display: block;
+}
+.mini-bar-heading small {
+  font-size: 7px;
+  letter-spacing: 0.04em;
+}
+
+/* 3. Tech Dark Strip + 2-Col Grid */
+.mini-tech-top {
+  padding: 10px 11px 8px;
+  color: #ffffff !important;
+}
+.mini-tech-top strong {
+  display: block;
+  font-size: 10px;
+  color: #ffffff !important;
+}
+.mini-tech-top span {
+  display: block;
+  font-size: 7.3px;
+  color: #93c5fd !important;
+}
+.mini-tech-pills {
+  margin-top: 4px;
+  display: flex;
+  gap: 4px;
+}
+.mini-tech-pills i {
+  font-style: normal;
+  font-size: 6px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #e2e8f0 !important;
+}
+.mini-tech-cols {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 8px;
+  padding: 9px 10px;
+}
+.mini-tech-left,
+.mini-tech-right {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mini-tech-right {
+  padding-inline-start: 6px;
+  border-inline-start: 1px dashed #cbd5e1;
+}
+.mini-tech-cols small {
+  font-family: ui-monospace, monospace;
+  font-size: 6.6px;
+  font-weight: 800;
+}
+
+/* 4. Corporate Double-Rule Frame */
+.mini-corporate-ledger {
+  padding: 8px;
+}
+.mini-corp-frame {
+  height: 100%;
+  border-top: 3px double #1b4332;
+  border-bottom: 3px double #1b4332;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mini-corp-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #cbd5e1;
+}
+.mini-corp-top strong {
+  display: block;
+  font-size: 9.5px;
+}
+.mini-corp-top span {
+  display: block;
+  font-size: 7px;
+  color: #6b7280 !important;
+}
+.mini-corp-meta {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 6.2px;
+  color: #475569 !important;
+}
+.mini-corp-flanked {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 6.6px;
+}
+.mini-corp-flanked u {
+  flex: 1;
+  height: 1px;
+  background: #cbd5e1;
+}
+.mini-hanging-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.mini-hanging-row small {
+  font-size: 6px;
+  color: #64748b !important;
+  direction: ltr;
+}
+
+/* 5. Solid Banner + Timeline */
+.mini-solid-banner {
+  padding: 11px 12px;
+  color: #ffffff !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mini-solid-banner strong {
+  display: block;
+  font-size: 10px;
+  color: #ffffff !important;
+}
+.mini-solid-banner span {
+  display: block;
+  font-size: 7.2px;
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+.mini-banner-ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+.mini-soft-band {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 6.8px;
+  font-weight: 800;
+}
+.mini-timeline-list {
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mini-tl-item {
+  position: relative;
+  display: flex;
+}
+.mini-tl-item u {
+  position: absolute;
+  top: 1px;
+  inset-inline-start: -11.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.mini-bars-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+.mini-bars-preview > div {
+  height: 4px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.mini-bars-preview > div > span {
+  display: block;
+  height: 100%;
+}
+
+/* 6. Academic Hanging + Publications */
+.mini-acad-head {
+  margin: 10px 12px 0;
+  padding: 6px 0;
+  border-top: 2.5px solid #6b2737;
+  border-bottom: 1px solid #cbd5e1;
+}
+.mini-acad-head em {
+  display: block;
+  font-style: normal;
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.mini-acad-head strong {
+  display: block;
+  font-size: 10px;
+}
+.mini-acad-head span {
+  display: block;
+  font-size: 7.2px;
+  color: #6b7280 !important;
+}
+.mini-pub-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 6.8px;
+}
+.mini-pub-row i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #e2e8f0;
+}
+.mini-acad-foot {
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px solid #f1f5f9;
+  text-align: end;
+  font-size: 6.2px;
+  color: #94a3b8 !important;
+}
+
+/* 7. Fresh-Grad Hero Box + 2-Col Cards */
+.mini-fresh-hero {
+  margin: 9px 10px 2px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mini-fresh-hero strong {
+  font-size: 9.8px;
+}
+.mini-fresh-hero span {
+  font-size: 7px;
+  color: #64748b !important;
+}
+.mini-fresh-summary-box {
+  margin-top: 3px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mini-fresh-summary-box i,
+.mini-card-box i {
+  display: block;
+  height: 3.5px;
+  border-radius: 2px;
+  background: #e2e8f0;
+}
+.mini-cards-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.mini-card-box {
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mini-card-box b {
+  font-size: 6.8px;
+}
+
+/* 8. Swiss / Nordic Monogram & Dot Matrix */
+.mini-nordic-head {
+  padding: 11px 12px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mini-monogram-box {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1.8px solid #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.mini-nordic-head strong {
+  display: block;
+  font-size: 9.8px;
+}
+.mini-nordic-head span {
+  display: block;
+  font-size: 7.2px;
+}
+.mini-nordic-gridbar {
+  margin: 0 12px;
+  padding: 3px 0;
+  border-top: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+  display: flex;
+  justify-content: space-between;
+  font-size: 6.2px;
+  color: #64748b !important;
+}
+.mini-nordic-sec {
+  font-size: 6.8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.mini-dot-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mini-dot-matrix > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 6.8px;
+}
+
+/* ============================================================
+   6 New Distinct Miniature Preview Cards (Templates 9..14)
+   ============================================================ */
+
+/* 9. Royal Gold Executive */
+.mini-royal-box {
+  margin: 8px 9px 2px;
+  padding: 8px 9px;
+  border-radius: 6px;
+  border: 1.5px solid #b45309;
+  color: #ffffff !important;
+}
+.mini-royal-box em {
+  display: block;
+  font-style: normal;
+  font-size: 5.8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.mini-royal-box strong {
+  display: block;
+  font-size: 9.8px;
+  color: #ffffff !important;
+}
+.mini-royal-box span {
+  display: block;
+  font-size: 7px;
+}
+.mini-royal-sec {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #fde68a;
+  padding-bottom: 2px;
+}
+.mini-royal-sec u {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  display: inline-block;
+}
+.mini-royal-sec small {
+  font-size: 6.6px;
+  font-weight: 800;
+}
+
+/* 10. Dark Contrast Studio Sidebar */
+.mini-dark-studio .mini-dark-col {
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff !important;
+}
+.mini-dark-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #0f766e;
+  background: rgba(255, 255, 255, 0.16);
+}
+.mini-dark-col strong {
+  font-size: 8.8px;
+  color: #ffffff !important;
+}
+.mini-dark-col small {
+  font-size: 6.5px;
+}
+.mini-dark-tags {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.mini-dark-tags i {
+  font-style: normal;
+  font-size: 6px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f8fafc !important;
+}
+
+/* 11. Medical Clinical Board */
+.mini-clinical-head {
+  margin: 9px 10px 2px;
+  padding: 7px 8px;
+  border: 1px solid #bae6fd;
+  border-top-width: 3px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mini-clinical-plus {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: #ffffff !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.mini-clinical-head strong {
+  display: block;
+  font-size: 9.2px;
+}
+.mini-clinical-head span {
+  display: block;
+  font-size: 6.8px;
+}
+.mini-clinical-pill {
+  align-self: flex-start;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  color: #ffffff !important;
+  font-size: 6.2px;
+  font-weight: 800;
+}
+
+/* 12. Infographic Spine */
+.mini-info-top {
+  padding: 9px 11px 6px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mini-info-id {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mini-info-pillar {
+  width: 5px;
+  height: 22px;
+  border-radius: 3px;
+}
+.mini-info-id strong {
+  display: block;
+  font-size: 9.6px;
+}
+.mini-info-id span {
+  display: block;
+  font-size: 7px;
+}
+
+/* 13. Editorial Magazine */
+.mini-edit-mast {
+  margin: 9px 11px 4px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #111827;
+}
+.mini-edit-mast strong {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 900;
+}
+.mini-edit-mast span {
+  display: block;
+  font-size: 7px;
+}
+.mini-edit-quote {
+  margin: 2px 11px;
+  padding: 5px 6px;
+  border-inline-start: 3px solid #9f1239;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.mini-edit-quote b {
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* 14. Bento Modular Grid */
+.mini-bento {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mini-bento-hero {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #a7f3d0;
+}
+.mini-bento-hero strong {
+  display: block;
+  font-size: 9.4px;
+}
+.mini-bento-hero span {
+  display: block;
+  font-size: 6.8px;
+}
+.mini-bento-wide {
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mini-bento-wide small,
+.mini-bento-cell small {
+  font-size: 6.2px;
+  font-weight: 800;
+}
+.mini-bento-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  flex: 1;
+}
+.mini-bento-cell {
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+

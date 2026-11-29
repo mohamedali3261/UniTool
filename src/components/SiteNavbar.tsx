@@ -1,6 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Menu, X, Globe, ArrowUpLeft, ChevronDown } from "lucide-react";
 import { navbarSections, isCurrentSitePage } from "./navbarSections";
+import { BrandLogo } from "./BrandLogo";
+import { DownloadPopupModal } from "./DownloadPopupModal";
+import {
+  recordPageVisit,
+  syncStackOnPopState,
+} from "../utils/navigationHistory";
 import "./site-navbar.css";
 export function SiteNavbar({
   lang: controlled,
@@ -8,12 +14,15 @@ export function SiteNavbar({
   home = false,
   fixed = false,
   actions,
+  onBack,
 }: {
   lang?: "ar" | "en";
   onToggleLang?: () => void;
   home?: boolean;
   fixed?: boolean;
   actions?: ReactNode;
+  /** Kept for API compatibility; the navbar no longer renders a back button. */
+  onBack?: () => void;
 }) {
   const [local, setLocal] = useState<"ar" | "en">(() => {
     try {
@@ -95,7 +104,17 @@ export function SiteNavbar({
       </div>
     </section>
   ));
-  const section = (hash: string) => (home ? hash : "/index.html" + hash);
+  useEffect(() => {
+    recordPageVisit();
+    const onPop = () => syncStackOnPopState();
+    const onHash = () => recordPageVisit();
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
   return (
     <header
       ref={root}
@@ -104,13 +123,17 @@ export function SiteNavbar({
       dir={ar ? "rtl" : "ltr"}
     >
       <div className="ut-nav-inner">
-        <a
-          className="home-brand ut-nav-brand"
-          href="/index.html"
-          aria-label="UniTool"
-        >
-          <img src="/UniTool_logo.png" alt="UniTool" width="128" height="40" />
-        </a>
+        <div className="ut-nav-brand-wrap">
+          {/* No back button here: every tool already ships its own back bar
+              (ToolNavigationBar), so the navbar stays brand + links only. */}
+          <a
+            className="home-brand ut-nav-brand"
+            href="/index.html"
+            aria-label="UniTool"
+          >
+            <BrandLogo width={128} height={40} />
+          </a>
+        </div>
         <nav
           className="ut-nav-desktop desktop-home-nav"
           aria-label={ar ? "التنقل الرئيسي" : "Main navigation"}
@@ -121,7 +144,6 @@ export function SiteNavbar({
             <summary>{ar ? 'كل الأقسام' : 'Workspaces'}<ChevronDown size={14} aria-hidden="true" /></summary>
             <div className="ut-nav-mega">{sections(false)}</div>
           </details>
-          <a className="ut-nav-help" href={section("#how")}>{ar ? 'كيف يعمل' : 'How it works'}</a>
         </nav>
         <div className="ut-nav-actions">
           {actions}
@@ -173,6 +195,7 @@ export function SiteNavbar({
           {sections(true)}
         </nav>
       )}
+      <DownloadPopupModal lang={lang} />
     </header>
   );
 }

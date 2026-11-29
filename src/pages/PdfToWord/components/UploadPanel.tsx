@@ -41,8 +41,8 @@ export function UploadPanel({
       ) : (
         <div className="space-y-3">
           <div className="bg-[#0F1115] border border-[#2D3139] rounded-lg p-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0">
-              <FileText size={18} className="text-red-400" />
+            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+              <FileText size={18} className="text-emerald-400" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[10px] text-white font-medium truncate">{pdfFile.name}</p>
@@ -58,7 +58,7 @@ export function UploadPanel({
           <button
             onClick={onGenerate}
             disabled={pages.length === 0 || generating}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:from-gray-800 disabled:to-gray-800 text-white rounded-lg transition-all font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 disabled:shadow-none disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 disabled:from-gray-800 disabled:to-gray-800 text-white rounded-lg transition-all font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 disabled:shadow-none disabled:cursor-not-allowed"
           >
             {generating ? (
               <>

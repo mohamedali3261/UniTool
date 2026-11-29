@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { buildChaptersExport, formatClock } from '../audioAnalysis';
 import type { ClipSegment, SegmentStatus } from '../types';
+import { downloadText } from '../../../utils/download';
 import { cn } from '../../../lib/utils';
 
 interface SegmentsListProps {
@@ -59,13 +60,11 @@ export function SegmentsList({
       setCopiedFmt(fmt);
       setTimeout(() => setCopiedFmt(null), 1600);
     } catch {
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fmt === 'json' ? 'timeline_edl.json' : fmt === 'srt' ? 'chapters.srt' : 'youtube_chapters.txt';
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadText(
+        content,
+        fmt === 'json' ? 'timeline_edl.json' : fmt === 'srt' ? 'chapters.srt' : 'youtube_chapters.txt',
+        'text/plain;charset=utf-8'
+      );
     }
   };
 

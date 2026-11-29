@@ -11,10 +11,11 @@ test("motion hero cycles through every real tool and studio and respects pause",
   page,
 }) => {
   await page.goto(base);
-  await expect(page.locator(".home-header img")).toHaveAttribute(
+  await expect(page.locator(".home-header img.unitool-brand-logo")).toHaveAttribute(
     "src",
     "/UniTool_logo.png",
   );
+  await expect(page.locator(".home-header .ut-nav-help")).toHaveCount(0);
   const hero = page.locator(".hero-motion"),
     chapters = hero.locator(".film-chapters button");
   const count = await chapters.count();
@@ -53,15 +54,16 @@ test("hero cursor clicks, opens each tool in order, then advances, with useful p
   page,
 }) => {
   await page.goto(base);
+  const firstToolId = heroScenes[0].items[0].id;
   await expect(
-    page.locator('.film-preview[data-tool="excelStudio"]'),
+    page.locator(`.film-preview[data-tool="${firstToolId}"]`),
   ).toBeVisible({ timeout: 5000 });
   await expect(page.locator(".film-preview")).toContainText("معاينة توضيحية");
   await page.screenshot({ path: ".cache/hero-open-desktop.png" });
   await expect(page.locator(".film-scene")).toHaveAttribute(
     "data-scene",
     "pdf-0",
-    { timeout: 5000 },
+    { timeout: 15000 },
   );
   const ids = await page
     .locator(".film-tool")

@@ -20,6 +20,8 @@
     "build:cloudflare-reel": "tsx video-studio/scripts/build-cloudflare-reel.ts",
     "render:unitool": "node video-studio/promos/unitool/render.mjs",
     "test:unitool-promo": "tsx --test video-studio/promos/unitool/film.test.ts",
+    "test:font-lab": "tsx --test font-lab/tests/*.test.ts font-lab/tests/*.test.tsx",
+    "test:font-lab:browser": "playwright test --config font-lab/tests/playwright.config.ts",
     "test:site-appearance": "playwright test --config playwright.site-appearance.config.ts",
     "test:tools:browser": "playwright test --config playwright.tools.config.ts",
     "test:home": "playwright test --config playwright.home.config.ts",
@@ -30,6 +32,8 @@
     "test:audio-reader:browser": "playwright test --config the-audio-reader/tests/playwright.config.ts",
     "test:excel-studio": "tsx --test excel-studio/tests/*.test.ts",
     "test:excel-studio:browser": "playwright test --config excel-studio/tests/playwright.config.ts",
+    "test:cv-studio": "tsx --test cv-studio/tests/*.test.ts",
+    "test:cv-studio:browser": "playwright test --config cv-studio/tests/playwright.config.ts",
     "test:teacher-board": "tsx --test teacher-board/tests/*.test.ts",
     "test:teacher-board:browser": "playwright test --config teacher-board/tests/playwright.config.ts",
     "catalog:excel-studio": "tsx excel-studio/scripts/build-catalog.ts",
@@ -40,7 +44,11 @@
     "test:designcraft:browser": "playwright test --config designcraft/playwright.config.ts",
     "test:text-studio": "tsx --test text-studio/tests/*.test.ts",
     "test:text-studio:browser": "playwright test --config text-studio/tests/playwright.config.ts",
-    "test:site-storage": "tsx --test site-storage/tests/*.test.ts"
+    "test:site-storage": "tsx --test site-storage/tests/*.test.ts",
+    "test:downloads": "tsx --test src/tests/downloadSafari.test.ts",
+    "test:tools:downloads": "playwright test --config playwright.downloads.config.ts",
+    "test:product-studio": "tsx --test product-studio/tests/*.test.ts",
+    "test:product-studio:browser": "playwright test --config product-studio/tests/playwright.config.ts"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
@@ -69,6 +77,7 @@
     "lucide-react": "^0.546.0",
     "mammoth": "^1.12.0",
     "motion": "^12.23.24",
+    "opentype.js": "^1.3.4",
     "paper": "^0.16.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38",

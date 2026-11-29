@@ -1,6 +1,7 @@
 import { useSiteAppearance, SiteAppearanceToggle } from '../../hooks/useSiteAppearance';
 import { SiteNavbar } from '../../components/SiteNavbar';
 import {StorageArt} from './components/StorageArt';
+import { CvStudioArt } from './components/CvStudioArt';
 import { ScrollJourney } from "./components/scroll/ScrollJourney";
 import { useScrollMotion } from "./components/scroll/useScrollMotion";
 import { HeroMotion } from "./components/motion/HeroMotion";
@@ -30,6 +31,7 @@ import {
   ToolsArt,
 } from "./components/Artwork";
 import { ToolDirectory } from "./components/ToolDirectory";
+import { BrandLogo } from '../../components/BrandLogo';
 function stored(key: string) {
   try {
     return localStorage.getItem(key);
@@ -318,6 +320,8 @@ export default function HomePage() {
                 >
                   {s.id === "storage" ? (
                     <StorageArt lang={lang} />
+                  ) : s.id === "cv" ? (
+                    <CvStudioArt lang={lang} />
                   ) : s.id === "sheets" ? (
                     <SheetsArt lang={lang} />
                   ) : s.id === "design" ? (
@@ -399,13 +403,7 @@ export default function HomePage() {
       <footer className="home-footer home-container">
         <div className="footer-top">
           <a className="home-brand" href="#top" aria-label="UniTool">
-            <img
-              src="/UniTool_logo.png"
-              alt="UniTool"
-              width="128"
-              height="32"
-              className="restored-brand-logo"
-            />
+            <BrandLogo width={128} height={32} className="restored-brand-logo" />
           </a>
           <nav
             aria-label={lang === "ar" ? "كل صفحات الموقع" : "All site pages"}
