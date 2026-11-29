@@ -17,9 +17,19 @@ export const printParts = [
   "rightSleeve",
   "hoodLeft",
   "hoodRight",
+  "leftLeg",
+  "rightLeg",
+  "leftLegBack",
+  "rightLegBack",
+  "waist",
 ] as const;
 export type Side = (typeof printParts)[number];
 export const partNames: Record<Side, { ar: string; en: string }> = {
+  leftLeg: { ar: "الرجل اليسرى — أمام", en: "Left leg front" },
+  rightLeg: { ar: "الرجل اليمنى — أمام", en: "Right leg front" },
+  leftLegBack: { ar: "الرجل اليسرى — خلف", en: "Left leg back" },
+  rightLegBack: { ar: "الرجل اليمنى — خلف", en: "Right leg back" },
+  waist: { ar: "حزام الخصر", en: "Waistband" },
   front: { ar: "الوجه الأمامي", en: "Front side" },
   back: { ar: "الوجه الخلفي", en: "Back side" },
   leftSleeve: { ar: "الكم الأيسر", en: "Left sleeve" },
@@ -27,7 +37,8 @@ export const partNames: Record<Side, { ar: string; en: string }> = {
   hoodLeft: { ar: "الكابيشون الأيسر", en: "Left hood" },
   hoodRight: { ar: "الكابيشون الأيمن", en: "Right hood" },
 };
-export type Product = "tee" | "hoodie" | "tote" | "sweatshirt";
+export type Product =
+  "tee" | "hoodie" | "tote" | "sweatshirt" | "pants" | "shorts";
 export interface Layer extends Effects {
   id: string;
   kind: "text" | "image" | "shape";
@@ -71,6 +82,8 @@ export const products: {
   { id: "hoodie", ar: "هودي", en: "Pullover hoodie", label: "02" },
   { id: "tote", ar: "حقيبة قماش", en: "Canvas tote", label: "03" },
   { id: "sweatshirt", ar: "سويت شيرت", en: "Sweatshirt", label: "04" },
+  { id: "pants", ar: "بنطلون شباب", en: "Youth trousers", label: "05" },
+  { id: "shorts", ar: "شورت شباب", en: "Youth shorts", label: "06" },
 ];
 let sequence = 0;
 export function layer(kind: Layer["kind"], patch: Partial<Layer> = {}): Layer {
@@ -129,6 +142,11 @@ export function initialProject(): Project {
       rightSleeve: [],
       hoodLeft: [],
       hoodRight: [],
+      leftLeg: [],
+      rightLeg: [],
+      leftLegBack: [],
+      rightLegBack: [],
+      waist: [],
     },
   };
 }
@@ -235,6 +253,32 @@ export function parseProject(text: string): Project {
       p.appearance.brandName.length > 40)
   )
     throw Error("Invalid company label");
+  if (
+    p.appearance.backColor !== undefined &&
+    !color.test(p.appearance.backColor)
+  )
+    throw Error("Invalid back color");
+  if (p.appearance.trims !== undefined) {
+    if (
+      !p.appearance.trims ||
+      typeof p.appearance.trims !== "object" ||
+      Array.isArray(p.appearance.trims)
+    )
+      throw Error("Invalid trims");
+    for (const [zone, trim] of Object.entries(p.appearance.trims) as [
+      string,
+      any,
+    ][]) {
+      if (
+        !["collar", "leftCuff", "rightCuff", "hem"].includes(zone) ||
+        !trim ||
+        !color.test(trim.color) ||
+        (trim.striped !== undefined && typeof trim.striped !== "boolean") ||
+        (trim.stripeColor !== undefined && !color.test(trim.stripeColor))
+      )
+        throw Error("Invalid trim color");
+    }
+  }
   p.appearance.hanger ??= false;
   p.appearance.backdrop ??= "studio";
   if (
@@ -344,4 +388,20 @@ export function parseProject(text: string): Project {
     }
   }
   return p;
+}
+
+export function availableParts(product: Product): Side[] {
+  if (product === "pants" || product === "shorts")
+    return ["leftLeg", "rightLeg", "leftLegBack", "rightLegBack", "waist"];
+  if (product === "tote") return ["front", "back"];
+  if (product === "hoodie")
+    return [
+      "front",
+      "back",
+      "leftSleeve",
+      "rightSleeve",
+      "hoodLeft",
+      "hoodRight",
+    ];
+  return ["front", "back", "leftSleeve", "rightSleeve"];
 }

@@ -2,6 +2,9 @@ import { buildPerfumeWrap } from "./perfumeWrapMesh";
 import * as THREE from "three";
 import type { LuxuryDesign } from "./model";
 export interface LuxuryMaterials {
+  back?: THREE.Material;
+  bottom?: THREE.Material;
+  left?: THREE.Material;
   outer: THREE.Material;
   inner: THREE.Material;
   accent: THREE.Material;
@@ -89,7 +92,7 @@ export function buildLuxuryBox(
     root.add(body);
     const floor = new THREE.Mesh(
       new THREE.CylinderGeometry(R - T, R - T, T, segments),
-      m.inner,
+      [m.inner, m.inside, m.inner],
     );
     floor.position.y = -H / 2 + T;
     floor.rotation.y = body.rotation.y;
@@ -270,6 +273,47 @@ export function buildLuxuryBox(
       d.kind === "drawer" ? root.getObjectByName("moving-drawer") : root;
     (target ?? root).add(foam);
   }
+  if (d.kind === "tube" || d.kind === "hex") {
+    const back = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        W / 2 + 0.001,
+        W / 2 + 0.001,
+        H * 0.78,
+        d.kind === "hex" ? 3 : 48,
+        1,
+        true,
+        Math.PI / 2,
+        Math.PI,
+      ),
+      m.back ?? m.outer,
+    );
+    back.name = "back-artwork";
+    back.position.y = H * 0.39;
+    root.getObjectByName("moving-lid")!.add(back);
+  } else {
+    const rear = panel(
+      W,
+      H,
+      0,
+      0,
+      -D / 2 - T * 0.7 - 0.001,
+      m.back ?? m.outer,
+      root,
+      [0, Math.PI, 0],
+    );
+    rear.name = "back-artwork";
+    if (d.kind !== "perfume-wrap")
+      panel(D, H, -W / 2 - T * 0.7 - 0.001, 0, 0, m.left ?? m.outer, root, [
+        0,
+        -Math.PI / 2,
+        0,
+      ]);
+  }
+  panel(W, D, 0, -H / 2 - T - 0.001, 0, m.bottom ?? m.outer, root, [
+    Math.PI / 2,
+    0,
+    0,
+  ]);
   root.userData.materials = Object.values(m);
   root.userData.kind = d.kind;
   return root;

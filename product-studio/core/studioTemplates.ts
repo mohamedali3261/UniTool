@@ -68,6 +68,11 @@ export function applyShirtTemplate(p: Project, id: string): Project {
       rightSleeve: [],
       hoodLeft: [],
       hoodRight: [],
+      leftLeg: [],
+      rightLeg: [],
+      leftLegBack: [],
+      rightLegBack: [],
+      waist: [],
     },
   };
 }
@@ -147,4 +152,90 @@ export function motifPng(id: Motif, color = "#eee5c9") {
   const result = c.toDataURL("image/png");
   if (motifCache.size < 32) motifCache.set(key, result);
   return result;
+}
+
+/** Original geometric sweater starters; no third-party character graphics. */
+export function applySweaterTemplate(
+  p: Project,
+  style: "forest" | "sport",
+): Project {
+  const color = style === "forest" ? "#194e3a" : "#293c59",
+    accent = style === "forest" ? "#a92e37" : "#e6e0d2";
+  return {
+    ...p,
+    product: style === "forest" ? "hoodie" : "sweatshirt",
+    customModel: undefined,
+    name: style === "forest" ? "FOREST STUDIO" : "ATHLETIC CLUB",
+    color,
+    appearance: {
+      ...p.appearance,
+      material: "fleece",
+      gradient: undefined,
+      backColor: color,
+      pose: "pockets",
+      trims: {
+        collar: { color: accent },
+        leftCuff: { color, striped: true, stripeColor: accent },
+        rightCuff: { color, striped: true, stripeColor: accent },
+        hem: { color, striped: true, stripeColor: accent },
+      },
+    },
+    sides: {
+      front: [
+        layer("text", {
+          text: style === "forest" ? "FOREST\nSTUDIO" : "ATHLETIC\nCLUB",
+          x: 190,
+          y: 210,
+          w: 644,
+          h: 300,
+          color: "#e8dfbd",
+        }),
+      ],
+      back: [
+        layer("shape", {
+          shape: "diamond",
+          x: 270,
+          y: 160,
+          w: 484,
+          h: 550,
+          color: accent,
+        }),
+        layer("text", {
+          text: "CREATE\nYOUR OWN",
+          x: 200,
+          y: 330,
+          w: 624,
+          h: 220,
+          color: "#e8dfbd",
+        }),
+      ],
+      leftSleeve: [
+        layer("shape", {
+          shape: "star",
+          x: 310,
+          y: 260,
+          w: 400,
+          h: 400,
+          color: accent,
+        }),
+      ],
+      rightSleeve: [
+        layer("shape", {
+          shape: "star",
+          x: 310,
+          y: 260,
+          w: 400,
+          h: 400,
+          color: accent,
+        }),
+      ],
+      hoodLeft: [],
+      hoodRight: [],
+      leftLeg: [],
+      rightLeg: [],
+      leftLegBack: [],
+      rightLegBack: [],
+      waist: [],
+    },
+  };
 }

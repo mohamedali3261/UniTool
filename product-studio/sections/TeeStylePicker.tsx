@@ -15,7 +15,11 @@ export function TeeStylePicker({
   return (
     <div className="ps-tee-picker">
       <div className="ps-subhead">
-        <h3>{ar ? "قصّات التيشيرت — 7 موديلات" : "T-shirt cuts — 7 styles"}</h3>
+        <h3>
+          {ar
+            ? `قصّات التيشيرت — ${teeStyles.length} موديلات`
+            : `T-shirt cuts — ${teeStyles.length} styles`}
+        </h3>
       </div>
       <div className="ps-tee-grid">
         {teeStyles.map((style) => {

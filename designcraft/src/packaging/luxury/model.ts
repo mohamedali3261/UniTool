@@ -39,15 +39,46 @@ export const luxuryKinds = [
   },
 ] as const;
 export type LuxuryKind = (typeof luxuryKinds)[number]["id"];
-export type LuxuryFace = "front" | "lid" | "side" | "inside";
-export const luxuryFaces: LuxuryFace[] = ["front", "lid", "side", "inside"];
+export type LuxuryFace =
+  "front" | "lid" | "side" | "inside" | "back" | "bottom" | "left";
+export const luxuryFaces: LuxuryFace[] = [
+  "front",
+  "lid",
+  "side",
+  "inside",
+  "back",
+  "bottom",
+  "left",
+];
 export const faceNames: Record<LuxuryFace, [string, string]> = {
+  back: ["الظهر", "Back"],
+  bottom: ["القاعدة", "Bottom"],
+  left: ["الجنب الآخر", "Other side"],
   front: ["الواجهة", "Front"],
   lid: ["الغطاء", "Lid"],
   side: ["الجنب / اللفافة", "Side / wrap"],
   inside: ["البطانة", "Inside"],
 };
+export interface FaceLayer {
+  id: string;
+  type: "text" | "image" | "rect" | "circle";
+  content: string;
+  color: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  opacity: number;
+}
 export interface FaceDesign {
+  layers?: FaceLayer[];
+  background?: {
+    mode: "solid" | "gradient";
+    color: string;
+    color2: string;
+    angle: number;
+  };
   brand: string;
   subtitle: string;
   logo: string;
@@ -136,8 +167,13 @@ export function validateLuxury(value: unknown): LuxuryDesign {
     !["none", "single", "triple"].includes(d.insert)
   )
     throw Error("Invalid insert");
+  const faces = { ...d.faces };
+  for (const key of ["back", "bottom", "left"] as const) {
+    if (!faces[key]) faces[key] = newLuxuryDesign(d.kind).faces[key];
+  }
+  const normalized = { ...d, faces };
   for (const key of luxuryFaces) {
-    const f = d.faces?.[key];
+    const f = faces?.[key];
     if (
       !f ||
       typeof f.brand !== "string" ||
@@ -150,24 +186,71 @@ export function validateLuxury(value: unknown): LuxuryDesign {
         !/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(f.logo))
     )
       throw Error("Invalid artwork");
+    if (f.layers !== undefined) {
+      if (!Array.isArray(f.layers) || f.layers.length > 12)
+        throw Error("Maximum 12 layers per face");
+      const ids = new Set<string>();
+      for (const layer of f.layers) {
+        if (
+          !layer ||
+          typeof layer.id !== "string" ||
+          layer.id.length > 100 ||
+          ids.has(layer.id) ||
+          !["text", "image", "rect", "circle"].includes(layer.type) ||
+          !/^#[0-9a-f]{6}$/i.test(layer.color) ||
+          typeof layer.content !== "string"
+        )
+          throw Error("Invalid layer");
+        ids.add(layer.id);
+        if (
+          layer.type === "image"
+            ? layer.content.length > 700000 ||
+              !/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(
+                layer.content,
+              )
+            : layer.content.length > 500
+        )
+          throw Error("Invalid layer content");
+        for (const k of ["x", "y", "width", "height", "opacity"] as const)
+          if (!Number.isFinite(layer[k]) || layer[k] < 0 || layer[k] > 1)
+            throw Error("Invalid layer size or position");
+        if (!Number.isFinite(layer.rotation) || Math.abs(layer.rotation) > 360)
+          throw Error("Invalid layer rotation");
+      }
+    }
+    if (
+      f.background &&
+      (!["solid", "gradient"].includes(f.background.mode) ||
+        !/^#[0-9a-f]{6}$/i.test(f.background.color) ||
+        !/^#[0-9a-f]{6}$/i.test(f.background.color2) ||
+        !Number.isFinite(f.background.angle) ||
+        f.background.angle < 0 ||
+        f.background.angle > 360)
+    )
+      throw Error("Invalid face background");
     for (const k of ["x", "y", "scale"] as const)
       if (!Number.isFinite(f[k]) || f[k] < 0 || f[k] > 1)
         throw Error("Invalid artwork position");
   }
-  return structuredClone(d);
+  return structuredClone(normalized);
 }
 export function faceSize(d: LuxuryDesign, face: LuxuryFace) {
   if (d.kind === "perfume-wrap" && face === "front")
     return { w: d.width * 0.66, h: d.depth };
   const round = d.kind === "tube" || d.kind === "hex";
-  if (face === "lid" || face === "inside")
+  if (face === "lid" || face === "inside" || face === "bottom")
     return { w: d.width, h: round ? d.width : d.depth };
+  if (round && face === "back")
+    return {
+      w: (d.kind === "tube" ? Math.PI * d.width : 3 * d.width) / 2,
+      h: d.height * 0.78,
+    };
   if (round)
     return {
       w: d.kind === "tube" ? Math.PI * d.width : 3 * d.width,
       h: d.height * (face === "side" ? 0.22 : 0.78),
     };
-  if (face === "side") return { w: d.depth, h: d.height };
+  if (face === "side" || face === "left") return { w: d.depth, h: d.height };
   return { w: d.width, h: d.height };
 }
 export async function loadLogo(file: File) {

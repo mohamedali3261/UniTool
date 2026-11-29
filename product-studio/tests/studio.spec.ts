@@ -1356,16 +1356,17 @@ test("monochrome tracing downloads actual SVG paths without replacing the origin
     .toContain(png);
 });
 
-test("seven tee cuts render, preserve artwork, persist and undo", async ({
+test("ten tee cuts render, preserve artwork, persist and undo", async ({
   page,
 }) => {
+  test.setTimeout(150000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error" && /shader|WebGLProgram/i.test(m.text()))
       errors.push(m.text());
   });
-  await expect(page.locator(".ps-tee-grid button")).toHaveCount(7);
+  await expect(page.locator(".ps-tee-grid button")).toHaveCount(10);
   const original = await page.evaluate(() =>
     JSON.stringify(
       JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
@@ -1373,6 +1374,9 @@ test("seven tee cuts render, preserve artwork, persist and undo", async ({
     ),
   );
   for (const [name, id] of [
+    ["ريلاكس — مريح", "relaxed"],
+    ["كروب — قصير", "cropped"],
+    ["كم كاب — رياضي", "cap"],
     ["بوكسي — عريض وقصير", "boxy"],
     ["سليم فيت", "slim"],
     ["لونج لاين — طويل", "longline"],
@@ -1605,4 +1609,124 @@ test("tee printing remains visible below the old square and follows the back too
     .click();
   await page.getByRole("button", { name: "الوجه الخلفي", exact: true }).click();
   await expect.poll(magenta, { timeout: 15000 }).toBeGreaterThan(200);
+});
+
+test("independent cuff collar hem and rear colors, sweater templates and back shapes render and persist", async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && /shader|WebGLProgram/i.test(m.text()))
+      errors.push(m.text());
+  });
+  await page
+    .getByRole("button", { name: "غابة — قالب مخطط", exact: true })
+    .click();
+  await expect(page.getByRole("button", { name: /^هودي/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByLabel("لون الياقة", { exact: true }).fill("#ad2947");
+  await page
+    .getByLabel("لون نهاية الكم الأيسر", { exact: true })
+    .fill("#319a74");
+  await page
+    .getByLabel("لون نهاية الكم الأيمن", { exact: true })
+    .fill("#465aaf");
+  await page.getByLabel("لون الحافة السفلية", { exact: true }).fill("#8c6432");
+  await page.getByLabel("لون ظهر القطعة", { exact: true }).fill("#182e63");
+  await page.locator(".ps-three canvas").screenshot();
+  await page.getByRole("button", { name: "الوجه الخلفي", exact: true }).click();
+  await page.getByRole("button", { name: "إضافة نجمة", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .sides?.back?.length,
+      ),
+    )
+    .toBe(3);
+  await page.getByRole("button", { name: /^سويت شيرت/ }).click();
+  await page.getByRole("button", { name: "3D معاينة", exact: true }).click();
+  await page.locator(".ps-three canvas").screenshot();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .appearance?.backColor,
+      ),
+    )
+    .toBe("#182e63");
+  await page.reload();
+  await expect(
+    page.getByLabel("لون نهاية الكم الأيسر", { exact: true }),
+  ).toHaveValue("#319a74");
+  await expect(
+    page.getByLabel("لون نهاية الكم الأيمن", { exact: true }),
+  ).toHaveValue("#465aaf");
+  await expect(page.getByLabel("لون الياقة", { exact: true })).toHaveValue(
+    "#ad2947",
+  );
+  await expect(
+    page.getByLabel("لون الحافة السفلية", { exact: true }),
+  ).toHaveValue("#8c6432");
+  await page
+    .getByRole("button", { name: "تيشيرت كلاسيك", exact: false })
+    .click();
+  await page.locator(".ps-three canvas").screenshot();
+  expect(errors).toEqual([]);
+});
+
+test("bags, sweaters and youth bottoms have product-specific maps, printable legs and persistence", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.getByRole("button", { name: /^حقيبة قماش/ }).click();
+  await expect(page.locator("[data-product-part]")).toHaveCount(2);
+  const bag = await page
+    .locator('[data-layout-shape="tote"]')
+    .first()
+    .getAttribute("d");
+  await page.getByRole("button", { name: /^سويت شيرت/ }).click();
+  await expect(page.locator("[data-product-part]")).toHaveCount(4);
+  expect(
+    await page
+      .locator('[data-layout-shape="sweatshirt"]')
+      .first()
+      .getAttribute("d"),
+  ).not.toBe(bag);
+  await page.getByRole("button", { name: /^بنطلون شباب/ }).click();
+  await expect(page.locator("[data-product-part]")).toHaveCount(5);
+  await expect(page.locator('[data-product-part="leftSleeve"]')).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "الرجل اليسرى — أمام", exact: true })
+    .click();
+  await page.getByRole("button", { name: "إضافة دائرة", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .sides?.leftLeg?.length,
+      ),
+    )
+    .toBe(1);
+  await page.getByRole("button", { name: "3D معاينة", exact: true }).click();
+  await page.locator(".ps-three canvas").screenshot();
+  await page.getByRole("button", { name: /^شورت شباب/ }).click();
+  await page.getByRole("button",{name:"عرض مقسوم",exact:true}).click();
+  await expect(page.locator('[data-product-kind="shorts"]')).toHaveCount(5);
+  await page.locator(".ps-three canvas").screenshot();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /^شورت شباب/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-product-part]")).toHaveCount(5);
+  expect(errors).toEqual([]);
 });

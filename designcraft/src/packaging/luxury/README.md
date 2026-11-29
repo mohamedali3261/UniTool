@@ -1,50 +1,30 @@
-# Luxury rigid-box concept designer
+# Rigid-box concept designer
 
-Entry: **مصمم الجرافيك → تصميم العلب → علب العطور والهدايا الفاخرة**, or `/designcraft.html#packaging`. This adds an independent, lazy-loaded concept workflow alongside existing reverse-tuck and hinged carton dielines. It does not overload their geometry or manufacturing metadata.
+Entry: **مصمم الجرافيك → تصميم العلب → قوالب العلب الجاهزة → الهدايا · علب صلبة ومميزة**, or `/designcraft.html#packaging`.
 
-## Eight constructions
-1. Hexagonal lift-off sleeve, collar and shallow base.
-2. Magnetic-style book cover and rear tray.
-3. Cylindrical lift-off tube and base.
-4. Double-door front with split front artwork.
-5. Outer sleeve, sliding drawer and ribbon pull.
-6. Presentation chest with independently hinged top and front flap.
-7. Hinged wooden-style case.
-8. Horizontal perfume book-wrap with light inner tray, independently hinged cover and triangular magnetic-style closure (in its own ready-made perfume section).
+## Catalog and live cards
+Eight constructions share the existing ready-box catalog card shell: hexagonal lift-off, magnetic book, round tube, double doors, drawer, presentation chest, wood-style hinged case, and perfume book-wrap with triangular flap. There is no separate perfume-wrap section or duplicate palette cards. The wrap opens with the classic palette; classic/emerald/ivory remain choices **inside** its designer without discarding text or layers.
 
-These are original procedural interpretations of the reference families, not replicas of branded products, licensed photogrammetry, or validated manufacturing assemblies. Default proportions differ by family and dimensions remain editable. Switching shape resets suggested dimensions/finish but retains face branding, logos and palette.
+Cards render the actual procedural geometry and artwork used in the designer, not SVG stand-ins or photographs of manufactured products. A single shared offscreen WebGL renderer draws low-resolution canvases. Models initialize only when visible. Hover or keyboard focus animates articulation and viewpoint, at a capped frame rate; leaving, scrolling out, hidden documents and reduced-motion preferences stop animation. Models, textures and the shared renderer are disposed on teardown. A text fallback remains if WebGL fails.
 
-## Editing and persistence
-- Nominal width/diameter, height, depth (40–400 mm), and board thickness (1–5 mm).
-- Exterior, lining and accent colors; matte/satin/procedural wood; plain/lattice/botanical artwork.
-- Front, lid/top, side/wrap and lining artwork. Each stores independent brand, subtitle, raster logo, normalized position and size. Curved constructions use circumference-based wrap dimensions and round lid dimensions. The tube/hex base band is the side artwork, and upper wrap is front artwork.
-- Optional single/triple round-cavity inserts for rectangular structures. These are illustrative holes, not bottle-fit specifications. Round-base structures do not currently support inserts.
-- Logo uploads restricted to raster PNG/JPEG/WebP, 10 MB input, resampled to at most 640px and 700,000 data-URL characters. No user SVG/HTML execution or external image URLs.
-- The last design is autosaved locally (not a multi-project cloud library); a matching gallery family reopens it. Editable JSON import/export offers portable copies. Import validates size, structure, supported enums, colors, bounded numbers, text lengths and raster data URLs before changing state. Failed saves/imports report errors.
-- Accessible modal with Escape, trapped Tab focus and restoration; responsive mobile form. WebGL failure leaves face editing/export available.
+## Editing
+- Nominal dimensions 40–400 mm; board thickness 1–5 mm; material, lining, accent, finish, pattern and insert options.
+- Independent front, lid, side, inside, back, bottom and other-side artwork. On circular/hex constructions, front/back are portions of the upper wrap and side is the base band; there is no separate other-side control. Bottom/lid dimensions use the diameter. These remain illustrative texture mappings, not engineering wrap templates.
+- Brand, subtitle, raster logo and normalized branding position/scale on each face.
+- Full-face solid or two-color linear-gradient fill, with angle control. An explicit fill replaces the procedural grain/pattern/border over the entire face while preserving text, logos and layers. Select **الظهر / Back** to color the rear alone. Apply-to-all copies the fill to all logical faces.
+- Up to twelve additional text, raster image, rectangle or ellipse layers per face. Select/position, width, height/font size, rotation, color, opacity, duplicate, reorder and delete. Clicking the face positions the selected layer; choosing base branding returns to logo positioning. These are a bounded artwork editor, not arbitrary geometry sculpting or a full vector illustration suite.
+- PNG/JPEG/WebP input, maximum 10 MB per uploaded image, resampled to 640px maximum and 700,000 data-URL characters. No SVG/HTML execution or arbitrary remote URLs.
+- Autosaved local last design and portable JSON import/export. Legacy four-face projects acquire empty back/base/other-side faces; old `wings` projects migrate to `perfume-wrap`. Invalid imports leave the active design unchanged. JSON imports are limited to 20 MB.
+- Modal keyboard focus trap, Escape and focus restoration. Latest changes flush on close. Saved-perfume resume retains edits; a fresh wrap card intentionally starts from the classic palette.
 
-## Export and graphic-editor integration
-- 2048×2048 scene PNG, with renderer dimensions/aspect restored afterward.
-- ZIP of four raster face images plus editable project JSON and explicit production limitations. Texture resolution is limited to 1024px width / 2048px height while preserving aspect ratio. **These are not print-DPI-certified files.**
-- Open the selected face as a separate native graphic-editor project: background/pattern raster plus editable brand/subtitle text and logo object. This is an independent artwork copy; edits in the general designer do not automatically return to this 3D state. Existing ordinary editor saves/exports apply to that copy.
-- No rigid-board dielines, vector wrap separation, validated fold templates, CMYK/PDF-X, magnet hardware specifications, caliper/hinge compensation or physical collision/structural simulation. Opening is illustrative. Manufacturer must design/prototype the actual wraps, board pieces, bottle cavities, hinges and clearances. Gold is a preview color/material, not spot-foil production separation.
+## Preview and exports
+Opening and exploded assembly update object transforms instead of regenerating geometry/artwork or resetting the camera every slider event. Artwork edits are briefly coalesced before rebuilding preview textures. Explode and Reassemble are illustrative assembly views, not flat cutting patterns.
 
-## Files
-- `model.ts`: schema, starter proportions, dimensions, validation, safe raster loading.
-- `mesh.ts`: eight original assemblies and resource cleanup.
-- `artwork.ts`: procedural face textures and editable native-face conversion.
-- `LuxuryPreview.tsx`: on-demand WebGL, orbit controls, resize handling, export and teardown.
-- `LuxuryStudio.tsx`: form, per-face editing, state, export/import, accessibility.
-- `LuxuryEntry.tsx`: eight-family gallery with lazy studio loading.
-- `luxury.css`: scoped layout and mobile styles.
+2048×2048 scene PNG; ZIP of seven face rasters and project JSON; selected face copied into the native graphic editor with background raster and individually editable branding and added layers. The native editor copy is independent: there is **no reverse synchronization** to this concept workflow.
 
-## Verification
-`npm run lint`, `npm run test:designcraft` (134 passing unit tests, including 16 luxury/perfume tests), `npx vite build` (existing chunk-size warning), and seven dedicated luxury browser tests covering all eight WebGL constructions/openings, independent face branding/logo upload, dimensions/materials, persistence/import safety, PNG/ZIP export, editable native-face creation, keyboard dismissal/focus restoration and mobile layout. Three existing packaging regression cases cover physical SVG/PDF, native carton reopening, and studio navigation/filters/editor. An outdated existing regression selector was updated to account for navigation-button descriptive text. The full Designcraft browser suite has not been rerun for this addition.
+Nominal dimensions, procedural materials and opening mechanisms are not physical fit/collision validation, photoreal manufactured-product photography, production-certified dielines, CMYK/PDF-X, print-DPI certification, foil separations, magnet specifications or manufacturer allowances. Prototype boards, wraps, bottle cavities and hardware with a manufacturer. Existing carton dieline/print workflows remain separate and unchanged.
 
+## Modules and checks
+`LuxuryEntry.tsx`, `LuxuryCardPreview.tsx`, `cardRenderer.ts`, `LuxuryStudio.tsx`, `FaceBackground.tsx`, `FaceLayers.tsx`, `layers.ts`, `model.ts`, `artwork.ts`, `mesh.ts`, `perfumeWrapMesh.ts`, `motion.ts` and `LuxuryPreview.tsx` separate catalog, artwork, geometry and runtime responsibilities.
 
-## Ready-made perfume section / replacement of butterfly model
-The packaging page now shows **قوالب عطور جاهزة** as its own section above the seven general rigid-box families. Three ready-to-customize palettes (patterned classic, emerald, ivory) initialize the same new `perfume-wrap` structure at 105 × 45 × 175 mm (width × height × depth), not three different constructions. They apply a patterned book cover, cream tray, single bottle-shaped cavity, triangular closure and an optional unbranded sample bottle. The cover and flap have separate pivots/opening rates. Cover artwork is visible on both sides, closure artwork maps to the triangle, side artwork maps to the spine. Interior dimensions remain nominal.
-
-The old butterfly/wings model is no longer selectable or drawn. Old JSON/local projects with `kind: wings` migrate to `perfume-wrap`, preserving their dimensions, palette and artwork. New ready-template clicks intentionally create starter artwork; **Resume last saved perfume design** reopens the last local perfume project instead. Changes flush to local storage on modal close, including Escape.
-
-Additional modules: `PerfumeReadyTemplates.tsx`, `perfumeReady.ts`, `perfumeWrapMesh.ts`. Thumbnails are original SVG illustrations, not the uploaded branded photograph. The construction is reference-inspired, not an exact engineering replica or a reproduction of the Abely brand. Existing manufacturing/export limitations still apply. Checks: 134 unit tests, seven luxury browser cases, TypeScript, production build and diff formatting; no claim that the entire Designcraft browser suite was rerun.
+TypeScript, 145 unit tests, ten dedicated luxury browser tests and production build pass. Browser coverage includes all mechanisms, exploded reassembly, uploads/branding, old/new persistence, seven-face ZIP, scene PNG, native face-copy, mobile, filtering, real card rendering, hover/reduced-motion behavior and rear fills/layers. The full Designcraft browser suite was not rerun. Build retains the existing large-chunk warning.

@@ -19,7 +19,12 @@ import {
   configureFabricMaterial,
   type Appearance,
 } from "../core/fabric";
-import { printParts, type Project, type Side, type Layer } from "../core/model";
+import {
+  availableParts,
+  type Project,
+  type Side,
+  type Layer,
+} from "../core/model";
 export interface PreviewHandle {
   resetView: () => void;
   focusArtwork: () => void;
@@ -101,7 +106,11 @@ export const Preview3D = forwardRef<
         r.camera.position.set(
           left ? -4 : right ? 4 : 0.3,
           0.25,
-          side === "back" ? -6.0 : left || right ? 4.7 : 6.0,
+          side === "back" || side.endsWith("Back")
+            ? -6.0
+            : left || right
+              ? 4.7
+              : 6.0,
         );
         r.controls.target.set(0, 0.36, 0);
         r.fit();
@@ -223,6 +232,11 @@ export const Preview3D = forwardRef<
       );
     };
     const fit = () => {
+      controls.target.y = garment.current?.userData.bottoms
+        ? new THREE.Box3()
+            .setFromObject(garment.current)
+            .getCenter(new THREE.Vector3()).y
+        : 0.36;
       const direction = camera.position
         .clone()
         .sub(controls.target)
@@ -298,7 +312,11 @@ export const Preview3D = forwardRef<
     r.camera.position.set(
       left ? -4 : right ? 4 : 0.3,
       0.25,
-      side === "back" ? -6.0 : left || right ? 4.7 : 6.0,
+      side === "back" || side.endsWith("Back")
+        ? -6.0
+        : left || right
+          ? 4.7
+          : 6.0,
     );
     r.controls.target.set(0, 0.36, 0);
     r.fit();
@@ -384,6 +402,8 @@ export const Preview3D = forwardRef<
     project.appearance.pose,
     project.appearance.fit,
     project.appearance.teeStyle,
+    project.appearance.trims,
+    project.appearance.backColor,
     project.appearance.brandName,
     project.appearance.hanger,
     project.appearance.gradient,
@@ -422,7 +442,7 @@ export const Preview3D = forwardRef<
       timer = 0;
     const renderTextures = () =>
       Promise.all(
-        printParts.map(async (face) => {
+        availableParts(project.product).map(async (face) => {
           await modelPending.current;
           if (cancelled) return;
           const previous = printed.current.get(face);
@@ -433,7 +453,7 @@ export const Preview3D = forwardRef<
           )
             return;
           const fullTee =
-            project.product === "tee" &&
+            project.product !== "tote" &&
             !project.customModel &&
             (face === "front" || face === "back");
           const canvas = fullTee
@@ -497,10 +517,21 @@ export const Preview3D = forwardRef<
           });
           if (fullTee) {
             const torso = group.getObjectByName("torso") as THREE.Mesh;
-            const print = new THREE.Mesh(
-              teePrintGeometry(torso.geometry, face === "back"),
-              material,
-            );
+            const geometry = teePrintGeometry(torso.geometry, face === "back");
+            if (project.product === "hoodie" && face === "front") {
+              const p = geometry.attributes.position;
+              for (let i = 0; i < p.count; i++) {
+                const x = p.getX(i),
+                  y = p.getY(i),
+                  v = (-0.48 - y) / 0.54;
+                const width = 0.35 + 0.21 * Math.min(1, v * 2);
+                if (v >= 0 && v <= 1 && Math.abs(x) < width)
+                  p.setZ(i, p.getZ(i) + 0.045);
+              }
+              p.needsUpdate = true;
+              geometry.computeVertexNormals();
+            }
+            const print = new THREE.Mesh(geometry, material);
             print.name = "print-" + face;
             group.add(print);
             return;
@@ -579,6 +610,8 @@ export const Preview3D = forwardRef<
     project.appearance.pose,
     project.appearance.fit,
     project.appearance.teeStyle,
+    project.appearance.trims,
+    project.appearance.backColor,
     project.appearance.brandName,
     project.appearance.hanger,
     project.appearance.gradient,

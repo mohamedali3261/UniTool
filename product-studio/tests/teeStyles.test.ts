@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { teeStyles, teePoint, deformTeeGeometry } from "../core/teeStyles";
 import { initialProject, parseProject } from "../core/model";
-test("seven distinct shirt silhouettes including fitted, wide, V and long sleeves", () => {
-  assert.equal(teeStyles.length, 7);
+test("ten distinct shirt silhouettes including fitted, wide, V and long sleeves", () => {
+  assert.equal(teeStyles.length, 10);
   const signatures = teeStyles.map((s) =>
     [
       [-1.43, 0.52, 0.1],
@@ -16,7 +16,7 @@ test("seven distinct shirt silhouettes including fitted, wide, V and long sleeve
       .map((v) => v.toFixed(5))
       .join(","),
   );
-  assert.equal(new Set(signatures).size, 7);
+  assert.equal(new Set(signatures).size, 10);
 });
 test("V neck only lowers front and leaves rear neck raised", () => {
   assert.ok(teePoint(0, 1.055, 0.1, "vneck").y < 0.86);

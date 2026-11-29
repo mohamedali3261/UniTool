@@ -12,6 +12,9 @@ import {
   type LuxuryFace,
   type LuxuryKind,
 } from "./model";
+import { FaceBackground } from "./FaceBackground";
+import { FaceLayers } from "./FaceLayers";
+import { perfumeReadyTemplates } from "./perfumeReady";
 import { faceCanvas, graphicFaceProject } from "./artwork";
 import { LuxuryPreview, type LuxuryPreviewHandle } from "./LuxuryPreview";
 import { downloadBlob } from "../../../../src/utils/download";
@@ -44,7 +47,9 @@ export function LuxuryStudio({
     [face, setFace] = useState<LuxuryFace>(
       kind === "perfume-wrap" ? "lid" : "front",
     ),
+    [selectedLayer, setSelectedLayer] = useState<string | null>(null),
     [opening, setOpening] = useState(0.5),
+    [exploded, setExploded] = useState(0),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [art, setArt] = useState("");
@@ -177,6 +182,7 @@ export function LuxuryStudio({
               ref={preview}
               design={design}
               opening={opening}
+              exploded={exploded}
               ar={ar}
             />
             <div className="lx-view-controls">
@@ -192,6 +198,26 @@ export function LuxuryStudio({
                 />
                 <output>{Math.round(opening * 100)}%</output>
               </label>
+              <label>
+                {ar ? "تفكيك العلبة" : "Exploded view"}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  aria-label={ar ? "نسبة تفكيك العلبة" : "Box exploded view"}
+                  value={Math.round(exploded * 100)}
+                  onChange={(e) => setExploded(+e.target.value / 100)}
+                />
+                <output>{Math.round(exploded * 100)}%</output>
+              </label>
+              <button
+                onClick={() => {
+                  setExploded(0);
+                  setOpening(0);
+                }}
+              >
+                {ar ? "إعادة التجميع" : "Reassemble"}
+              </button>
               <button onClick={() => preview.current?.reset()}>
                 {ar ? "إعادة الكاميرا" : "Reset camera"}
               </button>
@@ -221,15 +247,23 @@ export function LuxuryStudio({
                 </small>
               </div>
               <nav aria-label={ar ? "أوجه العلبة" : "Box faces"}>
-                {luxuryFaces.map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={face === k}
-                    onClick={() => setFace(k)}
-                  >
-                    {faceNames[k][ar ? 0 : 1]}
-                  </button>
-                ))}
+                {luxuryFaces
+                  .filter(
+                    (k) =>
+                      !(["tube", "hex"].includes(design.kind) && k === "left"),
+                  )
+                  .map((k) => (
+                    <button
+                      key={k}
+                      aria-pressed={face === k}
+                      onClick={() => {
+                        setFace(k);
+                        setSelectedLayer(null);
+                      }}
+                    >
+                      {faceNames[k][ar ? 0 : 1]}
+                    </button>
+                  ))}
               </nav>
               <button
                 className="lx-artboard"
@@ -240,6 +274,29 @@ export function LuxuryStudio({
                 }
                 onClick={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
+                  if (
+                    selectedLayer &&
+                    f.layers?.some((l) => l.id === selectedLayer)
+                  ) {
+                    patchFace({
+                      layers: f.layers.map((l) =>
+                        l.id === selectedLayer
+                          ? {
+                              ...l,
+                              x: Math.max(
+                                0,
+                                Math.min(1, (e.clientX - r.left) / r.width),
+                              ),
+                              y: Math.max(
+                                0,
+                                Math.min(1, (e.clientY - r.top) / r.height),
+                              ),
+                            }
+                          : l,
+                      ),
+                    });
+                    return;
+                  }
                   patchFace({
                     x: Math.max(
                       0.05,
@@ -365,6 +422,36 @@ export function LuxuryStudio({
             </section>
             <section>
               <h3>{ar ? "الخامة والألوان" : "Material & palette"}</h3>
+              {design.kind === "perfume-wrap" && (
+                <label>
+                  {ar ? "هوية العلبة" : "Box palette"}
+                  <select
+                    aria-label="Box palette"
+                    value=""
+                    onChange={(e) => {
+                      const p = perfumeReadyTemplates.find(
+                        (p) => p.id === e.target.value,
+                      );
+                      if (p)
+                        patch({
+                          color: p.color,
+                          lining: p.lining,
+                          accent: p.accent,
+                          pattern: p.pattern,
+                        });
+                    }}
+                  >
+                    <option value="" disabled>
+                      {ar ? "اختيار ألوان جاهزة" : "Choose palette"}
+                    </option>
+                    {perfumeReadyTemplates.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {ar ? p.ar : p.en}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {(["color", "lining", "accent"] as const).map((k, i) => (
                 <label key={k}>
                   {
@@ -441,6 +528,27 @@ export function LuxuryStudio({
                   onChange={(e) => patchFace({ subtitle: e.target.value })}
                 />
               </label>
+              <FaceBackground
+                ar={ar}
+                f={f}
+                color={design.color}
+                accent={design.accent}
+                patchFace={patchFace}
+                applyAll={(background) =>
+                  setDesign((d) => ({
+                    ...d,
+                    faces: Object.fromEntries(
+                      luxuryFaces.map((k) => [
+                        k,
+                        {
+                          ...d.faces[k],
+                          background: structuredClone(background),
+                        },
+                      ]),
+                    ) as LuxuryDesign["faces"],
+                  }))
+                }
+              />
               <button onClick={() => upload.current?.click()}>
                 {ar ? "رفع شعار PNG / صورة" : "Upload logo PNG / image"}
               </button>
@@ -486,6 +594,14 @@ export function LuxuryStudio({
                 </label>
               ))}
             </section>
+            <FaceLayers
+              key={face}
+              ar={ar}
+              layers={f.layers ?? []}
+              selected={selectedLayer}
+              select={setSelectedLayer}
+              change={(layers) => patchFace({ layers })}
+            />
             <section className="lx-export">
               <h3>{ar ? "حفظ وتصدير" : "Save & export"}</h3>
               <button
@@ -515,7 +631,8 @@ export function LuxuryStudio({
                   const file = e.target.files?.[0];
                   if (file)
                     void run(async () => {
-                      if (file.size > 3e6) throw Error("Project exceeds 3 MB");
+                      if (file.size > 20e6)
+                        throw Error("Project exceeds 20 MB");
                       setDesign(validateLuxury(JSON.parse(await file.text())));
                     });
                   e.target.value = "";

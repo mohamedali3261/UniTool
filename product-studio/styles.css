@@ -2087,3 +2087,9 @@ body {
 .ps-pattern-atlas .ps-pattern-controls button{display:flex;gap:5px;align-items:center;justify-content:center}
 @media(max-width:700px){.ps-pattern-atlas .ps-pattern-scroll{padding-left:64px;padding-right:10px}.ps-pattern-atlas .ps-pattern-grid{gap:8px}.ps-pattern-atlas .ps-pattern-count{font-size:7px}.ps-neck-overview{gap:8px}.ps-pattern-atlas .ps-pattern-controls{gap:3px}.ps-pattern-atlas .ps-pattern-controls button{min-width:24px}}
 .ps-pattern-atlas:not(.ps-atlas-tee) .ps-pattern-card{grid-row:auto!important}
+.ps-garment-colors { margin-top:20px; padding-top:14px; border-top:1px solid #8da08340; }
+.ps-garment-colors fieldset { border:1px solid #81937755; border-radius:10px; margin:12px 0; padding:10px; }
+.ps-garment-colors p,.ps-garment-colors small { font-size:11px; line-height:1.7; opacity:.8; }
+.ps-garment-colors input[type=checkbox] { width:auto; margin-inline-end:8px; }
+.ps-sides { flex-wrap:wrap; }
+.ps-sides button { white-space:normal; }

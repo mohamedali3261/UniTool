@@ -1,3 +1,4 @@
+import { availableParts } from "./core/model";
 import { BrandPanel } from "./sections/BrandPanel";
 import { ShirtTemplatesPanel } from "./sections/ShirtTemplatesPanel";
 import { ProductionPanel } from "./sections/ProductionPanel";
@@ -81,6 +82,13 @@ export function App() {
     lastRendered.current = project;
     current.current = project;
   }
+  useEffect(() => {
+    const parts = availableParts(project.product);
+    if (!parts.includes(side)) {
+      setSide(parts[0]);
+      select(null);
+    }
+  }, [project.product, side]);
   useEffect(() => {
     let active = true;
     loadStudioFonts(project.fonts)
@@ -421,6 +429,11 @@ export function App() {
                     rightSleeve: "leftSleeve",
                     hoodLeft: "hoodRight",
                     hoodRight: "hoodLeft",
+                    leftLeg: "rightLeg",
+                    rightLeg: "leftLeg",
+                    leftLegBack: "rightLegBack",
+                    rightLegBack: "leftLegBack",
+                    waist: "waist",
                   };
                   const target = opposite[side],
                     p = current.current;

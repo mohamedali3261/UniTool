@@ -69,9 +69,13 @@ export function Editor2D({
           className="ps-editor"
           aria-label={ar ? "محرر التصميم ثنائي الأبعاد" : "2D artwork editor"}
           style={{
-            background: project.appearance.gradient
-              ? `linear-gradient(${90 - project.appearance.gradient.angle}deg,${project.appearance.gradient.colors.map((c, i) => `${c} ${gradientPositions(project.appearance.gradient!)[i] * 100}%`).join(",")})`
-              : project.color,
+            background:
+              (side === "back" || side.endsWith("Back")) &&
+              project.appearance.backColor
+                ? project.appearance.backColor
+                : project.appearance.gradient
+                  ? `linear-gradient(${90 - project.appearance.gradient.angle}deg,${project.appearance.gradient.colors.map((c, i) => `${c} ${gradientPositions(project.appearance.gradient!)[i] * 100}%`).join(",")})`
+                  : project.color,
           }}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) select(null);

@@ -1,5 +1,7 @@
+import { trimMaterial } from "./garmentColors";
+import { surfaceGeometry } from "./fabric";
 import { armholePoint, armholeX, armholeIndent } from "./garmentDetails";
-import { deformTeeGeometry } from "./teeStyles";
+import { deformTeeGeometry, type GarmentCut } from "./teeStyles";
 import * as THREE from "three";
 import {
   fabricMaterial,
@@ -127,11 +129,15 @@ export function teeSurfaceDepth(x: number, y: number, wrinkles: number) {
     inflated * Math.sqrt(Math.max(0, 2 * t - t * t)) - armholeIndent(x, y),
   );
 }
-export function flatTeeMesh(color: string, a: Appearance) {
+export function flatTeeMesh(
+  color: string,
+  a: Appearance,
+  cut: GarmentCut = a.teeStyle ?? "classic",
+) {
   const group = new THREE.Group();
   group.name = "flat-hanging-tee";
   const fabric = fabricMaterial(color, a),
-    rib = fabricMaterial(color, a, true);
+    rib = trimMaterial(color, a, "collar");
   fabric.side = THREE.FrontSide;
   const lining = fabric.clone();
   configureFabricMaterial(lining, color, a);
@@ -357,7 +363,7 @@ export function flatTeeMesh(color: string, a: Appearance) {
         v = pos.getY(i) + 0.5,
         p = outline.curves[0].getPoint(u);
       const x = p.x * (1 + v * 0.065),
-        y = p.y - v * 0.039;
+        y = p.y - v * (cut.startsWith("sweat") ? 0.065 : 0.039);
       pos.setXYZ(
         i,
         x,
@@ -418,11 +424,45 @@ export function flatTeeMesh(color: string, a: Appearance) {
         0.003,
         fabric,
       );
-  if (a.teeStyle && a.teeStyle !== "classic")
+  // Independent fabric bindings follow both actual shell panels and the same
+  // cut deformation as the body: no discs over sleeve/hem openings.
+  for (const [curveIndex, zone] of [
+    [3, "rightCuff"],
+    [9, "leftCuff"],
+    [6, "hem"],
+  ] as const) {
+    const material = trimMaterial(color, a, zone);
+    for (const face of [-1, 1]) {
+      const geometry = surfaceGeometry(5, 64, (u, v) => {
+        const p = outline.curves[curveIndex].getPoint(u);
+        const x = p.x + (zone === "hem" ? 0 : -Math.sign(p.x) * 0.045 * v);
+        const y =
+          p.y +
+          v *
+            (zone === "hem"
+              ? cut.startsWith("sweat")
+                ? 0.15
+                : 0.085
+              : cut.startsWith("sweat")
+                ? 0.14
+                : 0.06);
+        return new THREE.Vector3(
+          x,
+          y,
+          face * (teeSurfaceDepth(x, y, a.wrinkles) + 0.003),
+        );
+      });
+      const binding = new THREE.Mesh(geometry, material);
+      binding.name = `trim-${zone}`;
+      binding.castShadow = true;
+      group.add(binding);
+    }
+  }
+  if (cut !== "classic")
     group.traverse((o) => {
-      if (o instanceof THREE.Mesh) deformTeeGeometry(o.geometry, a.teeStyle!);
+      if (o instanceof THREE.Mesh) deformTeeGeometry(o.geometry, cut);
     });
-  group.userData.teeStyle = a.teeStyle ?? "classic";
+  group.userData.teeStyle = cut;
   if (a.fit === "oversized") {
     group.scale.x = 1.12;
     group.scale.y = 1.04;
