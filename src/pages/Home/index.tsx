@@ -50,6 +50,27 @@ export default function HomePage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const t = copy[lang];
   useEffect(() => {
+    const preloader = document.getElementById("home-preloader");
+    if (!preloader) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cleaned = false;
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+    const hide = () => {
+      if (cleaned) return;
+      cleaned = true;
+      preloader.classList.add("is-done");
+      fadeTimer = setTimeout(() => {
+        preloader.remove();
+        document.getElementById("home-preloader-style")?.remove();
+      }, reduced ? 0 : 320);
+    };
+    const minWait = window.setTimeout(hide, reduced ? 0 : 750);
+    return () => {
+      window.clearTimeout(minWait);
+      if (fadeTimer) clearTimeout(fadeTimer);
+    };
+  }, []);
+  useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.title =

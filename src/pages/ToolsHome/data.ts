@@ -177,6 +177,14 @@ export const toolCategories: ToolCategory[] = [
     soft: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
     tools: [
       {
+        id: 'videoCutter', icon: Scissors,
+        titleAr: 'قص الفيديو والسكتات', titleEn: 'Video & Silence Cutter',
+        descAr: 'اكشف وقص سكتات المتحدثين تلقائياً مع زوم قفزي وتحسين الصوت وتغيير المقاس',
+        descEn: 'Auto-cut speaker silences with waveform trim, jump-cut zoom, voice polish & reframe',
+        gradient: 'from-emerald-500 to-teal-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
+        badgeAr: 'جديد', badgeEn: 'New',
+      },
+      {
         id: 'videoMerger', icon: Combine,
         titleAr: 'دمج الفيديوهات', titleEn: 'Merge Videos',
         descAr: 'اجمع أكثر من فيديو في ملف واحد بترتيب مرن',

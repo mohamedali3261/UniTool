@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { toolCategories } from "../../ToolsHome/data";
+import { heroScenes } from "../components/motion/scenes";
 const base = process.env.HOME_QA_URL || "http://localhost:3000";
 async function library(page: import("@playwright/test").Page) {
   await page.goto(`${base}/video-studio.html#elements`);
@@ -230,5 +231,6 @@ test("every hero motion tool renders a unique non-empty visual and light mode ha
       seenSvgs.set(html, id);
     }
   }
-  expect(seenSvgs.size).toBe(39);
+  const expectedHeroToolCount = heroScenes.reduce((sum, s) => sum + s.items.length, 0);
+  expect(seenSvgs.size).toBe(expectedHeroToolCount);
 });

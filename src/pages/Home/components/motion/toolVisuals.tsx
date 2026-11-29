@@ -626,6 +626,36 @@ export function ToolArtwork({ id }: { id: string }): ReactNode {
       );
       break;
 
+    case "videoCutter":
+      scene = (
+        <>
+          <rect x="18" y="16" width="274" height="72" rx="9" fill={C.card} stroke={C.line} />
+          {Array.from({ length: 24 }, (_, i) => {
+            const isSilence = (i >= 5 && i <= 8) || (i >= 15 && i <= 18);
+            const h = isSilence ? 8 : 20 + ((i * 17) % 34);
+            return (
+              <rect
+                key={i}
+                x={30 + i * 10.5}
+                y={52 - h / 2}
+                width="6"
+                height={h}
+                rx="2.5"
+                fill={isSilence ? C.rose : C.accent}
+                opacity={isSilence ? 0.5 : 1}
+              />
+            );
+          })}
+          <line x1="26" y1="62" x2="284" y2="62" stroke={C.amber} strokeDasharray="4 4" strokeWidth="1.2" />
+          <Badge x={72} y={96} w={54} text="SILENCE" fill={C.rose} />
+          <Badge x={176} y={96} w={54} text="CUT ✂" fill={C.rose} />
+          <Badge x={20} y={124} w={84} text="SPEECH KEEP" />
+          <Badge x={114} y={124} w={84} text="PUNCH ZOOM" fill={C.tint} color={C.accent} />
+          <Badge x={208} y={124} w={82} text="-38% TIME" fill={C.amber} />
+        </>
+      );
+      break;
+
     case "compress":
       scene = (
         <>

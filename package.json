@@ -13,6 +13,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "test:video-cutter": "tsx --test src/pages/VideoCutter/*.test.ts",
+    "test:video-cutter:browser": "playwright test --config playwright.video-cutter.config.ts",
     "test:video-studio": "tsx --test video-studio/tests/*.test.ts",
     "test:video-studio:browser": "playwright test --config playwright.video-studio.config.ts",
     "build:cloudflare-reel": "tsx video-studio/scripts/build-cloudflare-reel.ts",

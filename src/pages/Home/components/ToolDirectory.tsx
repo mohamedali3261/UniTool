@@ -47,12 +47,12 @@ export function ToolDirectory({
   const featuredIds = [
     "siteStorage",
     "excelStudio",
+    "teacherBoard",
     "pdfMerger",
     "imageCropper",
-    "videoMerger",
+    "videoCutter",
     "compress",
     "qrCode",
-    "formatConverter",
     "pdfSigner",
     "imageCompressor",
   ];
