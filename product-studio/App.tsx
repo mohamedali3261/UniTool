@@ -1,3 +1,5 @@
+import { BrandPanel } from "./sections/BrandPanel";
+import { ShirtTemplatesPanel } from "./sections/ShirtTemplatesPanel";
 import { ProductionPanel } from "./sections/ProductionPanel";
 import { MeasurementPanel } from "./sections/MeasurementPanel";
 import { HistoryPanel } from "./sections/HistoryPanel";
@@ -461,6 +463,17 @@ export function App() {
               />
               <HistoryPanel past={history.past} restore={setProject} ar={ar} />
               <ProductPanel project={project} onChange={patch} ar={ar} />
+              <BrandPanel project={project} patch={patch} add={add} ar={ar} />
+              <ShirtTemplatesPanel
+                project={project}
+                apply={(p) => {
+                  setProject(p);
+                  select(null);
+                  setSide("front");
+                }}
+                add={add}
+                ar={ar}
+              />
             </>
           }
           scene={

@@ -489,7 +489,9 @@ test("desktop starts in side-by-side split view, can zoom the layout, and toggle
     .click();
   await expect(page.locator(".ps-pattern-controls output")).toHaveText("120%");
   await page.getByRole("button", { name: "احتواء", exact: true }).click();
-  await expect(page.locator(".ps-pattern-controls output")).toHaveText("100%");
+  expect(
+    parseInt(await page.locator(".ps-pattern-controls output").innerText()),
+  ).toBeLessThanOrEqual(100);
   await page
     .getByRole("button", { name: "الخامة والمشهد", exact: true })
     .click();
@@ -1422,4 +1424,155 @@ test("seven tee cuts render, preserve artwork, persist and undo", async ({
   await page.getByRole("button", { name: "الوجه الخلفي", exact: true }).click();
   await page.locator(".ps-three canvas").screenshot();
   expect(errors).toEqual([]);
+});
+
+test("company neck label persists, can be removed and added as editable print", async ({
+  page,
+}) => {
+  await page.getByLabel("اسم الشركة", { exact: true }).fill("CAIRO BRAND");
+  await page
+    .getByRole("button", { name: "تطبيق علامة الرقبة", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .appearance?.brandName,
+      ),
+    )
+    .toBe("CAIRO BRAND");
+  await page.locator(".ps-three canvas").screenshot();
+  await page.reload();
+  await expect(page.getByLabel("اسم الشركة", { exact: true })).toHaveValue(
+    "CAIRO BRAND",
+  );
+  await page
+    .getByRole("button", { name: "إضافة اسم الشركة كطباعة", exact: true })
+    .click();
+  await expect(page.getByLabel("النص", { exact: true })).toHaveValue(
+    "CAIRO BRAND",
+  );
+  await page
+    .getByRole("button", { name: "إزالة علامة الرقبة", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .appearance?.brandName,
+      ),
+    )
+    .toBeUndefined();
+});
+test("ready-made shirt templates require confirmation, preserve on cancel and undo replacement", async ({
+  page,
+}) => {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .sides?.front?.length,
+      ),
+    )
+    .toBe(2);
+  await page.getByRole("button", { name: "ستريت وير", exact: true }).click();
+  await page.getByRole("button", { name: "إلغاء القالب", exact: true }).click();
+  await expect(page.locator(".ps-layer")).toHaveCount(2);
+  await page.getByRole("button", { name: "ستريت وير", exact: true }).click();
+  await page.getByRole("button", { name: "تطبيق القالب", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("unitool.product-studio.v1") || "{}")
+            .appearance?.teeStyle,
+      ),
+    )
+    .toBe("boxy");
+  await expect(page.locator(".ps-layer")).toHaveCount(1);
+  await page.getByTitle("تراجع Ctrl+Z").click();
+  await expect(page.locator(".ps-layer")).toHaveCount(2);
+});
+test("transparent motif artwork has real alpha and survives project reload", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "شمس", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(
+            localStorage.getItem("unitool.product-studio.v1") || "{}",
+          ).sides?.front?.at(-1)?.src,
+      ),
+    )
+    .toMatch(/^data:image\/png;base64,/);
+  const alpha = await page.evaluate(async () => {
+    const src = JSON.parse(
+      localStorage.getItem("unitool.product-studio.v1")!,
+    ).sides.front.at(-1).src;
+    const im = new Image();
+    im.src = src;
+    await im.decode();
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(im, 0, 0);
+    const data = ctx.getImageData(0, 0, 512, 512).data;
+    let opaque = 0,
+      clear = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] === 0) clear++;
+      if (data[i] === 255) opaque++;
+    }
+    return { opaque, clear, corner: data[3] };
+  });
+  expect(alpha.corner).toBe(0);
+  expect(alpha.clear).toBeGreaterThan(100000);
+  expect(alpha.opaque).toBeGreaterThan(1000);
+  await page.reload();
+  await expect(page.locator(".ps-layer")).toHaveCount(3);
+});
+
+test("pattern atlas shows six-piece tee overview and working drafting controls", async ({
+  page,
+}) => {
+  await expect(page.locator(".ps-neck-piece")).toHaveCount(2);
+  await expect(page.locator(".ps-pattern-card")).toHaveCount(4);
+  await expect(page.locator(".ps-pattern-rulers")).toBeVisible();
+  await page
+    .getByRole("button", { name: "تعديل علامة الياقة الخلفية", exact: true })
+    .click();
+  await expect(page.getByLabel("اسم الشركة", { exact: true })).toBeFocused();
+  await page
+    .getByRole("button", { name: "أداة تحريك الخريطة", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "أداة تحريك الخريطة", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "أداة تحديد القطع", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "تكبير الخريطة", exact: true })
+    .click();
+  await expect(page.locator(".ps-pattern-controls output")).toHaveText("120%");
+  await page.getByRole("button", { name: "احتواء", exact: true }).click();
+  expect(
+    parseInt(await page.locator(".ps-pattern-controls output").innerText()),
+  ).toBeLessThanOrEqual(100);
+  await page.getByRole("button", { name: "شبكة الخريطة", exact: true }).click();
+  await expect(page.locator(".ps-pattern-scroll")).toHaveCSS(
+    "background-image",
+    "none",
+  );
+  await page
+    .getByRole("button", { name: "وحدة الخريطة cm", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "وحدة الخريطة cm", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });

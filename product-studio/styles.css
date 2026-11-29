@@ -2056,3 +2056,34 @@ body {
 .ps-gradient-control .ps-chip-grid input[type=number] {padding:4px 1px;text-align:center;width:45px;}
 .ps-tee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ps-tee-grid>button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px;border:1px solid #c8cec1;border-radius:9px;background:#f1f2e9;color:#283e34;text-align:center;transition:background .15s,border-color .15s}.ps-tee-grid>button:hover{background:#e1e8d9}.ps-tee-grid>button[aria-pressed=true]{border:2px solid #456d4e;background:#e4ebdc;padding:8px;box-shadow:0 0 0 2px #456d4e18}.ps-tee-grid svg{width:100%;height:93px}.ps-tee-grid strong{font-size:12px}.ps-tee-grid small{font-size:10px;line-height:1.6;opacity:.75}.ps-tee-hint{font-size:11px;line-height:1.9;color:#697565}
 .ps-tools .ps-tee-grid>button{background:#2b3034;color:#e6eadf;min-height:174px;justify-content:flex-start}.ps-tools .ps-tee-grid>button:hover{background:#35413a}.ps-tools .ps-tee-grid>button[aria-pressed=true]{background:#344c3d;color:#f1f5e8;border-color:#9bb48c}.ps-tools .ps-tee-grid>button strong,.ps-tools .ps-tee-grid>button small{color:inherit}.ps-tee-grid svg{flex:none}
+.ps-template-grid,.ps-motif-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.ps-template-grid button,.ps-motif-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid #637366;border-radius:8px;padding:10px;min-width:0}.ps-template-shirt{width:100px;height:105px;clip-path:polygon(25% 5%,38% 0,50% 7%,62% 0,75% 5%,100% 28%,83% 43%,73% 32%,73% 100%,27% 100%,27% 32%,17% 43%,0 28%);display:grid;place-items:center}.ps-template-shirt b{font-size:8px;color:#eee6d5;text-shadow:0 1px 2px #000}.ps-motif-grid img{width:76px;height:76px;background-color:#323835;background-image:conic-gradient(#465046 25%,transparent 0 50%,#465046 0 75%,transparent 0);background-size:16px 16px;border-radius:5px}
+/* Pattern atlas: one drafting surface, rather than a collection of cards. */
+.ps-pattern-atlas .ps-pattern-viewport{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;direction:ltr;background:#202725}
+.ps-pattern-atlas .ps-pattern-scroll{flex:1;min-height:0;overflow:auto;padding:50px 24px 94px 72px;direction:ltr;background-image:radial-gradient(#93a79026 .7px,transparent .7px);background-size:18px 18px;scrollbar-width:thin}
+.ps-pattern-atlas .ps-pattern-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-content:start;align-items:start;margin:0 auto;min-width:260px}
+.ps-pattern-atlas .ps-pattern-card{padding:5px 2px 0;border-color:transparent!important;background:none!important;display:flex;flex-direction:column;border-radius:0}
+.ps-pattern-atlas .ps-pattern-card.is-sleeve{grid-row:2}
+.ps-pattern-atlas .ps-pattern-card:first-of-type,.ps-pattern-atlas .ps-pattern-card:nth-of-type(2){grid-row:auto}
+.ps-pattern-atlas .ps-pattern-card:not(.is-sleeve){grid-row:3}
+.ps-pattern-atlas .ps-pattern-caption{order:2;min-height:0;padding:7px 0 0;gap:4px}
+.ps-pattern-atlas .ps-pattern-caption b{font-size:11px;font-weight:600}
+.ps-pattern-atlas .ps-pattern-caption small{display:none}
+.ps-pattern-atlas .ps-pattern-card>svg{order:1;max-height:none;width:100%;filter:drop-shadow(0 5px 3px #0002)}
+.ps-pattern-atlas .ps-pattern-count{order:3;font-size:9px;line-height:1.7;margin:3px 0 10px;color:#97a99a}
+.ps-pattern-count>small{display:block;opacity:.65;font-size:8px}
+.ps-neck-overview{grid-row:1;grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:0 0 7px;border-bottom:1px dashed #81947728}
+.ps-neck-piece{background:none!important;border:0!important;color:#bccab8;display:flex;flex-direction:column;align-items:center;padding:0;gap:3px;min-width:0}
+.ps-neck-piece>span{font-size:10px}.ps-neck-piece>small{font-size:7px;opacity:.6;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps-neck-piece>svg{width:100%;height:30px}
+.ps-pattern-rulers{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;color:#a2b4a4;font:9px monospace}
+.ps-ruler-origin{position:absolute;left:0;top:0;width:27px;height:26px;display:grid;place-items:center;background:#2a3430;z-index:2;border-right:1px solid #52604e;border-bottom:1px solid #52604e}
+.ps-ruler-x{position:absolute;top:0;left:27px;right:0;height:26px;background:#28312e;border-bottom:1px solid #52604e;overflow:hidden}
+.ps-ruler-x>span{position:absolute;bottom:0;height:24px;border-left:1px solid #72816f;padding-left:4px;padding-top:2px}
+.ps-ruler-y{position:absolute;top:26px;bottom:0;left:0;width:27px;background:#28312e;border-right:1px solid #52604e;overflow:hidden}
+.ps-ruler-y>span{position:absolute;right:0;width:26px;border-top:1px solid #72816f;writing-mode:vertical-rl;padding-top:4px;padding-right:3px}
+.ps-ruler-note{position:absolute;bottom:8px;left:35px;font-size:7px;color:#8d9f8e}
+.ps-pattern-tool-rail{position:absolute;z-index:5;top:44px;left:34px;display:flex;flex-direction:column;gap:4px;padding:5px;background:#303b35e8;border:1px solid #60725b;border-radius:10px;box-shadow:0 5px 20px #0004}
+.ps-pattern-tool-rail>button{border:0;background:transparent;color:#c2cdbb;border-radius:6px;width:29px;height:30px;display:grid;place-items:center;font-size:9px}.ps-pattern-tool-rail>button[aria-pressed=true]{background:#7f9e7a;color:#14271e}.ps-pattern-tool-rail>span{height:1px;background:#677762;margin:3px}
+.ps-pattern-atlas .ps-pattern-controls{position:absolute;z-index:6;bottom:25px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:7px 10px;background:#2b352feb;border:1px solid #66765e;border-radius:12px;box-shadow:0 8px 24px #0005;white-space:nowrap}
+.ps-pattern-atlas .ps-pattern-controls button{display:flex;gap:5px;align-items:center;justify-content:center}
+@media(max-width:700px){.ps-pattern-atlas .ps-pattern-scroll{padding-left:64px;padding-right:10px}.ps-pattern-atlas .ps-pattern-grid{gap:8px}.ps-pattern-atlas .ps-pattern-count{font-size:7px}.ps-neck-overview{gap:8px}.ps-pattern-atlas .ps-pattern-controls{gap:3px}.ps-pattern-atlas .ps-pattern-controls button{min-width:24px}}
+.ps-pattern-atlas:not(.ps-atlas-tee) .ps-pattern-card{grid-row:auto!important}
