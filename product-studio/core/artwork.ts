@@ -273,17 +273,22 @@ export async function drawArtwork(
   layers: Layer[],
   size = 1024,
   height = size,
+  viewport?: { x: number; y: number; w: number; h: number },
 ): Promise<HTMLCanvasElement> {
   const c = document.createElement("canvas");
   c.width = size;
   c.height = height;
   const ctx = c.getContext("2d")!;
-  ctx.scale(size / 1024, height / 1024);
+  ctx.scale(size / (viewport?.w ?? 1024), height / (viewport?.h ?? 1024));
+  if (viewport) ctx.translate(-viewport.x, -viewport.y);
   artworkStats.composites++;
   // Text shaping, filters and shadows are cached independently of transforms.
   for (const l of layers) {
     if (!l.visible) continue;
-    const r = await getLayerRaster(l, Math.max(size, height) / 1024);
+    const r = await getLayerRaster(
+      l,
+      Math.max(size / (viewport?.w ?? 1024), height / (viewport?.h ?? 1024)),
+    );
     ctx.save();
     ctx.globalAlpha = l.opacity;
     ctx.translate(l.x + l.w / 2, l.y + l.h / 2);
