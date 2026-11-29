@@ -1,3 +1,4 @@
+import { LuxuryEntry } from "./luxury/LuxuryEntry";
 import React, { useEffect, useState } from "react";
 import {
   ArrowUpLeft,
@@ -26,11 +27,7 @@ import {
   type PackagingFamily,
   type CartonPreset,
 } from "./catalog";
-import {
-  cartonError,
-  cartonGeometry,
-  type CartonSize,
-} from "./geometry";
+import { cartonError, cartonGeometry, type CartonSize } from "./geometry";
 import { createCartonProject } from "./project";
 import {
   formatCartonDims,
@@ -291,6 +288,9 @@ export function PackagingPage({
             />
           </div>
         </header>
+        {(activeSection === "all" || activeSection === "templates") && (
+          <LuxuryEntry ar={ar} onCreate={onCreate} />
+        )}
 
         {/* Dedicated Section Filter Bar inside Box Design Studio */}
         <div
