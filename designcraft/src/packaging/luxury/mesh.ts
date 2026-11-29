@@ -1,3 +1,4 @@
+import { buildPerfumeWrap } from "./perfumeWrapMesh";
 import * as THREE from "three";
 import type { LuxuryDesign } from "./model";
 export interface LuxuryMaterials {
@@ -150,82 +151,41 @@ export function buildLuxuryBox(
       drawer,
       "ribbon-pull",
     );
-  } else if (d.kind === "book" || d.kind === "doors" || d.kind === "wings") {
+  } else if (d.kind === "perfume-wrap") {
+    root.add(buildPerfumeWrap(d, m, o));
+  } else if (d.kind === "book" || d.kind === "doors") {
     rearTray();
-    const doors = d.kind !== "book";
+    const doors = d.kind === "doors";
     for (const sign of doors ? [-1, 1] : [-1]) {
       const pivot = new THREE.Group();
       pivot.name = "moving-door";
       pivot.position.set((sign * W) / 2, 0, D / 2 + T);
-      pivot.rotation.y =
-        sign * o * Math.PI * (d.kind === "wings" ? 0.66 : 0.82);
+      pivot.rotation.y = sign * o * Math.PI * 0.82;
       root.add(pivot);
       const width = doors ? W / 2 : W,
         center = (-sign * width) / 2;
-      if (d.kind === "wings") {
-        const shape = new THREE.Shape();
-        shape.moveTo(0, -H / 2);
-        shape.lineTo(-sign * width, -H / 2);
-        shape.lineTo(-sign * width * 0.52, H / 2);
-        shape.lineTo(0, H / 2);
-        shape.closePath();
-        const board = new THREE.Mesh(
-          new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }),
-          m.outer,
-        );
-        board.position.z = -T / 2;
-        pivot.add(board);
-        for (const inside of [false, true]) {
-          const g = new THREE.ShapeGeometry(shape),
-            p = g.attributes.position,
-            uv = g.attributes.uv;
-          for (let i = 0; i < p.count; i++)
-            uv.setXY(
-              i,
-              (p.getX(i) + (sign * W) / 2 + W / 2) / W,
-              (p.getY(i) + H / 2) / H,
-            );
-          const art = new THREE.Mesh(g, inside ? m.inside : m.front);
-          art.position.z = inside ? -T / 2 - 0.001 : T / 2 + 0.001;
-          pivot.add(art);
-        }
-      } else {
-        box(width, H, T, center, 0, 0, m.outer, pivot);
-        const cover = panel(
-          width - T,
-          H - T,
-          center,
-          0,
-          T / 2 + 0.001,
-          m.front,
-          pivot,
-        );
-        if (doors) {
-          const uv = cover.geometry.attributes.uv;
-          for (let i = 0; i < uv.count; i++)
-            uv.setX(i, uv.getX(i) * 0.5 + (sign > 0 ? 0.5 : 0));
-        }
-
-        panel(width - T, H - T, center, 0, -T / 2 - 0.001, m.inside, pivot, [
-          0,
-          Math.PI,
-          0,
-        ]);
+      box(width, H, T, center, 0, 0, m.outer, pivot);
+      const cover = panel(
+        width - T,
+        H - T,
+        center,
+        0,
+        T / 2 + 0.001,
+        m.front,
+        pivot,
+      );
+      if (doors) {
+        const uv = cover.geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++)
+          uv.setX(i, uv.getX(i) * 0.5 + (sign > 0 ? 0.5 : 0));
       }
-      if (d.kind === "wings")
-        box(
-          T,
-          H,
-          D * 0.7,
-          center - (sign * width) / 2,
-          0,
-          -D * 0.35,
-          m.outer,
-          pivot,
-        );
+      panel(width - T, H - T, center, 0, -T / 2 - 0.001, m.inside, pivot, [
+        0,
+        Math.PI,
+        0,
+      ]);
     }
-    if (d.kind === "doors")
-      box(W * 0.13, H * 0.16, T, 0, 0, D / 2 + T * 2, m.accent);
+    if (doors) box(W * 0.13, H * 0.16, T, 0, 0, D / 2 + T * 2, m.accent);
   } else {
     topTray(root, d.kind === "display");
     if (d.kind !== "display") panel(W, H, 0, 0, D / 2 + 0.001, m.front);
@@ -251,9 +211,9 @@ export function buildLuxuryBox(
       panel(W, H, 0, H / 2, T / 2 + 0.001, m.front, flap);
     }
   }
-  if (d.kind !== "tube" && d.kind !== "hex") {
+  if (d.kind !== "tube" && d.kind !== "hex" && d.kind !== "perfume-wrap") {
     panel(D, H, W / 2 + T * 0.6, 0, 0, m.side, root, [0, Math.PI / 2, 0]);
-    if (["book", "doors", "wings"].includes(d.kind))
+    if (["book", "doors"].includes(d.kind))
       panel(W, D, 0, H / 2 + T * 0.6, 0, m.lid, root, [-Math.PI / 2, 0, 0]);
   }
   if (
@@ -262,7 +222,7 @@ export function buildLuxuryBox(
     d.kind !== "hex" &&
     d.kind !== "tube"
   ) {
-    const vertical = ["book", "doors", "wings"].includes(d.kind),
+    const vertical = ["book", "doors"].includes(d.kind),
       a = W * 0.86,
       b = (vertical ? H : D) * 0.85;
     const shape = new THREE.Shape();
@@ -276,7 +236,20 @@ export function buildLuxuryBox(
       const x = ((i - (count - 1) / 2) * a) / count,
         r = Math.min(a / (count * 3.1), b * 0.28);
       const hole = new THREE.Path();
-      hole.absarc(x, 0, r, 0, Math.PI * 2, true);
+      if (d.kind === "perfume-wrap" && count === 1) {
+        const bw = a * 0.52,
+          bh = b * 0.74,
+          neck = bw * 0.48;
+        hole.moveTo(-bw / 2, -bh / 2);
+        hole.lineTo(bw / 2, -bh / 2);
+        hole.lineTo(bw / 2, bh * 0.22);
+        hole.lineTo(neck / 2, bh * 0.22);
+        hole.lineTo(neck / 2, bh / 2);
+        hole.lineTo(-neck / 2, bh / 2);
+        hole.lineTo(-neck / 2, bh * 0.22);
+        hole.lineTo(-bw / 2, bh * 0.22);
+        hole.closePath();
+      } else hole.absarc(x, 0, r, 0, Math.PI * 2, true);
       shape.holes.push(hole);
     }
     const foam = new THREE.Mesh(
