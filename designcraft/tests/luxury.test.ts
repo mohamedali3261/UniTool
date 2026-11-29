@@ -118,7 +118,7 @@ test("all inserts are bounded and optional, and drawer insert follows its tray",
 });
 
 test("book and double doors swing outward rather than intersecting the tray", () => {
-  for (const kind of ["book", "doors", "wings"] as const) {
+  for (const kind of ["book", "doors"] as const) {
     const d = newLuxuryDesign(kind),
       g = buildLuxuryBox(d, materials(), 0.5);
     g.updateMatrixWorld(true);

@@ -32,10 +32,10 @@ export const luxuryKinds = [
     note: "07 · WOOD",
   },
   {
-    id: "wings",
-    ar: "علبة جناحين",
-    en: "Butterfly opening",
-    note: "08 · BUTTERFLY",
+    id: "perfume-wrap",
+    ar: "علبة عطر بغلاف ولسان مثلث",
+    en: "Perfume wrap with triangular flap",
+    note: "08 · PERFUME WRAP",
   },
 ] as const;
 export type LuxuryKind = (typeof luxuryKinds)[number]["id"];
@@ -68,6 +68,7 @@ export interface LuxuryDesign {
   finish: "matte" | "satin" | "wood";
   pattern: "plain" | "lattice" | "botanical";
   insert?: "none" | "single" | "triple";
+  showBottle?: boolean;
   faces: Record<LuxuryFace, FaceDesign>;
 }
 export function newLuxuryDesign(kind: LuxuryKind = "hex"): LuxuryDesign {
@@ -79,7 +80,7 @@ export function newLuxuryDesign(kind: LuxuryKind = "hex"): LuxuryDesign {
     drawer: [100, 45, 180],
     display: [260, 110, 140],
     wood: [105, 55, 190],
-    wings: [160, 180, 110],
+    "perfume-wrap": [105, 45, 175],
   };
   const [width, height, depth] = dimensions[kind];
   return {
@@ -112,6 +113,10 @@ export function newLuxuryDesign(kind: LuxuryKind = "hex"): LuxuryDesign {
 }
 export function validateLuxury(value: unknown): LuxuryDesign {
   const d = value as LuxuryDesign;
+  if (d && String(d.kind) === "wings")
+    return validateLuxury({ ...d, kind: "perfume-wrap" });
+  if (d?.showBottle !== undefined && typeof d.showBottle !== "boolean")
+    throw Error("Invalid sample bottle");
   if (!d || d.version !== 1 || !luxuryKinds.some((k) => k.id === d.kind))
     throw Error("Invalid luxury box");
   for (const key of ["width", "height", "depth"] as const)
@@ -152,6 +157,8 @@ export function validateLuxury(value: unknown): LuxuryDesign {
   return structuredClone(d);
 }
 export function faceSize(d: LuxuryDesign, face: LuxuryFace) {
+  if (d.kind === "perfume-wrap" && face === "front")
+    return { w: d.width * 0.66, h: d.depth };
   const round = d.kind === "tube" || d.kind === "hex";
   if (face === "lid" || face === "inside")
     return { w: d.width, h: round ? d.width : d.depth };

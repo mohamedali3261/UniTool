@@ -29,7 +29,7 @@ test("eight luxury constructions render and open with independent structure and 
     if (m.type() === "error" && /shader|WebGLProgram/.test(m.text()))
       errors.push(m.text());
   });
-  await expect(page.locator(".lx-gallery>button")).toHaveCount(8);
+  await expect(page.locator(".lx-gallery>button")).toHaveCount(7);
   await page
     .getByRole("button", { name: "تصميم سداسي بغطاء منفصل", exact: true })
     .click();
@@ -42,7 +42,7 @@ test("eight luxury constructions render and open with independent structure and 
     "drawer",
     "display",
     "wood",
-    "wings",
+    "perfume-wrap",
   ]) {
     await shape.selectOption(kind);
     await page.getByLabel("نسبة فتح العلبة", { exact: true }).fill("100");
@@ -81,13 +81,11 @@ test("face branding, logo upload, dimensions, materials and editable JSON roundt
     c.getContext("2d")!.fillRect(4, 4, 24, 24);
     return c.toDataURL().split(",")[1];
   });
-  await page
-    .getByLabel("Logo file", { exact: true })
-    .setInputFiles({
-      name: "logo.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(png, "base64"),
-    });
+  await page.getByLabel("Logo file", { exact: true }).setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
   await expect
     .poll(() =>
       page.evaluate(
@@ -115,13 +113,11 @@ test("face branding, logo upload, dimensions, materials and editable JSON roundt
   expect(data.width).toBe(140);
   expect(data.faces.lid.brand).toBe("LID SIGNATURE");
   data.faces.front.brand = "IMPORTED BRAND";
-  await page
-    .getByLabel("Luxury project file", { exact: true })
-    .setInputFiles({
-      name: "box.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
+  await page.getByLabel("Luxury project file", { exact: true }).setInputFiles({
+    name: "box.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
   await expect(
     page.getByLabel("اسم الشركة على العلبة", { exact: true }),
   ).toHaveValue("IMPORTED BRAND");
@@ -177,13 +173,11 @@ test("invalid project reports an error without destroying current artwork and Es
   await page
     .getByLabel("اسم الشركة على العلبة", { exact: true })
     .fill("KEEP ME");
-  await page
-    .getByLabel("Luxury project file", { exact: true })
-    .setInputFiles({
-      name: "invalid.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('{"version":1,"kind":"drawer","width":0}'),
-    });
+  await page.getByLabel("Luxury project file", { exact: true }).setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"version":1,"kind":"drawer","width":0}'),
+  });
   await expect(page.locator(".lx-studio [role=alert]")).toBeVisible();
   await expect(
     page.getByLabel("اسم الشركة على العلبة", { exact: true }),
@@ -218,7 +212,7 @@ test("luxury designer mobile fits viewport and controls remain reachable", async
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page
-    .getByRole("button", { name: "تصميم علبة جناحين", exact: true })
+    .getByRole("button", { name: "تخصيص قالب عطر كلاسيكي مزخرف", exact: true })
     .click();
   await expect(
     page.getByLabel("اسم الشركة على العلبة", { exact: true }),
@@ -235,4 +229,64 @@ test("luxury designer mobile fits viewport and controls remain reachable", async
     .getByRole("button", { name: "إغلاق مصمم العلب", exact: true })
     .click();
   await expect(page.locator(".lx-studio")).toHaveCount(0);
+});
+
+test("ready perfume section replaces butterfly with patterned book-wrap, triangle flap and independent palettes", async ({
+  page,
+}) => {
+  const ready = page.getByTestId("perfume-ready-templates");
+  await expect(
+    ready.getByRole("heading", { name: "قوالب عطور جاهزة", exact: true }),
+  ).toBeVisible();
+  await expect(ready.locator(".lx-perfume-template-grid>button")).toHaveCount(
+    3,
+  );
+  await expect(
+    page.getByRole("button", { name: "تصميم علبة جناحين", exact: true }),
+  ).toHaveCount(0);
+  await ready
+    .getByRole("button", { name: "تخصيص قالب عطر كلاسيكي مزخرف", exact: true })
+    .click();
+  await expect(page.getByLabel("شكل العلبة", { exact: true })).toHaveValue(
+    "perfume-wrap",
+  );
+  await expect(page.getByLabel("Pattern", { exact: true })).toHaveValue(
+    "botanical",
+  );
+  await expect(page.getByLabel("lining", { exact: true })).toHaveValue(
+    "#e4dfb9",
+  );
+  await expect(page.getByLabel("width", { exact: true })).toHaveValue("105");
+  await expect(
+    page.getByLabel("إظهار زجاجة توضيحية", { exact: true }),
+  ).toBeChecked();
+  await page
+    .getByLabel("اسم الشركة على العلبة", { exact: true })
+    .fill("MY PERFUME");
+  await page
+    .getByRole("button", { name: "إغلاق مصمم العلب", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "متابعة آخر تصميم عطر محفوظ", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("اسم الشركة على العلبة", { exact: true }),
+  ).toHaveValue("MY PERFUME");
+  await page
+    .getByRole("button", { name: "إغلاق مصمم العلب", exact: true })
+    .click();
+  await ready
+    .getByRole("button", { name: "تخصيص قالب عطر زمردي", exact: true })
+    .click();
+  await expect(page.getByLabel("color", { exact: true })).toHaveValue(
+    "#203f36",
+  );
+  await expect(page.getByLabel("Pattern", { exact: true })).toHaveValue(
+    "lattice",
+  );
+  await expect(
+    page.getByLabel("اسم الشركة على العلبة", { exact: true }),
+  ).toHaveValue("YOUR BRAND");
+  await page.getByLabel("نسبة فتح العلبة", { exact: true }).fill("100");
+  await page.locator(".lx-preview canvas").screenshot();
 });

@@ -1,6 +1,8 @@
+import { PerfumeReadyTemplates } from "./PerfumeReadyTemplates";
+import { readyPerfumeDesign, type PerfumeReadyId } from "./perfumeReady";
 import { lazy, Suspense, useCallback, useState } from "react";
 import type { ProjectItem } from "../../types";
-import { luxuryKinds, type LuxuryKind } from "./model";
+import { luxuryKinds, validateLuxury, type LuxuryKind } from "./model";
 import "./luxury.css";
 const Designer = lazy(() =>
   import("./LuxuryStudio").then((m) => ({ default: m.LuxuryStudio })),
@@ -52,7 +54,7 @@ function BoxIcon({ kind }: { kind: LuxuryKind }) {
             stroke="#d4bb7d"
           />
           <path d="M35 40l42 22 75-23M77 62v58" fill="none" stroke="#d4bb7d" />
-          {kind === "doors" || kind === "wings" ? (
+          {kind === "doors" ? (
             <path d="M114 52v58m-4-35h8v11h-8Z" stroke="#d4bb7d" fill="none" />
           ) : kind === "drawer" ? (
             <path
@@ -81,55 +83,97 @@ export function LuxuryEntry({
   onCreate: (p: ProjectItem) => void;
 }) {
   const [kind, setKind] = useState<LuxuryKind | null>(null);
-  const close = useCallback(() => setKind(null), []);
+  const [readyPreset, setReadyPreset] = useState<PerfumeReadyId | null>(null);
+  const close = useCallback(() => {
+    setKind(null);
+    setReadyPreset(null);
+  }, []);
+  let canResume = false;
+  try {
+    const raw = localStorage.getItem("unitool.luxury-box.v1");
+    canResume =
+      !!raw && validateLuxury(JSON.parse(raw)).kind === "perfume-wrap";
+  } catch {}
   return (
-    <section className="lx-entry" data-testid="luxury-packaging">
-      <header>
-        <div>
-          <small>RIGID BOX COLLECTION / 08</small>
-          <h2>
-            {ar ? "علب العطور والهدايا الفاخرة" : "Luxury perfume & gift boxes"}
-          </h2>
-          <p>
-            {ar
-              ? "اختر هيكلًا، عدّل المقاس والخامة، أضف هويتك على الأوجه، وجرّب الفتح في 3D."
-              : "Choose a construction, set dimensions and materials, brand each face, and explore the opening in 3D."}
-          </p>
-        </div>
-        <span>
-          {ar ? "٨ هياكل · تصميم محلي" : "8 structures · Local design"}
-        </span>
-      </header>
-      <div className="lx-gallery">
-        {luxuryKinds.map((k) => (
-          <button
-            key={k.id}
-            onClick={() => setKind(k.id)}
-            aria-label={ar ? `تصميم ${k.ar}` : `Design ${k.en}`}
-          >
-            <BoxIcon kind={k.id} />
-            <small>{k.note}</small>
-            <strong>{ar ? k.ar : k.en}</strong>
-            <span>{ar ? "تخصيص ومعاينة ←" : "Customize & preview →"}</span>
-          </button>
-        ))}
-      </div>
-      <p className="lx-entry-note">
-        {ar
-          ? "نماذج تصميم إجرائية، ليست صور المنتجات الأصلية أو ملفات قصّ تصنيع معتمدة."
-          : "Original procedural concept models, not the reference photographs or certified production cutting files."}
-      </p>
-      {kind && (
-        <Suspense
-          fallback={
-            <p role="status">
-              {ar ? "جارٍ فتح مصمم العلب…" : "Loading box designer…"}
+    <>
+      <PerfumeReadyTemplates
+        ar={ar}
+        resume={
+          canResume
+            ? () => {
+                setReadyPreset(null);
+                setKind("perfume-wrap");
+              }
+            : undefined
+        }
+        choose={(id) => {
+          setReadyPreset(id);
+          setKind("perfume-wrap");
+        }}
+      />
+      <section className="lx-entry" data-testid="luxury-packaging">
+        <header>
+          <div>
+            <small>RIGID BOX COLLECTION / 07</small>
+            <h2>
+              {ar
+                ? "علب العطور والهدايا الفاخرة"
+                : "Luxury perfume & gift boxes"}
+            </h2>
+            <p>
+              {ar
+                ? "اختر هيكلًا، عدّل المقاس والخامة، أضف هويتك على الأوجه، وجرّب الفتح في 3D."
+                : "Choose a construction, set dimensions and materials, brand each face, and explore the opening in 3D."}
             </p>
-          }
-        >
-          <Designer kind={kind} ar={ar} close={close} onCreate={onCreate} />
-        </Suspense>
-      )}
-    </section>
+          </div>
+          <span>
+            {ar ? "٧ هياكل · تصميم محلي" : "7 structures · Local design"}
+          </span>
+        </header>
+        <div className="lx-gallery">
+          {luxuryKinds
+            .filter((k) => k.id !== "perfume-wrap")
+            .map((k) => (
+              <button
+                key={k.id}
+                onClick={() => {
+                  setReadyPreset(null);
+                  setKind(k.id);
+                }}
+                aria-label={ar ? `تصميم ${k.ar}` : `Design ${k.en}`}
+              >
+                <BoxIcon kind={k.id} />
+                <small>{k.note}</small>
+                <strong>{ar ? k.ar : k.en}</strong>
+                <span>{ar ? "تخصيص ومعاينة ←" : "Customize & preview →"}</span>
+              </button>
+            ))}
+        </div>
+        <p className="lx-entry-note">
+          {ar
+            ? "نماذج تصميم إجرائية، ليست صور المنتجات الأصلية أو ملفات قصّ تصنيع معتمدة."
+            : "Original procedural concept models, not the reference photographs or certified production cutting files."}
+        </p>
+        {kind && (
+          <Suspense
+            fallback={
+              <p role="status">
+                {ar ? "جارٍ فتح مصمم العلب…" : "Loading box designer…"}
+              </p>
+            }
+          >
+            <Designer
+              kind={kind}
+              initialDesign={
+                readyPreset ? readyPerfumeDesign(readyPreset) : undefined
+              }
+              ar={ar}
+              close={close}
+              onCreate={onCreate}
+            />
+          </Suspense>
+        )}
+      </section>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProjectItem } from "../../types";
 import {
   luxuryKinds,
@@ -19,16 +19,19 @@ import "./luxury.css";
 const storageKey = "unitool.luxury-box.v1";
 export function LuxuryStudio({
   kind,
+  initialDesign,
   ar,
   close,
   onCreate,
 }: {
   kind: LuxuryKind;
+  initialDesign?: LuxuryDesign;
   ar: boolean;
   close: () => void;
   onCreate: (p: ProjectItem) => void;
 }) {
   const [design, setDesign] = useState<LuxuryDesign>(() => {
+      if (initialDesign) return validateLuxury(initialDesign);
       try {
         const raw = localStorage.getItem(storageKey);
         if (raw) {
@@ -38,11 +41,21 @@ export function LuxuryStudio({
       } catch {}
       return newLuxuryDesign(kind);
     }),
-    [face, setFace] = useState<LuxuryFace>("front"),
+    [face, setFace] = useState<LuxuryFace>(
+      kind === "perfume-wrap" ? "lid" : "front",
+    ),
     [opening, setOpening] = useState(0.5),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [art, setArt] = useState("");
+  const latestDesign = useRef(design);
+  latestDesign.current = design;
+  const finish = useCallback(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(latestDesign.current));
+    } catch {}
+    close();
+  }, [close]);
   const preview = useRef<LuxuryPreviewHandle>(null),
     dialog = useRef<HTMLDivElement>(null),
     upload = useRef<HTMLInputElement>(null),
@@ -63,7 +76,7 @@ export function LuxuryStudio({
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        close();
+        finish();
       }
       if (e.key === "Tab") {
         const els = Array.from(
@@ -92,7 +105,7 @@ export function LuxuryStudio({
       document.removeEventListener("keydown", key, true);
       old?.focus();
     };
-  }, [close]);
+  }, [finish]);
   useEffect(() => {
     const t = setTimeout(() => {
       try {
@@ -152,7 +165,7 @@ export function LuxuryStudio({
             <h2>{ar ? current.ar : current.en}</h2>
           </div>
           <button
-            onClick={close}
+            onClick={finish}
             aria-label={ar ? "إغلاق مصمم العلب" : "Close luxury designer"}
           >
             ×
@@ -276,6 +289,21 @@ export function LuxuryStudio({
                   </option>
                 ))}
               </select>
+              {design.kind === "perfume-wrap" && (
+                <label>
+                  <input
+                    aria-label={
+                      ar ? "إظهار زجاجة توضيحية" : "Show sample bottle"
+                    }
+                    type="checkbox"
+                    checked={!!design.showBottle}
+                    onChange={(e) => patch({ showBottle: e.target.checked })}
+                  />
+                  {ar
+                    ? "زجاجة توضيحية بدون علامة تجارية"
+                    : "Unbranded sample bottle"}
+                </label>
+              )}
               <label>
                 {ar ? "حامل الزجاجات" : "Bottle insert"}
                 <select
@@ -529,7 +557,7 @@ export function LuxuryStudio({
                   run(async () => {
                     const p = await graphicFaceProject(design, face);
                     onCreate(p);
-                    close();
+                    finish();
                   })
                 }
               >
