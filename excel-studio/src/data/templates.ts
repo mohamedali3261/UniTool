@@ -71,7 +71,7 @@ export const templates = [
     theme: "slate",
   },
 ];
-export function templateBook(id: string, lang: Lang = "ar"): Workbook {
+export function templateBook(id: string, lang: Lang = "en"): Workbook {
   const t = templates.find((t) => t.id === id) || templates[0],
     b = newBook(lang === "ar" ? t.ar : t.en),
     s = newSheet(lang === "ar" ? "البيانات" : "Data");

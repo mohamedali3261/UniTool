@@ -8,9 +8,9 @@ const LANG_EVENT = 'unitool-lang-change';
 
 function readLang(): DCLang {
   try {
-    return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ar';
+    return localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en';
   } catch {
-    return 'ar';
+    return 'en';
   }
 }
 

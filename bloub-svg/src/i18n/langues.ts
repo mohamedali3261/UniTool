@@ -24,7 +24,7 @@ export const LANGUES = [
 
 export type Langue = (typeof LANGUES)[number]['id']
 
-export const LANGUE_PAR_DEFAUT: Langue = 'ar'
+export const LANGUE_PAR_DEFAUT: Langue = 'en'
 
 export function estLangue(valeur: string | null | undefined): valeur is Langue {
   return LANGUES.some((l) => l.id === valeur)

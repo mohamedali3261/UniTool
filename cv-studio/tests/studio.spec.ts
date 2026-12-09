@@ -64,6 +64,7 @@ test.describe('CV Studio — Appearance, Paper Isolation & Responsive Layout', (
 test('Editor modes, independent paper RTL/LTR, template switching without data loss, and Arabic physical Ctrl+Z/Y', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('unitool-lang', 'ar'));
   await page.goto('/cv-studio/');
   const nameInput = page.locator('#cv-fullname');
   await nameInput.fill('عمر خالد الفاروق');

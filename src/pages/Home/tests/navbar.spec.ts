@@ -30,7 +30,7 @@ for (const width of [390, 1440])
       ).toBeLessThanOrEqual(width);
       if (width < 960) {
         const toggle = bar.getByRole("button", {
-          name: "القائمة الرئيسية",
+          name: "Main menu",
           exact: true,
         });
         await toggle.click();
@@ -56,15 +56,15 @@ test("SUM extra examples switch sheet data, animation and playground together", 
 }) => {
   await page.goto(base + "/excel-studio/");
   await page
-    .getByRole("button", { name: "مكتبة المعادلات", exact: true })
+    .getByRole("button", { name: "Formula library", exact: true })
     .click();
-  await page.getByRole("textbox", { name: "بحث المعادلات" }).fill("SUM");
+  await page.getByRole("textbox", { name: "Search formulas" }).fill("SUM");
   await page
     .locator(".xs-function-card")
     .filter({ has: page.getByRole("heading", { name: "SUM", exact: true }) })
     .locator(".xs-function-open")
     .click();
-  const picker = page.getByRole("combobox", { name: "اختار مثال الشرح" });
+  const picker = page.getByRole("combobox", { name: "Choose a demonstration" });
   await picker.selectOption("1");
   await expect(page.locator('[data-cell="A1"]')).toHaveText("120");
   await expect(page.locator(".xs-example-result b")).toHaveText("400");
@@ -176,7 +176,7 @@ for (const lang of ['ar', 'en'] as const) {
 test('grouped mobile links navigate to the real tools workspace',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(base+'/index.html');
-  await page.getByRole('button',{name:'القائمة الرئيسية',exact:true}).click();
+  await page.getByRole('button',{name:'Main menu',exact:true}).click();
   await page.locator('.ut-nav-mobile a[href="/app.html"]').click();
   await expect(page).toHaveURL(/\/app.html$/);
   await expect(page.locator('.tools-app-shell')).toBeVisible();

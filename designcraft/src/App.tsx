@@ -33,6 +33,15 @@ export default function App() {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const activeProject = openTabs.find((p) => p.id === activeTabId) || null;
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+    document.title =
+      lang === 'ar'
+        ? 'DesignCraft - مصمم الجرافيك'
+        : 'DesignCraft - Graphic Designer | UniTool';
+  }, [lang, dir]);
+
   // Keep the open-tab list across reloads; the full project data stays in storage.
   useEffect(() => {
     try {

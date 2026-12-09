@@ -3,6 +3,14 @@ import fs from "node:fs/promises";
 import { PDFDocument, PDFRawStream, PDFName } from "pdf-lib";
 import { saveAndWait, setStoredBackground, storedProject, storedProjects } from "./helpers/storage";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 async function open(page: Page) {
   await page.goto(base + "/designcraft.html");
   await page

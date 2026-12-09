@@ -6,6 +6,14 @@ import {
 } from "../../src/packaging/geometry";
 import { storedProjects } from "./helpers/storage";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 async function create(page: Page) {
   await page.goto(base + "/designcraft.html");
   await expect(

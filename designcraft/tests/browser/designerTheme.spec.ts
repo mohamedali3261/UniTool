@@ -1,6 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { saveAndWait, storedProject } from "./helpers/storage";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 const key = "designcraft_theme_v1";
 for (const mobile of [false, true])
   test(`theme toggles on every designer page and persists (${mobile ? "mobile" : "desktop"})`, async ({

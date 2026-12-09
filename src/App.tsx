@@ -44,11 +44,20 @@ export default function App() {
   const fileHandoffId = useRef(0);
   const [lang, setLang] = useState<'ar' | 'en'>(() => {
     try {
-      return localStorage.getItem('unitool-lang') === 'en' ? 'en' : 'ar';
-    } catch { return 'ar'; }
+      return localStorage.getItem('unitool-lang') === 'ar' ? 'ar' : 'en';
+    } catch { return 'en'; }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const t = translations[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title =
+      lang === 'ar'
+        ? 'UniTool - أدوات الوسائط الشاملة'
+        : 'UniTool - All-in-One Media Tools';
+  }, [lang]);
 
   useEffect(() => {
     if (String(currentPage) === 'excelStudio') window.location.assign('/excel-studio/');

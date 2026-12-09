@@ -19,7 +19,7 @@ import { readAsset } from "./lib/media";
 import { loadProject, saveProject } from "./lib/projectIO";
 export default function App() {
   const {theme,toggleTheme}=useVideoAppearance();
-  const [navLang,setNavLang]=useState<'ar'|'en'>(()=>{try{return localStorage.getItem('unitool-lang')==='en'?'en':'ar';}catch{return 'ar';}});
+  const [navLang,setNavLang]=useState<'ar'|'en'>(()=>{try{return localStorage.getItem('unitool-lang')==='ar'?'ar':'en';}catch{return 'en';}});
   const state = useProject();
   const [page, setPage] = useState<"home" | "editor">(() =>
     location.hash === "#elements" || location.hash === "#editor" ? "editor" : "home",
@@ -208,7 +208,7 @@ export default function App() {
     }
   }
   return (
-    <div className="video-site-shell"><SiteNavbar lang={navLang} onToggleLang={()=>{const next=navLang==='ar'?'en':'ar';setNavLang(next);try{localStorage.setItem('unitool-lang',next);}catch{}}} actions={<VideoThemeToggle theme={theme} onToggle={toggleTheme} lang={navLang}/>}/>
+    <div className="video-site-shell" dir="rtl"><SiteNavbar lang={navLang} onToggleLang={()=>{const next=navLang==='ar'?'en':'ar';setNavLang(next);try{localStorage.setItem('unitool-lang',next);}catch{}}} actions={<VideoThemeToggle theme={theme} onToggle={toggleTheme} lang={navLang}/>}/>
       {page === "home" &&
         new URLSearchParams(location.search).has("element") && (
           <div className="element-handoff" role="status">

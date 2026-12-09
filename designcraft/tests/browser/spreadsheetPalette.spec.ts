@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 test("graphic and video primary controls match the spreadsheet studio reference", async ({
   browser,
 }) => {

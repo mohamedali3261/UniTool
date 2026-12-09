@@ -59,7 +59,7 @@ export default function App() {
       const shared = localStorage.getItem("unitool-lang");
       if (shared === "ar" || shared === "en") return shared;
     } catch { /* In-memory fallback. */ }
-    return settings.uiLanguage || "ar";
+    return settings.uiLanguage || "en";
   });
   const t = getTranslation(uiLang);
 

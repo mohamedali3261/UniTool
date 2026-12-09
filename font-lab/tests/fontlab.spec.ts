@@ -40,10 +40,10 @@ test('dragging a node changes the outline and adds one history step', async ({ p
   await page.mouse.up();
   await expect.poll(async () => page.locator('.fl-outline-line').getAttribute('d'), { timeout: 5000 }).not.toBe(d);
 
-  await page.getByRole('button', { name: 'السجل' }).click();
-  await expect(page.locator('.fl-history-list li').first()).toContainText('تحريك نقاط');
-  await page.getByRole('button', { name: 'تراجع' }).first().click();
-  await page.getByRole('button', { name: 'المحرر' }).click();
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.locator('.fl-history-list li').first()).toContainText('Moved points');
+  await page.getByRole('button', { name: 'Undo' }).first().click();
+  await page.getByRole('button', { name: 'Editor' }).click();
   await expect.poll(async () => page.locator('.fl-outline-line').getAttribute('d')).toBe(d);
 });
 
@@ -51,21 +51,21 @@ test('preset shapes and undo', async ({ page }) => {
   const before = await page.locator('.fl-outline-line').getAttribute('d');
   await page.locator('.fl-shape-grid button').nth(4).click();
   await expect.poll(async () => page.locator('.fl-outline-line').getAttribute('d')).not.toBe(before);
-  await page.locator('.fl-stage-toggles button[aria-label="تراجع"]').click();
+  await page.locator('.fl-stage-toggles button[aria-label="Undo"]').click();
   await expect.poll(async () => page.locator('.fl-outline-line').getAttribute('d')).toBe(before);
 });
 
 test('exports a font that the browser can parse', async ({ page }) => {
-  await page.getByRole('button', { name: 'التصدير' }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /تنزيل TTF/i }).click();
+  await page.getByRole('button', { name: /Download TTF/i }).click();
   const download = await downloadPromise;
   const target = path.join(test.info().outputDir, download.suggestedFilename());
   fs.mkdirSync(path.dirname(target), { recursive: true });
   await download.saveAs(target);
   const size = fs.statSync(target).size;
   expect(size).toBeGreaterThan(20_000);
-  await expect(page.locator('.fl-export-message')).toContainText('تم تصدير');
+  await expect(page.locator('.fl-export-message')).toContainText('Exported');
 
   // The exported font must be loadable by the browser's own font engine.
   const loaded = await page.evaluate(async (bytes) => {
@@ -79,18 +79,19 @@ test('exports a font that the browser can parse', async ({ page }) => {
 });
 
 test('language and theme switches work', async ({ page }) => {
-  await page.locator('.fl-icon-btn[aria-label="تبديل اللغة"]').click();
   await expect(page.locator('.fl-app')).toHaveAttribute('dir', 'ltr');
-  await expect(page.getByRole('button', { name: 'Editor' })).toBeVisible();
   await page.locator('.fl-icon-btn[aria-label="Switch language"]').click();
   await expect(page.locator('.fl-app')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('button', { name: 'المحرر' })).toBeVisible();
+  await page.locator('.fl-icon-btn[aria-label="تبديل اللغة"]').click();
+  await expect(page.locator('.fl-app')).toHaveAttribute('dir', 'ltr');
 
-  await page.locator('.fl-icon-btn[aria-label="تبديل الوضع الليلي"]').click();
+  await page.locator('.fl-icon-btn[aria-label="Toggle theme"]').click();
   await expect(page.locator('.fl-app')).toHaveClass(/is-dark/);
 });
 
 test('the live preview uses the edited font', async ({ page }) => {
-  await page.getByRole('button', { name: 'المعاينة' }).click();
+  await page.getByRole('button', { name: 'Preview' }).click();
   const sample = page.locator('.fl-preview-canvas p');
   await expect(sample).toBeVisible();
   const family = await sample.evaluate((element) => getComputedStyle(element).fontFamily);

@@ -88,10 +88,18 @@ test('space overview counts records without reading full project/media values or
 
 
 test('Arabic mobile backup actions remain clear with optional details collapsed',async({page})=>{
+ await page.addInitScript(() => localStorage.setItem('unitool-lang', 'ar'));
  await page.setViewportSize({width:390,height:844});await page.goto(base+'/storage.html');
  await expect(page.getByRole('button',{name:'تنزيل نسخة ZIP كاملة',exact:true})).toBeVisible();
  await expect(page.locator('.storage-details')).not.toHaveAttribute('open','');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
  await page.screenshot({path:'.cache/touch-browser/site-storage-clean-ar.png',fullPage:true});
  await page.locator('.storage-details summary').click();await expect(page.getByText('التحويل والضغط والمسح',{exact:true})).toBeVisible();
+});
+
+test('default English storage actions appear without preset language', async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await page.goto(base + '/storage.html');
+ await expect(page.getByRole('button', { name: 'Download full ZIP backup', exact: true })).toBeVisible();
+ await expect(page.locator('.storage-details')).not.toHaveAttribute('open', '');
 });

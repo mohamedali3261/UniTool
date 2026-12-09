@@ -45,9 +45,12 @@ export default function App() {
     { book, update } = state,
     [lang, setLang] = useState<Lang>(() => {
       try {
-        return localStorage.getItem("excel-studio.lang") === "en" ? "en" : "ar";
+        const saved =
+          localStorage.getItem("excel-studio.lang") ||
+          localStorage.getItem("unitool-lang");
+        return saved === "ar" ? "ar" : "en";
       } catch {
-        return "ar";
+        return "en";
       }
     }),
     t = (ar: string, en: string) => (lang === "ar" ? ar : en),
@@ -145,6 +148,7 @@ export default function App() {
       setLang(next);
       try {
         localStorage.setItem("excel-studio.lang", next);
+        localStorage.setItem("unitool-lang", next);
       } catch {
         notice("Language preference could not be saved.");
       }

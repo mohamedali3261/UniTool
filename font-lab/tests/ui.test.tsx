@@ -55,7 +55,7 @@ async function switchTab(label: string) {
 
 test('the studio renders its shell, top bar, rail and stage', () => {
   assert.ok(q('.fl-app'), 'app root');
-  assert.equal(q('.fl-app')!.getAttribute('dir'), 'rtl');
+  assert.equal(q('.fl-app')!.getAttribute('dir'), 'ltr');
   assert.ok(q('.fl-topbar'));
   assert.ok(q('.fl-tabs'));
   assert.ok(q('.fl-rail'));
@@ -66,7 +66,7 @@ test('the studio renders its shell, top bar, rail and stage', () => {
 test('a bundled font loads and shows real metrics without errors', () => {
   assert.equal(q('.fl-error'), null);
   assert.ok(q('.fl-stage-title')?.textContent?.includes('1000 upm'));
-  const analysisToggle = qa('.fl-tabs button').find((entry) => entry.textContent?.trim() === 'الخطوط');
+  const analysisToggle = qa('.fl-tabs button').find((entry) => entry.textContent?.trim() === 'Fonts');
   assert.ok(analysisToggle);
 });
 
@@ -102,7 +102,7 @@ test('selecting a glyph updates the inspector and the stage outline', async () =
 });
 
 test('the positional-form chips open the real substituted glyph', async () => {
-  await switchTab('المحرر');
+  await switchTab('Editor');
   // pick a letter that really joins (ب) so all four forms exist in the font
   const search = q<HTMLInputElement>('.fl-search input')!;
   await act(async () => {
@@ -113,7 +113,7 @@ test('the positional-form chips open the real substituted glyph', async () => {
   await new Promise((resolve) => setTimeout(resolve, 60));
   await click(qa('.fl-glyph-main')[0]);
   const before = q('.fl-stage-title')?.textContent || '';
-  const medial = qa('.fl-forms button').find((button) => button.textContent?.trim() === 'وسطي')!;
+  const medial = qa('.fl-forms button').find((button) => button.textContent?.trim() === 'Medial')!;
   assert.ok(medial && !medial.hasAttribute("disabled"), 'medial form available for this letter');
   await click(medial);
   const after = q('.fl-stage-title')?.textContent || '';
@@ -128,7 +128,7 @@ test('the positional-form chips open the real substituted glyph', async () => {
 });
 
 test('node operations act on a real selection', async () => {
-  await switchTab('المحرر');
+  await switchTab('Editor');
   const stage = q('.fl-stage')!;
   stage.getBoundingClientRect = () =>
     ({ left: 0, top: 0, width: 720, height: 520, right: 720, bottom: 520, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
@@ -150,7 +150,7 @@ test('node operations act on a real selection', async () => {
   const selectedBefore = qa('.fl-node.is-selected').length;
   assert.ok(selectedBefore >= 1, 'a node is selected');
 
-  const snap = qa('.fl-nodeops-group .fl-btn').find((button) => button.textContent?.includes('تثبيت'))!;
+  const snap = qa('.fl-nodeops-group .fl-btn').find((button) => button.textContent?.includes('Snap'))!;
   assert.ok(snap && !snap.hasAttribute("disabled"), 'snap enabled with a selection');
   const before = q('.fl-outline-line')!.getAttribute('d');
   await click(snap);
@@ -158,10 +158,10 @@ test('node operations act on a real selection', async () => {
 });
 
 test('tool switching changes the stage mode', async () => {
-  const pen = qa('.fl-stage-tools button').find((button) => button.textContent?.includes('قلم'))!;
+  const pen = qa('.fl-stage-tools button').find((button) => button.textContent?.includes('Pen'))!;
   await click(pen);
   assert.ok(q('.fl-stage')!.className.includes('fl-tool-pen'));
-  await click(qa('.fl-stage-tools button').find((button) => button.textContent?.includes('تحديد'))!);
+  await click(qa('.fl-stage-tools button').find((button) => button.textContent?.includes('Select'))!);
   assert.ok(q('.fl-stage')!.className.includes('fl-tool-select'));
 });
 
@@ -174,13 +174,13 @@ test('adding a preset shape edits the glyph and creates history', async () => {
   const stageAfter = q('.fl-outline-line')?.getAttribute('d') || '';
   assert.notEqual(stageBefore, stageAfter);
   const history = qa('.fl-history-list li');
-  await switchTab('السجل');
+  await switchTab('History');
   assert.ok(qa('.fl-history-list li').length >= 1);
   assert.ok(history.length >= 0);
 });
 
 test('dragging a node on the stage edits the outline as one undo step', async () => {
-  await switchTab('المحرر');
+  await switchTab('Editor');
   const stage = q('.fl-stage')!;
   stage.getBoundingClientRect = () =>
     ({ left: 0, top: 0, width: 720, height: 520, right: 720, bottom: 520, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
@@ -212,27 +212,27 @@ test('dragging a node on the stage edits the outline as one undo step', async ()
   assert.notEqual(before, after, 'outline changed after the drag');
   assert.ok(qa('.fl-node.is-selected').length >= 1, 'the dragged node is selected');
 
-  await switchTab('السجل');
+  await switchTab('History');
   const entries = qa('.fl-history-list li');
   assert.ok(entries.length >= 2, `history has ${entries.length} entries`);
-  assert.ok(entries[0].textContent?.includes('تحريك نقاط'), entries[0].textContent || '');
-  await switchTab('المحرر');
+  assert.ok(entries[0].textContent?.includes('Moved points'), entries[0].textContent || '');
+  await switchTab('Editor');
 });
 
 test('undo and redo restore the outline', async () => {
-  await switchTab('المحرر');
+  await switchTab('Editor');
   const before = q('.fl-outline-line')?.getAttribute('d') || '';
-  const undoButton = qa('.fl-stage-toggles button').find((button) => button.getAttribute('aria-label') === 'تراجع')!;
+  const undoButton = qa('.fl-stage-toggles button').find((button) => button.getAttribute('aria-label') === 'Undo')!;
   await click(undoButton);
   const undone = q('.fl-outline-line')?.getAttribute('d') || '';
   assert.notEqual(before, undone);
-  const redoButton = qa('.fl-stage-toggles button').find((button) => button.getAttribute('aria-label') === 'إعادة')!;
+  const redoButton = qa('.fl-stage-toggles button').find((button) => button.getAttribute('aria-label') === 'Redo')!;
   await click(redoButton);
   assert.equal(q('.fl-outline-line')?.getAttribute('d') || '', before);
 });
 
 test('the metrics panel writes new values into the document', async () => {
-  await switchTab('المحرر');
+  await switchTab('Editor');
   const input = qa('.fl-metrics-inputs input')[2] as HTMLInputElement; // x-height
   assert.ok(input);
   await act(async () => {
@@ -248,11 +248,11 @@ test('the metrics panel writes new values into the document', async () => {
 });
 
 test('kerning studio measures and applies a pair', async () => {
-  await switchTab('المسافات');
+  await switchTab('Kerning');
   assert.ok(q('.fl-pair-select'), 'pair selectors');
   assert.ok(q('.fl-pair-preview svg path'), 'pair preview drawn');
   const metricText = q('.fl-pair-metrics')?.textContent || '';
-  assert.ok(metricText.includes('الفراغ'));
+  assert.ok(metricText.includes('Gap'));
   const valueInput = q('.fl-card-body .fl-number input') as HTMLInputElement;
   assert.ok(valueInput);
   await act(async () => {
@@ -266,7 +266,7 @@ test('kerning studio measures and applies a pair', async () => {
 });
 
 test('export panel produces a real, re-readable TTF', async () => {
-  await switchTab('التصدير');
+  await switchTab('Export');
   const report = q('.fl-export-report')?.textContent || '';
   assert.ok(report.includes('GSUB'));
   assert.ok(report.includes('GPOS'));
@@ -275,14 +275,14 @@ test('export panel produces a real, re-readable TTF', async () => {
   await click(button);
   await new Promise((resolve) => setTimeout(resolve, 120));
   const message = q('.fl-export-message')?.textContent || '';
-  assert.ok(message.includes('تم تصدير'), message);
-  assert.ok(message.includes('تم التحقق من القراءة'), 'read-back verified');
+  assert.ok(message.includes('Exported'), message);
+  assert.ok(message.includes('read-back verified'), 'read-back verified');
   const result = q('.fl-export-result');
   assert.ok(result?.textContent?.includes('.ttf'));
 });
 
 test('projects panel saves a project locally', async () => {
-  await switchTab('المشاريع');
+  await switchTab('Projects');
   const button = qa('.fl-save-row .fl-btn')[0];
   await click(button);
   await new Promise((resolve) => setTimeout(resolve, 60));
@@ -292,7 +292,7 @@ test('projects panel saves a project locally', async () => {
 });
 
 test('the guide documents real shortcuts', async () => {
-  await switchTab('الدليل');
+  await switchTab('Guide');
   const text = q('.fl-docs')?.textContent || '';
   assert.ok(text.includes('Ctrl + Z'));
   assert.ok(text.includes('OFL'));
@@ -300,23 +300,23 @@ test('the guide documents real shortcuts', async () => {
 });
 
 test('theme and language switches re-render the shell', async () => {
-  await switchTab('المحرر');
-  const themeButton = qa('.fl-topbar .fl-icon-btn').find((button) => button.getAttribute('aria-label')?.includes('الوضع'))!;
+  await switchTab('Editor');
+  const themeButton = qa('.fl-topbar .fl-icon-btn').find((button) => button.getAttribute('aria-label')?.includes('Toggle theme'))!;
   await click(themeButton);
   assert.ok(q('.fl-app')!.className.includes('is-dark'));
   await click(themeButton);
   assert.ok(q('.fl-app')!.className.includes('is-light'));
 
-  const langButton = qa('.fl-topbar .fl-icon-btn').find((button) => button.getAttribute('aria-label')?.includes('اللغة'))!;
-  await click(langButton);
-  assert.equal(q('.fl-app')!.getAttribute('dir'), 'ltr');
-  assert.ok(qa('.fl-tabs button')[0].textContent?.includes('Editor'));
+  const langButton = qa('.fl-topbar .fl-icon-btn').find((button) => button.getAttribute('aria-label')?.includes('Switch language'))!;
   await click(langButton);
   assert.equal(q('.fl-app')!.getAttribute('dir'), 'rtl');
+  assert.ok(qa('.fl-tabs button')[0].textContent?.includes('المحرر'));
+  await click(langButton);
+  assert.equal(q('.fl-app')!.getAttribute('dir'), 'ltr');
 });
 
 test('the verification board reports real font capabilities', async () => {
-  await switchTab('المحرر');
+  await switchTab('Editor');
   const board = q('.fl-check-list');
   assert.ok(board, 'check list rendered');
   const items = qa('.fl-check-list li');
@@ -326,7 +326,7 @@ test('the verification board reports real font capabilities', async () => {
 });
 
 test('the live preview uses the edited font family', async () => {
-  await switchTab('المعاينة');
+  await switchTab('Preview');
   const canvas = q('.fl-preview-canvas p') as HTMLElement;
   assert.ok(canvas);
   assert.ok(canvas.style.fontFamily.includes('unitool-fontlab-preview'));
@@ -336,7 +336,7 @@ test('the live preview uses the edited font family', async () => {
 });
 
 test('font library shows all bundled fonts with licences', async () => {
-  await switchTab('الخطوط');
+  await switchTab('Fonts');
   const cards = qa('.fl-font-card');
   assert.equal(cards.length, 3);
   const text = q('.fl-library')?.textContent || '';
@@ -350,7 +350,7 @@ test('switching to another bundled font reloads the editor', async () => {
   const interCard = qa('.fl-font-card').find((card) => card.textContent?.includes('Inter'))!;
   await click(interCard);
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await switchTab('المحرر');
+  await switchTab('Editor');
   assert.ok(q('.fl-stage-title')?.textContent?.includes('2048 upm'), q('.fl-stage-title')?.textContent || '');
   assert.equal(q('.fl-error'), null);
 });

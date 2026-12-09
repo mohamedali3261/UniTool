@@ -12,9 +12,10 @@ export function useWorkbook() {
             ? validateBook(JSON.parse(raw))
             : templateBook(
                 "sales",
-                localStorage.getItem("excel-studio.lang") === "en"
-                  ? "en"
-                  : "ar",
+                (localStorage.getItem("excel-studio.lang") ||
+                  localStorage.getItem("unitool-lang")) === "ar"
+                  ? "ar"
+                  : "en",
               ),
           warning: "",
         };

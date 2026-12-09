@@ -1,6 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import { storedProjects, saveAndWait } from "./helpers/storage";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 async function studio(page: Page) {
   await page.goto(base + "/designcraft.html#packaging");
   await expect(page.getByTestId("packaging-page")).toBeVisible();

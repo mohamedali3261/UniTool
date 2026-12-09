@@ -42,7 +42,7 @@ function stored(key: string) {
 export default function HomePage() {
   const {theme,toggleTheme}=useSiteAppearance('home');
   const [lang, setLang] = useState<Language>(() =>
-    stored("unitool-lang") === "en" ? "en" : "ar",
+    stored("unitool-lang") === "ar" ? "ar" : "en",
   );
   const [paused, setPaused] = useState(
       () => stored("unitool-home-motion") === "paused",

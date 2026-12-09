@@ -75,9 +75,9 @@ export type LabAction =
   | { type: 'exporting'; value: boolean }
   | { type: 'exported'; value: number };
 
-export function initialState(doc: ProjectDocument): LabState {
+export function initialState(doc: ProjectDocument, lang: Language = 'en'): LabState {
   return {
-    lang: 'ar',
+    lang,
     theme: 'light',
     doc,
     history: createHistory(doc, { labelAr: 'بداية المشروع', labelEn: 'Project opened' }),

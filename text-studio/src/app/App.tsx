@@ -72,9 +72,9 @@ const sections = [
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => {
       try {
-        return localStorage.getItem("unitool-lang") === "en" ? "en" : "ar";
+        return localStorage.getItem("unitool-lang") === "ar" ? "ar" : "en";
       } catch {
-        return "ar";
+        return "en";
       }
     }),
     [mobileMenu, setMobileMenu] = useState(false);

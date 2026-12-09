@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   ACTIVE_RESUME_KEY,
+  UI_LANG_KEY,
   deleteResumeRecord,
   loadSavedResumes,
   readSafeLocal,
   saveResumeRecord,
   writeSafeLocal,
 } from '../core/storage';
-import type { ResumeDocument } from '../core/types';
+import type { ResumeDocument, UiLang } from '../core/types';
 import { createDefaultStarterResume } from '../data/templates';
 
 const MAX_HISTORY = 45;
@@ -35,8 +36,13 @@ type StoreAction =
   | { type: 'RENAME'; id: string; title: string; targetCompany?: string }
   | { type: 'REMOVE'; id: string; fallback: ResumeDocument };
 
+function readInitialStarterLang(): UiLang {
+  const saved = readSafeLocal(UI_LANG_KEY) || readSafeLocal('unitool-lang');
+  return saved === 'ar' ? 'ar' : 'en';
+}
+
 function createInitialState(): StoreState {
-  const initial = createDefaultStarterResume('ar');
+  const initial = createDefaultStarterResume(readInitialStarterLang());
   return {
     resumes: [initial],
     activeId: initial.id,

@@ -85,6 +85,9 @@ test('blocked storage still allows language and theme controls', async ({ page }
   await expect(toggle).toBeVisible();
   await toggle.click();
   await expect(page.locator('html')).toHaveAttribute('data-tools-theme', 'dark');
+  await expect(page.getByRole('heading', { name: 'All Tools', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'التحويل إلى العربية', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'كل الأدوات', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to English', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'All Tools', exact: true })).toBeVisible();
 });

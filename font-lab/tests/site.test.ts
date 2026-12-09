@@ -55,10 +55,10 @@ test('every section of the studio lives in its own folder and file', () => {
   assert.ok(fs.existsSync(path.join(root, 'font-lab/canvas/stage/StageOverlay.tsx')));
 });
 
-test('the studio is RTL-first, brand green and free of purple', () => {
+test('the studio is LTR-first, brand green and free of purple', () => {
   const html = read('font-lab/index.html');
-  assert.ok(html.includes('lang="ar"'));
-  assert.ok(html.includes('dir="rtl"'));
+  assert.ok(html.includes('lang="en"'));
+  assert.ok(html.includes('dir="ltr"'));
   const css = read('font-lab/styles/lab.css');
   assert.ok(css.includes('#24795e'), 'brand green');
   assert.ok(!/purple|violet|indigo|fuchsia/i.test(css), 'no purple family');

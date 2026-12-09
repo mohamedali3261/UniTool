@@ -1,6 +1,14 @@
 import { test, expect } from "@playwright/test";
 
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 
 test("two-button studio switcher cleanly separates Design Studio vs Box Design (templates, dimensions, and saved projects)", async ({
   page,
@@ -73,4 +81,15 @@ test("two-button studio switcher cleanly separates Design Studio vs Box Design (
   await expect(page.getByTestId("graphic-saved-projects")).not.toContainText(
     "علبة مخصصة",
   );
+});
+
+test("defaults to English LTR on a clean browser context", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const cleanPage = await ctx.newPage();
+  await cleanPage.goto(base + "/designcraft.html");
+  await expect(cleanPage.locator("html")).toHaveAttribute("lang", "en");
+  await expect(cleanPage.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(cleanPage.getByTestId("studio-btn-design")).toContainText("Design Studio");
+  await expect(cleanPage.getByTestId("studio-btn-packaging")).toContainText("Packaging studio");
+  await ctx.close();
 });

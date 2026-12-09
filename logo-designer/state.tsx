@@ -72,17 +72,21 @@ const read = (key: string) => {
   }
 };
 function useStore() {
-  const [lang, setLang] = useState<Lang>(
-      read("logo-designer-lang") === "en" ? "en" : "ar",
-    ),
+  const initialLang: Lang =
+    (read("unitool-lang") || read("logo-designer-lang")) === "ar" ? "ar" : "en";
+  const [lang, setLangState] = useState<Lang>(initialLang),
     [theme, setTheme] = useState(
       () => readAppearance("logo-designer-theme"),
     );
+  const setLang = (next: Lang) => {
+    setLangState(next);
+    try {
+      localStorage.setItem("logo-designer-lang", next);
+      localStorage.setItem("unitool-lang", next);
+    } catch {}
+  };
   const [history, dispatch] = useReducer(reducer, undefined, () => ({
-    doc: templateProject(
-      templates[0],
-      read("logo-designer-lang") === "en" ? "en" : "ar",
-    ),
+    doc: templateProject(templates[0], initialLang),
     past: [],
     future: [],
   }));
@@ -139,8 +143,11 @@ function useStore() {
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = lang;
+    document.title =
+      lang === "ar"
+        ? "مصمم الشعارات | UniTool Logo Designer"
+        : "Logo Designer | UniTool";
     try {
-      localStorage.setItem("logo-designer-lang", lang);
       localStorage.setItem("logo-designer-theme", theme);
     } catch {}
   }, [lang, theme]);

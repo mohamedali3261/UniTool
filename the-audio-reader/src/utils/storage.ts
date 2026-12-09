@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   autoScroll: true,
   autoScrollSpeed: 0.5,
   highlightMode: 'sentence',
-  uiLanguage: 'ar',
+  uiLanguage: 'en',
   readingMode: 'sentence',
 };
 

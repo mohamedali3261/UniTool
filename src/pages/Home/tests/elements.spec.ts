@@ -31,11 +31,11 @@ test("motion hero cycles through every real tool and studio and respects pause",
   for (const tool of toolCategories.flatMap((c) => c.tools))
     expect(links.has(tool.href || `/app.html#${tool.id}`)).toBeTruthy();
   expect(links.has("/video-studio.html#elements")).toBeTruthy();
-  await page.getByRole("button", { name: "إيقاف الحركة", exact: true }).click();
+  await page.getByRole("button", { name: "Pause motion", exact: true }).click();
   await expect(hero).toHaveClass(/is-still/);
   await page.keyboard.press("Control+k");
   await expect(
-    page.getByRole("searchbox", { name: "ابحث عن أداة أو استوديو" }),
+    page.getByRole("searchbox", { name: "Search tools or studios" }),
   ).toBeFocused();
 });
 test("motion hero advances automatically, but reduced motion disables autoplay", async ({
@@ -58,7 +58,7 @@ test("hero cursor clicks, opens each tool in order, then advances, with useful p
   await expect(
     page.locator(`.film-preview[data-tool="${firstToolId}"]`),
   ).toBeVisible({ timeout: 5000 });
-  await expect(page.locator(".film-preview")).toContainText("معاينة توضيحية");
+  await expect(page.locator(".film-preview")).toContainText("ILLUSTRATIVE PREVIEW");
   await page.screenshot({ path: ".cache/hero-open-desktop.png" });
   await expect(page.locator(".film-scene")).toHaveAttribute(
     "data-scene",

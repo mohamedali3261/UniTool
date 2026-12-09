@@ -31,7 +31,7 @@ export default function App() {
   const store = useResumeStore();
   const [lang, setLang] = useState<UiLang>(() => {
     const saved = readSafeLocal(UI_LANG_KEY) || readSafeLocal('unitool-lang');
-    return saved === 'en' ? 'en' : 'ar';
+    return saved === 'ar' ? 'ar' : 'en';
   });
   const [page, setPage] = useState<StudioPageId>(readInitialPage);
   const [canvasSelection, setCanvasSelection] = useState<CanvasSelection>(null);
