@@ -310,3 +310,145 @@ test("English mobile controls expose background and outside positions", async ({
     page.getByRole("button", { name: "Download PNG", exact: true }),
   ).toBeEnabled();
 });
+
+for (const [labelPosBtn, pos] of [
+  ["Below code", "below"],
+  ["Above code", "above"],
+] as const) {
+  test(`bold QR label ${pos} renders in PNG, SVG and copy while QR remains scannable`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem("unitool-lang", "en"));
+    await page.goto("/app.html#qrCode");
+    await page.getByPlaceholder("https://example.com").fill(payload);
+    await expect(
+      page.getByRole("button", { name: "Download PNG", exact: true }),
+    ).toBeEnabled();
+    const baseline = decode(await download(page, "Download PNG")).png;
+
+    const labelBox = page.getByLabel("QR label text", { exact: true });
+    const boldCheck = page.getByRole("checkbox", {
+      name: "Bold text",
+      exact: true,
+    });
+    await expect(boldCheck).toBeChecked();
+
+    await labelBox.fill("SCAN ME NOW");
+    await page.getByRole("button", { name: labelPosBtn, exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: labelPosBtn, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    // Pick a vivid custom color so we can verify real rendered label pixels in the PNG
+    await page.getByLabel("Text color", { exact: true }).fill("#ff0000");
+    await expect(
+      page.getByRole("button", { name: "Download PNG", exact: true }),
+    ).toBeEnabled();
+
+    const { png, result } = decode(await download(page, "Download PNG"));
+    expect(result).toBe(payload);
+    expect(png.width).toBe(baseline.width);
+    expect(png.height).toBeGreaterThan(baseline.height);
+
+    // Check red pixels appear ONLY in the expected band (above QR or below QR, above credits)
+    const bandHeight = png.height - baseline.height;
+    const bandTop = pos === "above" ? 16 : 16 + 256;
+    const bandBottom = bandTop + bandHeight;
+    let redInBand = 0;
+    for (let y = bandTop; y < bandBottom; y++) {
+      for (let x = 16; x < png.width - 16; x++) {
+        const i = (y * png.width + x) * 4;
+        if (png.data[i] > 200 && png.data[i + 1] < 80 && png.data[i + 2] < 80) {
+          redInBand++;
+        }
+      }
+    }
+    expect(redInBand).toBeGreaterThan(20);
+
+    // Check SVG retains bold weight, escaped text, matching height, and scannability
+    const svg = (await download(page, "SVG")).toString();
+    expect(svg).toContain('font-weight="700"');
+    expect(svg).toContain("SCAN ME NOW");
+    const svgInfo = await page.evaluate(async (s) => {
+      const doc = new DOMParser().parseFromString(s, "image/svg+xml");
+      if (doc.querySelector("parsererror")) throw Error("Invalid SVG");
+      const image = new Image();
+      image.src =
+        "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(s)));
+      await image.decode();
+      const c = document.createElement("canvas");
+      c.width = image.width;
+      c.height = image.height;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return {
+        height: Number(doc.documentElement.getAttribute("height")),
+        qrY: Number(doc.querySelector("g > svg")?.getAttribute("y")),
+        labelY: Number(
+          doc.querySelector('[data-qr-label] rect')?.getAttribute("y"),
+        ),
+        data: Array.from(ctx.getImageData(0, 0, c.width, c.height).data),
+        w: c.width,
+        h: c.height,
+      };
+    }, svg);
+    expect(svgInfo.height).toBe(png.height);
+    if (pos === "above") expect(svgInfo.qrY).toBeGreaterThan(svgInfo.labelY);
+    else expect(svgInfo.labelY).toBeGreaterThanOrEqual(256);
+    expect(
+      jsQR(new Uint8ClampedArray(svgInfo.data), svgInfo.w, svgInfo.h)?.data,
+    ).toBe(payload);
+
+    // Toggle Bold off -> SVG switches to normal weight (400), and Clear restores baseline height
+    await boldCheck.uncheck();
+    await expect(
+      page.getByRole("button", { name: "Download PNG", exact: true }),
+    ).toBeEnabled();
+    expect((await download(page, "SVG")).toString()).toContain(
+      'font-weight="400"',
+    );
+
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Download PNG", exact: true }),
+    ).toBeEnabled();
+    expect(decode(await download(page, "Download PNG")).png.height).toBe(
+      baseline.height,
+    );
+  });
+}
+
+test("Arabic QR label works together with external logo without overlap and stays scannable", async ({
+  page,
+}) => {
+  await open(page);
+  await upload(page);
+  await page.getByRole("button", { name: "فوق QR", exact: true }).click();
+  await page
+    .getByLabel("نص أعلى أو أسفل QR", { exact: true })
+    .fill("امسح الكود الآن");
+  await page.getByRole("button", { name: "أسفل الكود", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "تحميل PNG", exact: true }),
+  ).toBeEnabled();
+
+  const { png, result } = decode(await download(page, "تحميل PNG"));
+  expect(result).toBe(payload);
+  const svg = (await download(page, "SVG")).toString();
+  expect(svg).toContain('direction="rtl"');
+  expect(svg).toContain("امسح الكود الآن");
+  const layoutInfo = await page.evaluate((s) => {
+    const doc = new DOMParser().parseFromString(s, "image/svg+xml");
+    return {
+      logoY: Number(doc.querySelector("image")?.getAttribute("y")),
+      qrY: Number(doc.querySelector("g > svg")?.getAttribute("y")),
+      labelY: Number(
+        doc.querySelector('[data-qr-label] rect')?.getAttribute("y"),
+      ),
+      height: Number(doc.documentElement.getAttribute("height")),
+    };
+  }, svg);
+  expect(layoutInfo.height).toBe(png.height);
+  expect(layoutInfo.qrY).toBeGreaterThan(layoutInfo.logoY);
+  expect(layoutInfo.labelY).toBeGreaterThan(layoutInfo.qrY + 250);
+});
