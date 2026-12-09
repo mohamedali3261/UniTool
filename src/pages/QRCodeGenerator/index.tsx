@@ -7,6 +7,7 @@ import {
   type LogoPosition,
   type QRLogo,
 } from "./logo";
+import { drawLabel, type LabelPosition } from "./label";
 import {
   Download,
   Link,
@@ -58,6 +59,12 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
   const [logoBackgroundColor, setLogoBackgroundColor] = useState("#ffffff");
   const logoInput = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState("");
+  const [labelText, setLabelText] = useState("");
+  const [labelPosition, setLabelPosition] = useState<LabelPosition>("below");
+  const [labelBold, setLabelBold] = useState(true);
+  const [labelSize, setLabelSize] = useState(18);
+  const [labelColor, setLabelColor] = useState<string | null>(null);
+  const effectiveLabelColor = labelColor ?? fgColor;
   const [renderError, setRenderError] = useState("");
   const [readyKey, setReadyKey] = useState("");
   const uploadVersion = useRef(0);
@@ -154,6 +161,11 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
     logoPosition,
     logoBackground,
     logoBackgroundColor,
+    labelText,
+    labelPosition,
+    labelBold,
+    labelSize,
+    effectiveLabelColor,
   ]);
   const canExport = !!getQRValue() && readyKey === renderKey;
   useEffect(() => {
@@ -178,6 +190,14 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
       await drawLogo(output, logo, logoSize, {
         position: logoPosition,
         background: logoBackground ? logoBackgroundColor : null,
+      });
+      drawLabel(output, {
+        text: labelText,
+        position: labelPosition,
+        bold: labelBold,
+        fontSize: labelSize,
+        color: effectiveLabelColor,
+        background: bgColor,
       });
       if (cancelled) return;
       visible.width = output.width;
@@ -251,6 +271,14 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
       qrSvg(value, qrSize, fgColor, bgColor, logo, logoSize, {
         position: logoPosition,
         background: logoBackground ? logoBackgroundColor : null,
+        label: {
+          text: labelText,
+          position: labelPosition,
+          bold: labelBold,
+          fontSize: labelSize,
+          color: effectiveLabelColor,
+          background: bgColor,
+        },
       })
         .then((finalSvg) => {
           downloadBlob(
@@ -508,7 +536,114 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
         </div>
       </div>
 
-      <div className="p-3 space-y-3 border-t border-[#2D3139] sm:p-4">
+      <div className="p-3 border-b border-[#2D3139] space-y-3 sm:p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[9px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5 sm:text-[10px]">
+            <Type size={11} className="text-cyan-500" />
+            {lang === "ar" ? "نص أعلى أو أسفل QR" : "Text above / below QR"}
+          </h3>
+          {labelText.trim() && (
+            <button
+              type="button"
+              onClick={() => setLabelText("")}
+              className="text-[10px] text-red-300 hover:text-red-200 transition-colors"
+            >
+              {lang === "ar" ? "مسح النص" : "Clear"}
+            </button>
+          )}
+        </div>
+        <textarea
+          rows={2}
+          maxLength={200}
+          value={labelText}
+          onChange={(e) => setLabelText(e.target.value)}
+          aria-label={lang === "ar" ? "نص أعلى أو أسفل QR" : "QR label text"}
+          placeholder={
+            lang === "ar"
+              ? "اكتب نصًا يظهر فوق أو أسفل الـ QR..."
+              : "Write text to appear above or below QR..."
+          }
+          className="w-full px-3 py-2 bg-[#0F1115] border border-[#2D3139] rounded-lg text-white text-[11px] font-sans resize-none focus:outline-none focus:border-cyan-500/50 transition-colors placeholder:text-gray-600"
+        />
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs text-gray-300">
+            {lang === "ar" ? "مكان النص" : "Text position"}
+          </legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["above", "below"] as const).map((pos) => (
+              <button
+                type="button"
+                key={pos}
+                aria-pressed={labelPosition === pos}
+                onClick={() => setLabelPosition(pos)}
+                className={cn(
+                  "rounded-lg border px-2 py-2 text-xs transition-colors",
+                  labelPosition === pos
+                    ? "border-cyan-400 bg-cyan-500/15 text-cyan-200"
+                    : "border-gray-700 text-gray-400 hover:border-gray-500",
+                )}
+              >
+                {pos === "above"
+                  ? lang === "ar"
+                    ? "فوق الكود"
+                    : "Above code"
+                  : lang === "ar"
+                    ? "أسفل الكود"
+                    : "Below code"}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={labelBold}
+            onChange={(e) => setLabelBold(e.target.checked)}
+            className="accent-cyan-500"
+          />
+          {lang === "ar" ? "خط عريض (Bold)" : "Bold text"}
+        </label>
+        {labelText.trim() && (
+          <div className="space-y-2.5 pt-1">
+            <label className="block text-xs text-gray-300">
+              {lang === "ar" ? "حجم النص" : "Text size"}: {labelSize}px
+              <input
+                type="range"
+                min={12}
+                max={32}
+                step={1}
+                value={labelSize}
+                aria-label={lang === "ar" ? "حجم النص" : "Text size"}
+                onChange={(e) => setLabelSize(Number(e.target.value))}
+                className="block w-full mt-1.5 accent-cyan-500"
+              />
+            </label>
+            <div className="flex items-center justify-between gap-2 text-xs text-gray-300">
+              <label className="flex items-center gap-2">
+                {lang === "ar" ? "لون النص" : "Text color"}
+                <input
+                  type="color"
+                  value={effectiveLabelColor}
+                  aria-label={lang === "ar" ? "لون النص" : "Text color"}
+                  onChange={(e) => setLabelColor(e.target.value)}
+                  className="w-8 h-8 rounded cursor-pointer bg-transparent border-0"
+                />
+              </label>
+              {labelColor !== null && (
+                <button
+                  type="button"
+                  onClick={() => setLabelColor(null)}
+                  className="text-[10px] text-cyan-400 hover:text-cyan-300 transition-colors"
+                >
+                  {lang === "ar" ? "تلقائي" : "Auto"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="p-3 space-y-3 sm:p-4">
         <div className="space-y-2">
           <h3 className="text-xs font-semibold text-gray-200">
             {lang === "ar" ? "لوجو الكود" : "QR branding"}

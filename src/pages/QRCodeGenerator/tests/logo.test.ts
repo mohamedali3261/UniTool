@@ -70,3 +70,56 @@ test("SVG applies optional background and outside positioning to both geometry a
     assert.ok(svg.includes(`<image x="${layout.x}" y="${layout.y}"`));
   }
 });
+
+test("bold QR label layout and SVG rendering support above/below, Arabic RTL, wrapping, and XML safety", async () => {
+  const { computeLabelLayout, escapeXml, isArabicText } = await import(
+    "../label"
+  );
+
+  // Empty or whitespace-only labels reserve zero height and emit identical SVG.
+  const empty = computeLabelLayout(256, { text: "   " });
+  assert.equal(empty.bandHeight, 0);
+  assert.equal(empty.lines.length, 0);
+  const plainSvg = await qrSvg("https://unitool.test", 256, "#000000", "#ffffff", null, 16);
+  const emptySvg = await qrSvg("https://unitool.test", 256, "#000000", "#ffffff", null, 16, {
+    label: { text: "   ", position: "above", bold: true },
+  });
+  assert.equal(emptySvg, plainSvg);
+
+  // Bold by default, supports above & below placement and shifts QR cleanly.
+  const below = computeLabelLayout(256, { text: "Scan Me", position: "below" });
+  const above = computeLabelLayout(256, { text: "Scan Me", position: "above" });
+  assert.equal(below.bold, true);
+  assert.equal(below.topBand, 0);
+  assert.ok(below.bottomBand > 0);
+  assert.equal(above.topBand, above.bandHeight);
+  assert.equal(above.bottomBand, 0);
+  assert.equal(above.bandHeight, below.bandHeight);
+
+  const aboveSvg = await qrSvg("https://unitool.test", 256, "#000000", "#ffffff", null, 16, {
+    label: { text: "Scan & <Go>!", position: "above", bold: true, color: "#112233", background: "#fef9c3" },
+  });
+  assert.ok(aboveSvg.includes('font-weight="700"'));
+  assert.ok(aboveSvg.includes('fill="#112233"'));
+  assert.ok(aboveSvg.includes('fill="#fef9c3"'));
+  assert.ok(aboveSvg.includes(escapeXml("Scan & <Go>!")));
+  assert.ok(!aboveSvg.includes("<Go>"));
+  assert.ok(aboveSvg.includes(`y="${above.topBand}"`));
+  assert.ok(aboveSvg.includes(`height="${256 + above.bandHeight + 55}"`));
+
+  // Non-bold weight and Arabic RTL direction
+  assert.equal(isArabicText("امسح الكود!"), true);
+  assert.equal(isArabicText("Scan Me"), false);
+  const arSvg = await qrSvg("https://unitool.test", 256, "#000000", "#ffffff", null, 16, {
+    label: { text: "امسح الكود الآن", position: "below", bold: false },
+  });
+  assert.ok(arSvg.includes('font-weight="400"'));
+  assert.ok(arSvg.includes('direction="rtl"'));
+
+  // Long text wraps safely into multiple lines
+  const wrapped = computeLabelLayout(256, {
+    text: "This is a much longer promotional caption that should wrap cleanly across lines",
+    fontSize: 24,
+  });
+  assert.ok(wrapped.lines.length >= 2);
+});

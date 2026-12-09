@@ -1,4 +1,9 @@
 import QRCode from "qrcode";
+import {
+  buildLabelSvg,
+  computeLabelLayout,
+  type QRLabelOptions,
+} from "./label";
 export type QRLogo = { src: string; name: string };
 export async function readLogo(file: File): Promise<QRLogo> {
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
@@ -90,6 +95,7 @@ export type LogoPosition = "center" | "above" | "below";
 export type LogoOptions = {
   position?: LogoPosition;
   background?: string | null;
+  label?: QRLabelOptions;
 };
 export function logoLayout(
   size: number,
@@ -156,6 +162,13 @@ export async function qrSvg(
   options: LogoOptions = {},
 ) {
   const layout = logoLayout(size, percent, logo ? options.position : "center");
+  const labelLayout = computeLabelLayout(size, {
+    color: dark,
+    background: light,
+    ...options.label,
+  });
+  const totalHeight = layout.height + labelLayout.bandHeight;
+  const topShift = labelLayout.topBand;
   const inner = await QRCode.toString(value, {
     type: "svg",
     width: size,
@@ -168,9 +181,10 @@ export async function qrSvg(
     const b = layout;
     overlay =
       (options.background && /^#[0-9a-f]{6}$/i.test(options.background)
-        ? `<rect x="${b.x}" y="${b.y}" width="${b.size}" height="${b.size}" fill="${options.background}"/>`
+        ? `<rect x="${b.x}" y="${b.y + topShift}" width="${b.size}" height="${b.size}" fill="${options.background}"/>`
         : "") +
-      `<image x="${b.x}" y="${b.y}" width="${b.size}" height="${b.size}" preserveAspectRatio="xMidYMid meet" href="${logo.src}"/>`;
+      `<image x="${b.x}" y="${b.y + topShift}" width="${b.size}" height="${b.size}" preserveAspectRatio="xMidYMid meet" href="${logo.src}"/>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size + 32}" height="${layout.height + 55}" viewBox="0 0 ${size + 32} ${layout.height + 55}"><rect width="100%" height="100%" fill="#fff"/><g transform="translate(16 16)">${inner.replace(/<svg\b([^>]*)>/, (_, attrs: string) => `<svg x="0" y="${layout.qrY}" width="${size}" height="${size}" ${attrs.replace(/\s(?:width|height)="[^"]*"/g, "")}>`)}${overlay}</g><text x="${(size + 32) / 2}" y="${layout.height + 31}" text-anchor="middle" font-family="monospace" font-size="9" fill="#4b5563">Developed by Mohamed Ali</text><text x="${(size + 32) / 2}" y="${layout.height + 43}" text-anchor="middle" font-family="monospace" font-size="8" fill="#6b7280">www.unitool1.vercel.app</text></svg>`;
+  const labelSvg = buildLabelSvg(size, layout.height, labelLayout);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size + 32}" height="${totalHeight + 55}" viewBox="0 0 ${size + 32} ${totalHeight + 55}"><rect width="100%" height="100%" fill="#fff"/><g transform="translate(16 16)">${labelSvg}${inner.replace(/<svg\b([^>]*)>/, (_, attrs: string) => `<svg x="0" y="${layout.qrY + topShift}" width="${size}" height="${size}" ${attrs.replace(/\s(?:width|height)="[^"]*"/g, "")}>`)}${overlay}</g><text x="${(size + 32) / 2}" y="${totalHeight + 31}" text-anchor="middle" font-family="monospace" font-size="9" fill="#4b5563">Developed by Mohamed Ali</text><text x="${(size + 32) / 2}" y="${totalHeight + 43}" text-anchor="middle" font-family="monospace" font-size="8" fill="#6b7280">www.unitool1.vercel.app</text></svg>`;
 }
