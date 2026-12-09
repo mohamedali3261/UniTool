@@ -1,6 +1,6 @@
 import { validatePrint } from "../advanced/core/faces";
 import type { fabric } from "fabric";
-import type { ProjectItem } from "../types";
+import type { CanvasPage, ProjectItem } from "../types";
 import { cartonError } from "../packaging/geometry";
 const types = new Set([
   "rect",
@@ -101,6 +101,43 @@ export function parseProjectFile(raw: unknown): ProjectItem {
   check(p.canvasData);
   if (p.packaging) check(p.packaging);
   if (p.canvasData.objects.length > 1500) throw Error("OBJECTS");
+  let pages: CanvasPage[] | undefined;
+  if (p.pages !== undefined) {
+    if (!Array.isArray(p.pages) || p.pages.length === 0 || p.pages.length > 50)
+      throw Error("PROJECT");
+    pages = p.pages.map((pg: any, idx: number) => {
+      if (
+        !pg ||
+        typeof pg !== "object" ||
+        typeof pg.title !== "string" ||
+        pg.title.length > 250 ||
+        ![pg.width, pg.height].every(
+          (n: any) => Number.isFinite(n) && n >= 1 && n <= 12000,
+        ) ||
+        pg.width * pg.height > 40_000_000 ||
+        (pg.x !== undefined && (!Number.isFinite(pg.x) || Math.abs(pg.x) > 1e7)) ||
+        (pg.y !== undefined && (!Number.isFinite(pg.y) || Math.abs(pg.y) > 1e7)) ||
+        !pg.canvasData ||
+        !Array.isArray(pg.canvasData.objects) ||
+        pg.canvasData.objects.length > 1500
+      ) {
+        throw Error("PROJECT");
+      }
+      check(pg.canvasData);
+      return {
+        id:
+          typeof pg.id === "string" && pg.id.trim()
+            ? pg.id.slice(0, 120)
+            : `frame-${idx + 1}`,
+        title: pg.title,
+        width: pg.width,
+        height: pg.height,
+        x: Number.isFinite(pg.x) ? pg.x : 0,
+        y: Number.isFinite(pg.y) ? pg.y : 0,
+        canvasData: pg.canvasData,
+      };
+    });
+  }
   let packaging: ProjectItem["packaging"];
   if (p.packaging) {
     if (
@@ -120,6 +157,7 @@ export function parseProjectFile(raw: unknown): ProjectItem {
     width: p.width,
     height: p.height,
     canvasData: p.canvasData,
+    pages,
     category:
       typeof p.category === "string" ? p.category.slice(0, 80) : "custom",
     packaging,
@@ -128,10 +166,41 @@ export function parseProjectFile(raw: unknown): ProjectItem {
     updatedAt: now,
   };
 }
+async function embedSerializedImages(objects: any[]) {
+  for (const o of objects) {
+    if (o?.type === "image" && typeof o.src === "string" && !/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(o.src)) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        img.onload = () => {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h || w * h > 16_000_000) { reject(Error("IMAGE_SIZE")); return; }
+          const temp = document.createElement("canvas");
+          temp.width = w;
+          temp.height = h;
+          try {
+            const ctx = temp.getContext("2d");
+            if (!ctx) { reject(Error("CANVAS")); return; }
+            ctx.drawImage(img, 0, 0);
+            resolve(temp.toDataURL("image/png"));
+          } catch (err) { reject(err); }
+          finally { temp.width = temp.height = 1; }
+        };
+        img.onerror = () => reject(Error("IMAGE"));
+        img.src = o.src;
+      });
+      o.src = dataUrl;
+      if ("_originalSrc" in o) o._originalSrc = dataUrl;
+    }
+    if (Array.isArray(o?.objects)) await embedSerializedImages(o.objects);
+  }
+}
 /** Embed original raster sources, retaining editable transforms and filters. Fail rather than silently drop assets. */
 export async function portableProject(
   project: ProjectItem,
   canvas: fabric.Canvas,
+  activeFrameId?: string,
 ) {
   const data = JSON.parse(JSON.stringify(project.canvasData));
   function embed(objects: any[], live: any[]) {
@@ -170,6 +239,38 @@ export async function portableProject(
     });
   }
   embed(data.objects, canvas.getObjects());
+  let portablePages: CanvasPage[] | undefined;
+  if (Array.isArray(project.pages) && project.pages.length > 0) {
+    portablePages = [];
+    for (const pg of project.pages) {
+      const isActive = activeFrameId ? pg.id === activeFrameId : false;
+      if (isActive) {
+        portablePages.push({
+          id: pg.id,
+          title: pg.title,
+          width: pg.width,
+          height: pg.height,
+          x: pg.x,
+          y: pg.y,
+          canvasData: data,
+        });
+      } else {
+        const clonedData = JSON.parse(JSON.stringify(pg.canvasData || { background: "#FFFFFF", objects: [] }));
+        if (Array.isArray(clonedData.objects)) {
+          await embedSerializedImages(clonedData.objects);
+        }
+        portablePages.push({
+          id: pg.id,
+          title: pg.title,
+          width: pg.width,
+          height: pg.height,
+          x: pg.x,
+          y: pg.y,
+          canvasData: clonedData,
+        });
+      }
+    }
+  }
   const raw = {
     format: "unitool-designcraft",
     version: 1,
@@ -181,6 +282,7 @@ export async function portableProject(
       packaging: project.packaging,
       studio: project.studio,
       canvasData: data,
+      ...(portablePages ? { pages: portablePages } : {}),
     },
   };
   // Validate our own output too: no unsafe/unrestorable project can be downloaded as a success.

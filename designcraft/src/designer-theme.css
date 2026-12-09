@@ -509,6 +509,85 @@ html[data-dc-theme='light'] .dc-floating-zoom-pill button[data-testid='floating-
   background: #c8283d;
 }
 
+/* Multi-Frame Workspace Light Theme Overrides */
+html[data-dc-theme='light'] .dc-frames-bar {
+  background: rgba(244, 248, 242, 0.96);
+  border-color: #b7c8b8;
+  color: #213a2e;
+}
+html[data-dc-theme='light'] .dc-frames-bar [data-testid='frames-switcher-btn'],
+html[data-dc-theme='light'] .dc-frames-bar button:not([data-testid='add-frame-btn']):not(.text-rose-400) {
+  color: #213a2e;
+}
+html[data-dc-theme='light'] .dc-frames-bar button:not([data-testid='add-frame-btn']):hover:not(:disabled) {
+  background: rgba(36, 121, 94, 0.12);
+}
+html[data-dc-theme='light'] .dc-frames-bar [data-testid='frames-count-badge'] {
+  background: rgba(36, 121, 94, 0.14);
+  color: #1d5d47;
+}
+html[data-dc-theme='light'] .dc-frames-bar [data-testid='add-frame-btn'] {
+  background: #24795e;
+  color: #ffffff;
+}
+html[data-dc-theme='light'] .dc-frames-bar [data-testid='add-frame-btn']:hover {
+  background: #1d634b;
+}
+html[data-dc-theme='light'] .dc-frames-popover {
+  background: #f4f8f2;
+  border-color: #b7c8b8;
+  color: #213a2e;
+}
+html[data-dc-theme='light'] .dc-frames-popover input {
+  background: #ffffff;
+  border-color: #c5d4c5;
+  color: #1d352a;
+}
+html[data-dc-theme='light'] .dc-frames-popover button:not([data-testid='add-frame-btn']):not(.bg-sky-600) {
+  color: #213a2e;
+  border-color: #c6d5c6;
+  background: #ffffff;
+}
+html[data-dc-theme='light'] .dc-frames-popover button:not([data-testid='add-frame-btn']):not(.bg-sky-600):hover {
+  background: #e5efe7;
+  border-color: #24795e;
+}
+html[data-dc-theme='light'] .dc-frames-popover .text-white {
+  color: #1c352a;
+}
+html[data-dc-theme='light'] .dc-frames-popover .text-slate-400,
+html[data-dc-theme='light'] .dc-frames-popover .text-slate-300 {
+  color: #4b6759;
+}
+html[data-dc-theme='light'] .dc-frames-popover .text-sky-400,
+html[data-dc-theme='light'] .dc-frames-popover .text-sky-300 {
+  color: #24795e;
+}
+html[data-dc-theme='light'] .dc-frame-header {
+  background: rgba(235, 241, 232, 0.94);
+  border-color: #aebfae;
+  color: #2c4a3c;
+}
+html[data-dc-theme='light'] .dc-frame-header.text-sky-300 {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #24795e;
+  color: #1b5b46;
+}
+html[data-dc-theme='light'] .dc-frame-tree-node {
+  background: #eef3ea;
+  border-color: #c2d2c2;
+}
+html[data-dc-theme='light'] .dc-frame-tree-node.bg-sky-950\/25 {
+  background: #dfeee6;
+  border-color: #24795e;
+}
+html[data-dc-theme='light'] .dc-frame-tree-node button {
+  color: #213a2e;
+}
+html[data-dc-theme='light'] .dc-inactive-frame {
+  box-shadow: 0 14px 30px -12px rgba(25, 42, 34, 0.25);
+}
+
 /* Preview Modal & 360° 3D Card Stage (Night + Day Studio Themes) */
 .dc-card3d-stage-wrap {
   background: radial-gradient(circle at 50% 38%, #272b29 0%, #151716 68%, #101111 100%);
@@ -563,6 +642,25 @@ html[data-dc-theme='light'] .dc-preview-modal__header h2 {
 html[data-dc-theme='light'] .dc-preview-modal__modes {
   background: #e2ebe1;
   border-color: #c2d2c4;
+}
+html[data-dc-theme='light'] .dc-preview-frames-strip {
+  background: #eaf1ea;
+  border-color: #cbd8cc;
+}
+html[data-dc-theme='light'] .dc-preview-frames-strip__btn {
+  background: #ffffff;
+  border-color: #c4d3c6;
+  color: #214031;
+}
+html[data-dc-theme='light'] .dc-preview-frames-strip__btn:hover {
+  background: #e6f0e8;
+  border-color: #8eb39e;
+  color: #153124;
+}
+html[data-dc-theme='light'] .dc-preview-frames-strip__btn.is-selected {
+  background: #24795e;
+  border-color: #1d634b;
+  color: #ffffff;
 }
 html[data-dc-theme='light'] .dc-card3d-stage-wrap {
   background: radial-gradient(circle at 50% 36%, #ffffff 0%, #edf2eb 65%, #e1e9df 100%);

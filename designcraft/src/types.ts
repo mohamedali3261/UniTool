@@ -16,6 +16,10 @@ export interface DimensionPreset {
 export interface CanvasPage {
   id: string;
   title: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
   canvasData?: any;
   thumbnail?: string;
 }
