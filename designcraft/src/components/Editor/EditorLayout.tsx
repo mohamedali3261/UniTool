@@ -28,8 +28,27 @@ import { fabric } from 'fabric';
 import {
   SidebarTabType,
   ActiveObjectProperties,
-  ProjectItem
+  ProjectItem,
+  CanvasPage
 } from '../../types';
+import {
+  createInitialFrames,
+  nextFrameId,
+  nextFrameTitle,
+  suggestNextFramePosition,
+  tidyFramesLayout,
+  findDropTargetFrame,
+  buildTemplateCanvasData,
+  syncFramesToProject,
+  MAX_PROJECT_FRAMES
+} from '../../utils/frames';
+import {
+  renderFramePreviewDataUrl,
+  exportAllFramesZip,
+  exportAllFramesPdf,
+  exportCompositeBoardBlob
+} from '../../utils/framesRender';
+import { FramesToolbar } from './FramesToolbar';
 import {
   ChevronLeft,
   ChevronRight,
@@ -117,6 +136,20 @@ export interface EditorLayoutHandle {
   confirmLeave:()=>Promise<boolean>;
 }
 
+const FRAME_JSON_PROPS = Array.from(
+  new Set([
+    ...EXTRA_PROPS,
+    'textFitMode', 'textFitHeight', 'textFitMaxSize',
+    'id', 'name', 'locked',
+    'lockMovementX', 'lockMovementY', 'lockScalingX', 'lockScalingY',
+    'selectable', 'evented', 'lockRotation',
+    'clipCornerTL', 'clipCornerTR', 'clipCornerBR', 'clipCornerBL',
+    'cropTop', 'cropBottom', 'cropLeft', 'cropRight',
+    'fadeTop', 'fadeBottom', 'fadeLeft', 'fadeRight', 'fadeRadial',
+    '_originalSrc', 'hasBorders', 'hasControls', 'clipPath',
+  ])
+);
+
 const Carton3DDialog = React.lazy(() => import('../../packaging/preview3d/Carton3DDialog'));
 
 export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutProps>(function EditorLayout({
@@ -172,9 +205,47 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   const [previewUrl, setPreviewUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const lastSaveRef = useRef<Promise<boolean>>(Promise.resolve(true));
-  
-  // Keep background recovery/dirty protection without the removed advanced-tools strip.
-  useStudio(liveCanvas,{...initialProject,packaging,title:projectTitle,width:canvasWidth,height:canvasHeight,studio:studioSettings,canvasData:{background:backgroundColor}});
+
+  // Multi-frame (Figma-style artboards) state — Graphic Studio only
+  const isMultiFrameEnabled = !packaging;
+  const initialFramesRef = useRef<CanvasPage[]>(createInitialFrames(initialProject));
+  const [frames, setFrames] = useState<CanvasPage[]>(() => initialFramesRef.current);
+  const framesRef = useRef<CanvasPage[]>(initialFramesRef.current);
+  const updateFramesState = useCallback((updater: CanvasPage[] | ((prev: CanvasPage[]) => CanvasPage[])) => {
+    setFrames((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      framesRef.current = next;
+      return next;
+    });
+  }, []);
+  const [activeFrameId, setActiveFrameId] = useState<string>(() => initialFramesRef.current[0]?.id || 'frame-1');
+  const activeFrameIdRef = useRef<string>(activeFrameId);
+  const [framePreviews, setFramePreviews] = useState<Record<string, string>>({});
+  const [dropHighlightFrameId, setDropHighlightFrameId] = useState<string | null>(null);
+  const [viewportCommand, setViewportCommand] = useState<{ id: number; type: 'fit-all' | 'focus-frame'; frameId?: string } | null>(null);
+  const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
+  const frameHistoriesRef = useRef<Record<string, { stack: string[]; index: number }>>({});
+
+  // Keep background recovery/dirty protection synchronized with active frame and pages.
+  const studioProject = useMemo(
+    () =>
+      syncFramesToProject(
+        {
+          ...initialProject,
+          packaging,
+          title: projectTitle,
+          width: canvasWidth,
+          height: canvasHeight,
+          studio: studioSettings,
+          canvasData: { background: backgroundColor },
+          pages: frames,
+        },
+        frames,
+        activeFrameId
+      ),
+    [initialProject, packaging, projectTitle, canvasWidth, canvasHeight, studioSettings, backgroundColor, frames, activeFrameId]
+  );
+  useStudio(liveCanvas, studioProject, activeFrameId);
 
   // Context Menu State
   const [contextMenu, setContextMenu] = useState<ContextMenuOptions>({
@@ -202,40 +273,15 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     canvas.getObjects().filter((o:any)=>o.lockMovementX && o.lockMovementY && String(o.id||'').startsWith('packaging-')).forEach(o=>canvas.bringToFront(o));
 
     const json = withCartonPrecision(()=>JSON.stringify(
-      {...canvas.toJSON([
-        'textFitMode','textFitHeight','textFitMaxSize',
-        'id',
-        'name',
-        'locked',
-        'lockMovementX',
-        'lockMovementY',
-      'lockScalingX',
-      'lockScalingY',
-      'selectable',
-      'evented',
-        'lockRotation',
-        'clipCornerTL',
-        'clipCornerTR',
-        'clipCornerBR',
-        'clipCornerBL',
-        'cropTop',
-        'cropBottom',
-        'cropLeft',
-        'cropRight',
-        'fadeTop',
-        'fadeBottom',
-        'fadeLeft',
-        'fadeRight',
-        'fadeRadial',
-        '_originalSrc',
-        'hasBorders',
-        'hasControls',
-        'clipPath'
-      ]), _cartonSize:packagingRef.current?.size}
+      {...canvas.toJSON(FRAME_JSON_PROPS), _cartonSize:packagingRef.current?.size}
     ));
     const newStack = boundedHistory(historyStackRef.current, historyIndexRef.current, json);
     historyStackRef.current = newStack;
     historyIndexRef.current = newStack.length - 1;
+    frameHistoriesRef.current[activeFrameIdRef.current] = {
+      stack: newStack,
+      index: historyIndexRef.current,
+    };
     canvas.fire('studio:changed' as any);
   }, []);
 
@@ -559,6 +605,334 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
 
   
 
+  const sizeLiveRef = useRef({ width: canvasWidth, height: canvasHeight, bg: backgroundColor, zoom });
+  sizeLiveRef.current = { width: canvasWidth, height: canvasHeight, bg: backgroundColor, zoom };
+
+  const snapshotLiveFrame = useCallback((): CanvasPage[] => {
+    const canvas = fabricCanvasRef.current;
+    const curId = activeFrameIdRef.current;
+    if (!canvas) return framesRef.current;
+
+    const { width: w, height: h, bg } = sizeLiveRef.current;
+    const rawBg = (canvas.backgroundColor && typeof canvas.backgroundColor === 'object' && typeof (canvas.backgroundColor as any).toObject === 'function')
+      ? (canvas.backgroundColor as any).toObject()
+      : (typeof canvas.backgroundColor === 'string' && canvas.backgroundColor ? canvas.backgroundColor : bg);
+    const canvasJson = {
+      ...withCartonPrecision(() => canvas.toJSON(FRAME_JSON_PROPS)),
+      background: rawBg,
+    };
+    const previewUrlOut = exportCanvasImage(
+      canvas,
+      'png',
+      0.85,
+      Math.min(0.45, 680 / Math.max(1, w, h)),
+      w,
+      h
+    );
+    frameHistoriesRef.current[curId] = {
+      stack: historyStackRef.current,
+      index: historyIndexRef.current,
+    };
+    setFramePreviews((prev) => ({ ...prev, [curId]: previewUrlOut }));
+    const nextFrames = framesRef.current.map((f) =>
+      f.id === curId
+        ? { ...f, width: w, height: h, canvasData: canvasJson, thumbnail: previewUrlOut }
+        : f
+    );
+    updateFramesState(nextFrames);
+    return nextFrames;
+  }, [updateFramesState]);
+
+  const switchToFrame = useCallback(
+    (
+      targetFrameId: string,
+      opts?: {
+        pointInFrame?: { x: number; y: number };
+        selectLayerId?: string;
+        focus?: boolean;
+        skipSnapshot?: boolean;
+        overrideFrames?: CanvasPage[];
+      }
+    ) => {
+      const canvas = fabricCanvasRef.current;
+      if (!canvas) return;
+      const list = opts?.overrideFrames || framesRef.current;
+      const target = list.find((f) => f.id === targetFrameId);
+      if (!target) return;
+
+      if (targetFrameId === activeFrameIdRef.current && !opts?.overrideFrames) {
+        if (opts?.selectLayerId) {
+          const obj = canvas.getObjects().find((o: any) => o.id === opts.selectLayerId);
+          if (obj && !isCartonGuide(obj)) {
+            canvas.setActiveObject(obj);
+            canvas.requestRenderAll();
+          }
+        }
+        if (opts?.focus) {
+          setViewportCommand({ id: Date.now() + Math.random(), type: 'focus-frame', frameId: targetFrameId });
+        }
+        return;
+      }
+
+      if (!opts?.skipSnapshot) {
+        snapshotLiveFrame();
+      }
+
+      isHistoryLockedRef.current = true;
+      (canvas as any).__studioInitializing = true;
+      canvas.discardActiveObject();
+      setActiveProperties(null);
+
+      activeFrameIdRef.current = target.id;
+      setActiveFrameId(target.id);
+      setCanvasWidth(target.width);
+      setCanvasHeight(target.height);
+
+      const targetBgRaw = target.canvasData?.background;
+      const resolvedBgColor =
+        typeof targetBgRaw === 'string'
+          ? targetBgRaw
+          : targetBgRaw?.colorStops?.[0]?.color || '#FFFFFF';
+      setBackgroundColor(resolvedBgColor);
+
+      const payload = target.canvasData && typeof target.canvasData === 'object'
+        ? JSON.parse(JSON.stringify(target.canvasData))
+        : { background: '#FFFFFF', objects: [] };
+
+      canvas.loadFromJSON(payload, () => {
+        if (fabricCanvasRef.current !== canvas || !canvas.contextContainer) return;
+        const curZoom = sizeLiveRef.current.zoom;
+        canvas.setDimensions({ width: Math.max(1, Math.round(target.width * curZoom)), height: Math.max(1, Math.round(target.height * curZoom)) });
+        if (payload.background && typeof payload.background === 'string') {
+          canvas.setBackgroundColor(payload.background, () => {});
+        }
+
+        if (opts?.selectLayerId) {
+          const obj = canvas.getObjects().find((o: any) => o.id === opts.selectLayerId);
+          if (obj && !isCartonGuide(obj)) {
+            canvas.setActiveObject(obj);
+          }
+        } else if (opts?.pointInFrame) {
+          const objs = canvas.getObjects();
+          const pt = new fabric.Point(opts.pointInFrame.x, opts.pointInFrame.y);
+          for (let i = objs.length - 1; i >= 0; i--) {
+            const o = objs[i];
+            if (!o.visible || !o.selectable || isCartonGuide(o)) continue;
+            if (typeof o.containsPoint === 'function' && o.containsPoint(pt)) {
+              canvas.setActiveObject(o);
+              break;
+            }
+            const br = o.getBoundingRect(true, true);
+            if (pt.x >= br.left && pt.x <= br.left + br.width && pt.y >= br.top && pt.y <= br.top + br.height) {
+              canvas.setActiveObject(o);
+              break;
+            }
+          }
+        }
+
+        canvas.calcOffset();
+        canvas.requestRenderAll();
+        updateLayersList();
+        isHistoryLockedRef.current = false;
+        (canvas as any).__studioInitializing = false;
+
+        const savedHist = frameHistoriesRef.current[target.id];
+        if (savedHist && savedHist.stack.length > 0) {
+          historyStackRef.current = savedHist.stack;
+          historyIndexRef.current = savedHist.index;
+        } else {
+          historyStackRef.current = [];
+          historyIndexRef.current = -1;
+          recordHistory();
+        }
+        canvas.fire('studio:changed' as any);
+        if (opts?.focus) {
+          setViewportCommand({ id: Date.now() + Math.random(), type: 'focus-frame', frameId: target.id });
+        }
+      });
+    },
+    [snapshotLiveFrame, updateLayersList, recordHistory]
+  );
+
+  const switchToFrameRef = useRef(switchToFrame);
+  switchToFrameRef.current = switchToFrame;
+
+  const handleAddFrame = useCallback(
+    (opts: { title?: string; width: number; height: number; background?: string; canvasData?: any; fitAfter?: boolean }) => {
+      if (!isMultiFrameEnabled) return;
+      if (framesRef.current.length >= MAX_PROJECT_FRAMES) {
+        onShowToast(
+          lang === 'ar' ? 'الحد الأقصى للتصاميم' : 'Frame limit reached',
+          lang === 'ar' ? `الحد الأقصى ${MAX_PROJECT_FRAMES} تصميمًا داخل المشروع الواحد.` : `Maximum ${MAX_PROJECT_FRAMES} frames per project.`,
+          'warning'
+        );
+        return;
+      }
+      const prevCount = framesRef.current.length;
+      const latestFrames = snapshotLiveFrame();
+      const pos = suggestNextFramePosition(latestFrames, opts.width, opts.height, activeFrameIdRef.current);
+      const newId = nextFrameId();
+      const newTitle = nextFrameTitle(latestFrames, lang === 'ar', opts.title);
+      const newFrame: CanvasPage = {
+        id: newId,
+        title: newTitle,
+        width: opts.width,
+        height: opts.height,
+        x: pos.x,
+        y: pos.y,
+        canvasData: opts.canvasData || {
+          background: opts.background || '#FFFFFF',
+          objects: [],
+        },
+      };
+      const nextFrames = [...latestFrames, newFrame];
+      updateFramesState(nextFrames);
+      switchToFrame(newId, {
+        skipSnapshot: true,
+        overrideFrames: nextFrames,
+        focus: opts.fitAfter === false || prevCount >= 2,
+      });
+      if (prevCount === 1 && opts.fitAfter !== false) {
+        setTimeout(() => {
+          setViewportCommand({ id: Date.now() + Math.random(), type: 'fit-all' });
+        }, 80);
+      }
+      onShowToast(
+        lang === 'ar' ? 'تمت إضافة تصميم جديد' : 'Added new frame',
+        `${newTitle} (${opts.width} × ${opts.height})`,
+        'success'
+      );
+    },
+    [isMultiFrameEnabled, lang, onShowToast, snapshotLiveFrame, switchToFrame, updateFramesState]
+  );
+
+  const handleDuplicateFrame = useCallback(
+    (frameId: string) => {
+      if (!isMultiFrameEnabled) return;
+      if (framesRef.current.length >= MAX_PROJECT_FRAMES) {
+        onShowToast(
+          lang === 'ar' ? 'الحد الأقصى للتصاميم' : 'Frame limit reached',
+          lang === 'ar' ? `الحد الأقصى ${MAX_PROJECT_FRAMES} تصميمًا داخل المشروع الواحد.` : `Maximum ${MAX_PROJECT_FRAMES} frames per project.`,
+          'warning'
+        );
+        return;
+      }
+      const latestFrames = snapshotLiveFrame();
+      const source = latestFrames.find((f) => f.id === frameId);
+      if (!source) return;
+      const pos = suggestNextFramePosition(latestFrames, source.width, source.height, source.id);
+      const dupId = nextFrameId();
+      const dupTitle = nextFrameTitle(latestFrames, lang === 'ar', `${source.title} ${t.copySuffix}`);
+      const copiedData = source.canvasData ? JSON.parse(JSON.stringify(source.canvasData)) : { background: '#FFFFFF', objects: [] };
+      const dupFrame: CanvasPage = {
+        id: dupId,
+        title: dupTitle,
+        width: source.width,
+        height: source.height,
+        x: pos.x,
+        y: pos.y,
+        canvasData: copiedData,
+        thumbnail: framePreviews[source.id] || source.thumbnail,
+      };
+      if (dupFrame.thumbnail) {
+        setFramePreviews((prev) => ({ ...prev, [dupId]: dupFrame.thumbnail! }));
+      }
+      const idx = latestFrames.findIndex((f) => f.id === frameId);
+      const nextFrames = [...latestFrames];
+      nextFrames.splice(idx + 1, 0, dupFrame);
+      updateFramesState(nextFrames);
+      switchToFrame(dupId, { skipSnapshot: true, overrideFrames: nextFrames, focus: true });
+      onShowToast(lang === 'ar' ? 'تم تكرار التصميم' : 'Frame duplicated', dupTitle, 'success');
+    },
+    [isMultiFrameEnabled, lang, onShowToast, snapshotLiveFrame, switchToFrame, t.copySuffix, updateFramesState, framePreviews]
+  );
+
+  const handleDeleteFrame = useCallback(
+    (frameId: string) => {
+      if (!isMultiFrameEnabled) return;
+      const latestFrames = framesRef.current;
+      if (latestFrames.length <= 1) {
+        onShowToast(
+          lang === 'ar' ? 'لا يمكن حذف آخر تصميم' : 'Cannot delete last frame',
+          lang === 'ar' ? 'يجب أن يحتوي المشروع على تصميم واحد على الأقل.' : 'A project must keep at least one frame.',
+          'info'
+        );
+        return;
+      }
+      const removeIdx = latestFrames.findIndex((f) => f.id === frameId);
+      if (removeIdx < 0) return;
+      const removed = latestFrames[removeIdx];
+      const remaining = latestFrames.filter((f) => f.id !== frameId);
+      delete frameHistoriesRef.current[frameId];
+      setFramePreviews((prev) => {
+        const next = { ...prev };
+        delete next[frameId];
+        return next;
+      });
+      updateFramesState(remaining);
+
+      if (activeFrameIdRef.current === frameId) {
+        const fallback = remaining[Math.max(0, removeIdx - 1)] || remaining[0];
+        switchToFrame(fallback.id, { skipSnapshot: true, overrideFrames: remaining });
+      } else {
+        fabricCanvasRef.current?.fire('studio:changed' as any);
+      }
+      onShowToast(lang === 'ar' ? 'تم حذف التصميم' : 'Frame deleted', removed.title, 'info');
+    },
+    [isMultiFrameEnabled, lang, onShowToast, switchToFrame, updateFramesState]
+  );
+
+  const handleMoveFrame = useCallback(
+    (frameId: string, x: number, y: number) => {
+      updateFramesState((prev) => prev.map((f) => (f.id === frameId ? { ...f, x, y } : f)));
+      fabricCanvasRef.current?.fire('studio:changed' as any);
+    },
+    [updateFramesState]
+  );
+
+  const handleRenameFrame = useCallback(
+    (frameId: string, title: string) => {
+      const clean = title.trim().slice(0, 100);
+      if (!clean) return;
+      updateFramesState((prev) => prev.map((f) => (f.id === frameId ? { ...f, title: clean } : f)));
+      fabricCanvasRef.current?.fire('studio:changed' as any);
+    },
+    [updateFramesState]
+  );
+
+  const handleFocusFrame = useCallback(
+    (frameId: string) => {
+      if (frameId !== activeFrameIdRef.current) {
+        switchToFrame(frameId, { focus: true });
+      } else {
+        setViewportCommand({ id: Date.now() + Math.random(), type: 'focus-frame', frameId });
+      }
+    },
+    [switchToFrame]
+  );
+
+  const handleFitAllFrames = useCallback(() => {
+    setViewportCommand({ id: Date.now() + Math.random(), type: 'fit-all' });
+  }, []);
+
+  const handleTidyFrames = useCallback(() => {
+    const latest = snapshotLiveFrame();
+    const tidied = tidyFramesLayout(latest);
+    updateFramesState(tidied);
+    fabricCanvasRef.current?.fire('studio:changed' as any);
+    setTimeout(() => {
+      setViewportCommand({ id: Date.now() + Math.random(), type: 'fit-all' });
+    }, 30);
+    onShowToast(lang === 'ar' ? 'تم ترتيب اللوحات تلقائياً' : 'Frames tidied up', undefined, 'info');
+  }, [lang, onShowToast, snapshotLiveFrame, updateFramesState]);
+
+  const handleSelectFrameLayer = useCallback(
+    (frameId: string, _idx: number, layerId?: string) => {
+      switchToFrame(frameId, { selectLayerId: layerId, focus: false });
+    },
+    [switchToFrame]
+  );
+
   // On Canvas Ready Callback
   const handleCanvasReady = useCallback(
     (canvas: fabric.Canvas) => {
@@ -569,9 +943,88 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         canvas.on('object:removed',event=>{if(!isHistoryLockedRef.current&&event.target&&isCartonGuide(event.target)){canvas.add(event.target);canvas.requestRenderAll();}});
       }
 
-      if (initialProject.canvasData) {
+      // Cross-frame drag & drop highlight + transfer when dragging an element onto another frame
+      canvas.on('object:moving', (event) => {
+        if (packagingRef.current || framesRef.current.length < 2 || !event.target || event.target.type === 'activeSelection') {
+          setDropHighlightFrameId(null);
+          return;
+        }
+        const activeF = framesRef.current.find((f) => f.id === activeFrameIdRef.current);
+        if (!activeF) return;
+        const center = event.target.getCenterPoint();
+        const dropTarget = findDropTargetFrame(framesRef.current, activeF.id, activeF.x + center.x, activeF.y + center.y);
+        setDropHighlightFrameId(dropTarget?.id || null);
+      });
+
+      canvas.on('object:modified', (event) => {
+        setDropHighlightFrameId(null);
+        if (packagingRef.current || framesRef.current.length < 2 || !event.target || event.target.type === 'activeSelection') {
+          return;
+        }
+        const activeF = framesRef.current.find((f) => f.id === activeFrameIdRef.current);
+        if (!activeF || isCartonGuide(event.target)) return;
+        const center = event.target.getCenterPoint();
+        const dropTarget = findDropTargetFrame(framesRef.current, activeF.id, activeF.x + center.x, activeF.y + center.y);
+        if (!dropTarget) return;
+
+        const targetObj = event.target;
+        const objJson = targetObj.toObject(FRAME_JSON_PROPS);
+        if (!objJson.id) objJson.id = `layer-${crypto.randomUUID()}`;
+        objJson.left = (objJson.left || 0) + (activeF.x - dropTarget.x);
+        objJson.top = (objJson.top || 0) + (activeF.y - dropTarget.y);
+
         isHistoryLockedRef.current = true;
-        canvas.loadFromJSON(initialProject.canvasData, () => {
+        try {
+          canvas.discardActiveObject();
+          canvas.remove(targetObj);
+        } finally {
+          isHistoryLockedRef.current = false;
+        }
+
+        const updatedOriginJson = {
+          ...withCartonPrecision(() => canvas.toJSON(FRAME_JSON_PROPS)),
+          background: canvas.backgroundColor || sizeLiveRef.current.bg,
+        };
+        const updatedOriginThumb = exportCanvasImage(
+          canvas,
+          'png',
+          0.85,
+          Math.min(0.45, 680 / Math.max(1, activeF.width, activeF.height)),
+          activeF.width,
+          activeF.height
+        );
+        setFramePreviews((prev) => ({ ...prev, [activeF.id]: updatedOriginThumb }));
+
+        const nextFrames = framesRef.current.map((f) => {
+          if (f.id === activeF.id) {
+            return { ...f, canvasData: updatedOriginJson, thumbnail: updatedOriginThumb };
+          }
+          if (f.id === dropTarget.id) {
+            const existingObjs = Array.isArray(f.canvasData?.objects) ? f.canvasData.objects : [];
+            return {
+              ...f,
+              canvasData: {
+                ...(f.canvasData || { background: '#FFFFFF' }),
+                objects: [...existingObjs, objJson],
+              },
+            };
+          }
+          return f;
+        });
+        updateFramesState(nextFrames);
+        switchToFrameRef.current(dropTarget.id, {
+          skipSnapshot: true,
+          overrideFrames: nextFrames,
+          selectLayerId: objJson.id,
+        });
+      });
+
+      const startingFrame = initialFramesRef.current[0];
+      const startingData = startingFrame?.canvasData || initialProject.canvasData;
+
+      if (startingData) {
+        isHistoryLockedRef.current = true;
+        canvas.loadFromJSON(startingData, () => {
           if (fabricCanvasRef.current !== canvas || !canvas.contextContainer) return;
           if(initialProject.packaging) applyCartonBoundary(canvas,initialProject.packaging.size);
           canvas.renderAll();
@@ -586,8 +1039,20 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         canvas.fire('studio:loaded' as any);
         recordHistory();
       }
+
+      if (!initialProject.packaging && initialFramesRef.current.length > 1) {
+        void (async () => {
+          for (const frame of initialFramesRef.current.slice(1)) {
+            try {
+              const url = await renderFramePreviewDataUrl(frame, 800);
+              if (fabricCanvasRef.current !== canvas) return;
+              setFramePreviews((prev) => ({ ...prev, [frame.id]: url }));
+            } catch { /* ignore individual preview errors */ }
+          }
+        })();
+      }
     },
-    [initialProject.canvasData, initialProject.packaging, recordHistory, updateLayersList]
+    [initialProject.canvasData, initialProject.packaging, recordHistory, updateLayersList, updateFramesState]
   );
 
   // Handle Selection Change
@@ -738,28 +1203,50 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     if (!canvas) return undefined;
 
     const canvasJson = withCartonPrecision(()=>canvas.toJSON(EXTRA_PROPS));
+    const liveData = {
+      ...canvasJson,
+      background: backgroundColor
+    };
 
     // Render the thumbnail from the full design, not the zoomed viewport,
     // otherwise saved design cards look pixelated.
     const thumb = exportCanvasImage(canvas, 'png', 1, Math.min(.3, 320 / Math.max(canvasWidth, canvasHeight)), canvasWidth, canvasHeight);
+    const syncedFrames = isMultiFrameEnabled
+      ? framesRef.current.map((f) =>
+          f.id === activeFrameIdRef.current
+            ? { ...f, width: canvasWidth, height: canvasHeight, canvasData: liveData, thumbnail: thumb }
+            : f
+        )
+      : framesRef.current;
+    if (isMultiFrameEnabled) updateFramesState(syncedFrames);
 
-    const updated: ProjectItem = {
-      ...initialProject,
-      sessionOnly: false,
-      title: projectTitle,
-      studio:studioSettings,
-      packaging:packagingRef.current,
-      width: canvasWidth,
-      height: canvasHeight,
-      thumbnail: thumb,
-      updatedAt: Date.now(),
-      canvasData: {
-        ...canvasJson,
-        background: backgroundColor
-      }
-    };
+    const updated = syncFramesToProject(
+      {
+        ...initialProject,
+        sessionOnly: false,
+        title: projectTitle,
+        studio:studioSettings,
+        packaging:packagingRef.current,
+        width: canvasWidth,
+        height: canvasHeight,
+        thumbnail: thumb,
+        updatedAt: Date.now(),
+        canvasData: liveData,
+        pages: isMultiFrameEnabled ? syncedFrames : undefined,
+      },
+      syncedFrames,
+      activeFrameIdRef.current
+    );
 
-    const fingerprint = JSON.stringify({ title: updated.title, width: updated.width, height: updated.height, studio: updated.studio, packaging:updated.packaging, canvasData: updated.canvasData });
+    const fingerprint = JSON.stringify({
+      title: updated.title,
+      width: updated.width,
+      height: updated.height,
+      studio: updated.studio,
+      packaging: updated.packaging,
+      canvasData: updated.canvasData,
+      pages: updated.pages?.map(({ thumbnail: _t, ...rest }) => rest),
+    });
     window.dispatchEvent(new CustomEvent('designcraft:saving', { detail: { id: updated.id } }));
     lastSaveRef.current = saveProjectToStorage(updated).then((ok) => {
       window.dispatchEvent(new CustomEvent('designcraft:saved', { detail: { id: updated.id, ok, fingerprint } }));
@@ -767,7 +1254,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     });
     onProjectUpdated?.(updated);
     return updated;
-  }, [initialProject, projectTitle, canvasWidth, canvasHeight, backgroundColor, studioSettings,onProjectUpdated]);
+  }, [initialProject, projectTitle, canvasWidth, canvasHeight, backgroundColor, studioSettings, isMultiFrameEnabled, updateFramesState, onProjectUpdated]);
 
   // Save Project Action
   const handleSaveProject = useCallback(async () => {
@@ -811,6 +1298,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   const handleOpenPreview = useCallback(() => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
+    if (isMultiFrameEnabled) snapshotLiveFrame();
     const maxEdge = Math.max(1, canvasWidth, canvasHeight);
     let mult = Math.min(2.5, 1600 / maxEdge);
     const budget = deviceRasterBudget();
@@ -819,7 +1307,25 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     }
     const url = exportCanvasImage(canvas, 'png', 1, mult, canvasWidth, canvasHeight);
     setPreviewUrl(url);
+    setPreviewFrameId(activeFrameIdRef.current);
     setIsPreviewModalOpen(true);
+  }, [canvasWidth, canvasHeight, isMultiFrameEnabled, snapshotLiveFrame]);
+
+  const handleSelectPreviewFrame = useCallback(async (frameId: string) => {
+    setPreviewFrameId(frameId);
+    const frame = framesRef.current.find((f) => f.id === frameId);
+    if (!frame) return;
+    if (frame.id === activeFrameIdRef.current && fabricCanvasRef.current) {
+      const maxEdge = Math.max(1, canvasWidth, canvasHeight);
+      let mult = Math.min(2.5, 1600 / maxEdge);
+      if (!rasterWithinBudget(canvasWidth, canvasHeight, mult, deviceRasterBudget())) mult = Math.min(1, 1000 / maxEdge);
+      setPreviewUrl(exportCanvasImage(fabricCanvasRef.current, 'png', 1, mult, canvasWidth, canvasHeight));
+      return;
+    }
+    try {
+      const url = await renderFramePreviewDataUrl(frame, 1400);
+      setPreviewUrl(url);
+    } catch { /* ignore */ }
   }, [canvasWidth, canvasHeight]);
 
   // Resize Canvas Action
@@ -832,8 +1338,12 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     setCanvasHeight(h);
     canvas.setDimensions({ width: w * zoom, height: h * zoom });
     canvas.renderAll();
+    if (isMultiFrameEnabled) {
+      updateFramesState((prev) => prev.map((f) => (f.id === activeFrameIdRef.current ? { ...f, width: w, height: h } : f)));
+      canvas.fire('studio:changed' as any);
+    }
     onShowToast(t.elResizeTitle, `${t.elResizeMsg} ${w} × ${h} px`, 'info');
-  }, [zoom, onShowToast, packaging,lang]);
+  }, [zoom, onShowToast, packaging, lang, isMultiFrameEnabled, updateFramesState]);
 
   // Background Setters
   const handleSetBackgroundColor = useCallback((color: string) => {
@@ -1022,6 +1532,9 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     if (sizeChanged) {
       setCanvasWidth(cW);
       setCanvasHeight(cH);
+      if (isMultiFrameEnabled) {
+        updateFramesState((prev) => prev.map((f) => (f.id === activeFrameIdRef.current ? { ...f, width: cW, height: cH } : f)));
+      }
       canvas.setDimensions({ width: cW * zoom, height: cH * zoom });
       setTimeout(() => {
         const container = document.getElementById('canvas-area-container');
@@ -1147,7 +1660,25 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     setTimeout(() => {
       document.getElementById('canvas-area-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 60);
-  }, [onShowToast, recordHistory, lang, canvasWidth, canvasHeight, zoom]);
+  }, [onShowToast, recordHistory, lang, canvasWidth, canvasHeight, zoom, isMultiFrameEnabled, updateFramesState]);
+
+  const handleAddTemplateAsFrame = useCallback(
+    (tpl: DesignTemplate) => {
+      if (!isMultiFrameEnabled) {
+        handleApplyTemplate(tpl);
+        return;
+      }
+      const built = buildTemplateCanvasData(tpl);
+      handleAddFrame({
+        title: lang === 'ar' ? tpl.nameAr : tpl.nameEn,
+        width: built.width,
+        height: built.height,
+        canvasData: built.canvasData,
+      });
+      if (window.innerWidth < 1100) setIsSidebarOpen(false);
+    },
+    [isMultiFrameEnabled, handleApplyTemplate, handleAddFrame, lang]
+  );
 
   const autoTplAppliedRef = useRef(false);
   useEffect(() => {
@@ -1349,6 +1880,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         return (
           <TemplatesTab
             onApplyTemplate={handleApplyTemplate}
+            onAddTemplateAsFrame={isMultiFrameEnabled ? handleAddTemplateAsFrame : undefined}
             packagingSize={packaging ? packaging.size : null}
             onApplyCartonTheme={packaging ? handleApplyCartonTheme : undefined}
           />
@@ -1433,6 +1965,21 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           <LayersTab
             layers={layersList}
             activeLayerId={(fabricCanvasRef.current?.getActiveObject() as any)?.id || null}
+            frames={isMultiFrameEnabled ? frames : undefined}
+            activeFrameId={activeFrameId}
+            isMultiFrameEnabled={isMultiFrameEnabled}
+            onSelectFrame={(frameId, focus) => switchToFrame(frameId, { focus })}
+            onSelectFrameLayer={handleSelectFrameLayer}
+            onAddFrameQuick={() =>
+              handleAddFrame({
+                width: Math.round(canvasWidth),
+                height: Math.round(canvasHeight),
+                background: '#FFFFFF',
+              })
+            }
+            onDuplicateFrame={handleDuplicateFrame}
+            onDeleteFrame={handleDeleteFrame}
+            onRenameFrame={handleRenameFrame}
             onRename={(id, name) => {
               const found = layersList.find(l => l.id === id);
               if (!found || found.protected || !name.trim()) return;
@@ -1697,7 +2244,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         onRedo={handleRedo}
         zoom={zoom}
         onZoomIn={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}
-        onZoomOut={() => setZoom((z) => Math.max(0.15, +(z - 0.1).toFixed(2)))}
+        onZoomOut={() => setZoom((z) => Math.max(isMultiFrameEnabled && frames.length > 1 ? 0.05 : 0.15, +(z - 0.1).toFixed(2)))}
         onResetZoom={() => setZoom(1)}
         showGrid={showGrid}
         onToggleGrid={() => setShowGrid(!showGrid)}
@@ -1820,6 +2367,37 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
             cropRequest={cropRequest}
             onApplyCrop={handleCropImage}
             overlays={canvasOverlaysNode}
+            topToolbar={
+              isMultiFrameEnabled ? (
+                <FramesToolbar
+                  frames={frames}
+                  activeFrameId={activeFrameId}
+                  onSelectFrame={(id, focus) => switchToFrame(id, { focus })}
+                  onAddFrame={handleAddFrame}
+                  onDuplicateFrame={handleDuplicateFrame}
+                  onDeleteFrame={handleDeleteFrame}
+                  onFitAllFrames={handleFitAllFrames}
+                  onFocusFrame={handleFocusFrame}
+                  onTidyFrames={handleTidyFrames}
+                  onOpenTemplatesToAdd={() => {
+                    setActiveSidebarTab('templates');
+                    setIsSidebarOpen(true);
+                  }}
+                />
+              ) : undefined
+            }
+            frames={isMultiFrameEnabled ? frames : undefined}
+            activeFrameId={activeFrameId}
+            framePreviews={framePreviews}
+            dropHighlightFrameId={dropHighlightFrameId}
+            isMultiFrameEnabled={isMultiFrameEnabled}
+            viewportCommand={viewportCommand}
+            onSelectFrame={(frameId, pt) => switchToFrame(frameId, { pointInFrame: pt })}
+            onMoveFrame={handleMoveFrame}
+            onRenameFrame={handleRenameFrame}
+            onDuplicateFrame={handleDuplicateFrame}
+            onDeleteFrame={handleDeleteFrame}
+            onFocusFrame={handleFocusFrame}
             width={canvasWidth}
             height={canvasHeight}
             backgroundColor={backgroundColor}
@@ -1917,7 +2495,40 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
         isPackaging={!!packaging}
-        onExportProject={async()=>{const canvas=fabricCanvasRef.current;if(!canvas)throw Error('NO_CANVAS');return portableProject({...initialProject,title:projectTitle,width:canvasWidth,height:canvasHeight,studio:studioSettings,canvasData:withCartonPrecision(()=>canvas.toJSON(['id','name','locked','lockMovementX','lockMovementY','lockScalingX','lockScalingY','lockRotation','selectable','evented','_originalSrc','textFitMode','textFitHeight','textFitMaxSize','cropTop','cropBottom','cropLeft','cropRight','fadeTop','fadeBottom','fadeLeft','fadeRight','fadeRadial','clipCornerTL','clipCornerTR','clipCornerBL','clipCornerBR']))},canvas);}}
+        framesCount={isMultiFrameEnabled ? frames.length : 1}
+        activeFrameTitle={frames.find((f) => f.id === activeFrameId)?.title || projectTitle}
+        onExportAllZip={async (format, quality, multiplier, title) => {
+          const latest = snapshotLiveFrame();
+          await exportAllFramesZip(latest, format, quality, multiplier, title);
+        }}
+        onExportAllPdf={async (title) => {
+          const latest = snapshotLiveFrame();
+          await exportAllFramesPdf(latest, title);
+        }}
+        onExportCompositeBlob={async (format, quality, multiplier) => {
+          const latest = snapshotLiveFrame();
+          return exportCompositeBoardBlob(latest, format, quality, multiplier);
+        }}
+        onExportProject={async()=>{
+          const canvas=fabricCanvasRef.current;
+          if(!canvas)throw Error('NO_CANVAS');
+          const latestFrames = isMultiFrameEnabled ? snapshotLiveFrame() : framesRef.current;
+          const exportedProj = syncFramesToProject(
+            {
+              ...initialProject,
+              title: projectTitle,
+              width: canvasWidth,
+              height: canvasHeight,
+              studio: studioSettings,
+              packaging: packagingRef.current,
+              canvasData: withCartonPrecision(()=>canvas.toJSON(EXTRA_PROPS)),
+              pages: isMultiFrameEnabled ? latestFrames : undefined,
+            },
+            latestFrames,
+            activeFrameIdRef.current
+          );
+          return portableProject(exportedProj, canvas, isMultiFrameEnabled ? activeFrameIdRef.current : undefined);
+        }}
         onExportBlob={(format, quality, multiplier, guides=true) => {
           const canvas = fabricCanvasRef.current;
           if (!canvas) return Promise.reject(Error('NO_CANVAS'));
@@ -1949,9 +2560,16 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         isOpen={isPreviewModalOpen}
         onClose={() => setIsPreviewModalOpen(false)}
         previewUrl={previewUrl}
-        title={projectTitle}
-        width={canvasWidth}
-        height={canvasHeight}
+        title={
+          isMultiFrameEnabled && frames.length > 1
+            ? `${projectTitle} — ${frames.find((f) => f.id === (previewFrameId || activeFrameId))?.title || ''}`
+            : projectTitle
+        }
+        width={frames.find((f) => f.id === (previewFrameId || activeFrameId))?.width || canvasWidth}
+        height={frames.find((f) => f.id === (previewFrameId || activeFrameId))?.height || canvasHeight}
+        frames={isMultiFrameEnabled && frames.length > 1 ? frames.map((f) => ({ id: f.id, title: f.title, width: f.width, height: f.height })) : undefined}
+        activeFrameId={previewFrameId || activeFrameId}
+        onSelectPreviewFrame={handleSelectPreviewFrame}
         onOpenExport={() => {
           setIsPreviewModalOpen(false);
           setIsExportModalOpen(true);

@@ -5,23 +5,19 @@ import { shortcutKey } from '../../utils/keyboard';
 import {applyTextFit} from '../../advanced/core/text';
 import {installAlignmentGuides} from '../../utils/alignmentGuides';
 import {resetEmptyText,normalTextFill} from '../../utils/textReset';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useDcLang } from '../../hooks/useDcLang';
 import { fabric } from 'fabric';
-import { ActiveObjectProperties } from '../../types';
+import { ActiveObjectProperties, CanvasPage } from '../../types';
 import { initFabricDefaults } from '../../utils/fabricHelpers';
+import { computeBoardBounds, snapFramePosition } from '../../utils/frames';
 import {
   ZoomIn,
   ZoomOut,
   Maximize2,
   Copy,
   Trash2,
-  Lock,
-  Unlock,
-  ChevronsUp,
-  ChevronsDown,
-  AlignCenter,
-  Sliders
+  Focus,
 } from 'lucide-react';
 
 interface CanvasAreaProps {
@@ -36,6 +32,19 @@ interface CanvasAreaProps {
   isPanMode?: boolean;
   onPanModeChange?: (pan: boolean) => void;
   overlays?:React.ReactNode;
+  topToolbar?: React.ReactNode;
+  frames?: CanvasPage[];
+  activeFrameId?: string;
+  framePreviews?: Record<string, string>;
+  dropHighlightFrameId?: string | null;
+  isMultiFrameEnabled?: boolean;
+  viewportCommand?: { id: number; type: 'fit-all' | 'focus-frame'; frameId?: string } | null;
+  onSelectFrame?: (frameId: string, pointInFrame?: { x: number; y: number }) => void;
+  onMoveFrame?: (frameId: string, x: number, y: number) => void;
+  onRenameFrame?: (frameId: string, title: string) => void;
+  onDuplicateFrame?: (frameId: string) => void;
+  onDeleteFrame?: (frameId: string) => void;
+  onFocusFrame?: (frameId: string) => void;
   onCanvasReady: (canvas: fabric.Canvas) => void;
   onSelectionChange: (props: ActiveObjectProperties | null) => void;
   onLayersUpdate: () => void;
@@ -59,6 +68,19 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   showGrid,
   isPanMode, onPanModeChange,
   onCanvasReady,overlays,
+  topToolbar,
+  frames,
+  activeFrameId,
+  framePreviews,
+  dropHighlightFrameId,
+  isMultiFrameEnabled,
+  viewportCommand,
+  onSelectFrame,
+  onMoveFrame,
+  onRenameFrame,
+  onDuplicateFrame,
+  onDeleteFrame,
+  onFocusFrame,
   onSelectionChange,
   onLayersUpdate,
   onRecordHistory,
@@ -71,6 +93,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   onContextMenu
 }) => {
   const { t, lang } = useDcLang();
+  const isMultiFrame = !!(isMultiFrameEnabled && frames && frames.length >= 2);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -82,6 +105,28 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   const [isLocked, setIsLocked] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
+  const [editingFrameId, setEditingFrameId] = useState<string | null>(null);
+  const [editingFrameTitle, setEditingFrameTitle] = useState('');
+  const [dragFrameState, setDragFrameState] = useState<{
+    id: string;
+    x: number;
+    y: number;
+    guideX: number | null;
+    guideY: number | null;
+  } | null>(null);
+  const frameDragRef = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    width: number;
+    height: number;
+    moved: boolean;
+    curX: number;
+    curY: number;
+  } | null>(null);
   const nudgedRef = useRef(false);
   const panStartRef = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number }>({
     x: 0,
@@ -93,6 +138,13 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   // An unselected object must receive a completed click/tap before Fabric
   // may transform it on a subsequent gesture. First-drag always navigates.
   const pendingSelection = useRef<{ target: fabric.Object | null; x: number; y: number; moved: boolean } | null>(null);
+  const pendingFrameSelect = useRef<{
+    frameId: string;
+    x: number;
+    y: number;
+    rect: DOMRect;
+    moved: boolean;
+  } | null>(null);
   const artboardFrameRef = useRef<HTMLDivElement | null>(null);
   const artboardWrapperRef = useRef<HTMLDivElement | null>(null);
   const zoomReadoutRef = useRef<HTMLSpanElement | null>(null);
@@ -101,14 +153,25 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   const zoomCommitTimerRef = useRef<number | null>(null);
   const sizeRef = useRef<{ width: number; height: number }>({ width, height });
   sizeRef.current = { width, height };
+  const isMultiFrameRef = useRef(isMultiFrame);
+  isMultiFrameRef.current = isMultiFrame;
   const panOffsetRef = useRef({ x: 0, y: 0 });
   const viewportFrame = useRef<number | null>(null);
   const pendingViewport = useRef<{ left: number; top: number; x: number; y: number } | null>(null);
   const pendingZoom = useRef<number | null>(null);
 
+  const displayedFrames = useMemo(() => {
+    const list = frames || [];
+    if (!dragFrameState) return list;
+    return list.map((f) => (f.id === dragFrameState.id ? { ...f, x: dragFrameState.x, y: dragFrameState.y } : f));
+  }, [frames, dragFrameState]);
+
+  const boardBounds = useMemo(() => computeBoardBounds(displayedFrames), [displayedFrames]);
+
   const scheduleInteractiveZoom = useCallback(
     (nextZoom: number, anchor?: { x: number; y: number; worldX: number; worldY: number } | null) => {
-      const clamped = Math.max(0.1, Math.min(3.0, +nextZoom.toFixed(3)));
+      const floor = isMultiFrameRef.current ? 0.05 : 0.1;
+      const clamped = Math.max(floor, Math.min(3.0, +nextZoom.toFixed(3)));
       liveZoomRef.current = clamped;
       if (anchor) wheelAnchor.current = anchor;
 
@@ -120,6 +183,10 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           const { width: w, height: h } = sizeRef.current;
           if (zoomReadoutRef.current) {
             zoomReadoutRef.current.textContent = `${Math.round(z * 100)}%`;
+          }
+          if (isMultiFrameRef.current) {
+            setZoom(Math.max(0.05, Math.min(3.0, +z.toFixed(3))));
+            return;
           }
           if (canvas && canvas.upperCanvasEl) {
             const cssW = Math.max(1, Math.round(w * z));
@@ -140,14 +207,16 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         });
       }
 
-      if (zoomCommitTimerRef.current !== null) {
-        window.clearTimeout(zoomCommitTimerRef.current);
+      if (!isMultiFrameRef.current) {
+        if (zoomCommitTimerRef.current !== null) {
+          window.clearTimeout(zoomCommitTimerRef.current);
+        }
+        zoomCommitTimerRef.current = window.setTimeout(() => {
+          zoomCommitTimerRef.current = null;
+          const committed = Math.max(0.1, Math.min(3.0, +liveZoomRef.current.toFixed(2)));
+          setZoom(committed);
+        }, 90);
       }
-      zoomCommitTimerRef.current = window.setTimeout(() => {
-        zoomCommitTimerRef.current = null;
-        const committed = Math.max(0.1, Math.min(3.0, +liveZoomRef.current.toFixed(2)));
-        setZoom(committed);
-      }, 90);
     },
     [setZoom]
   );
@@ -184,6 +253,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   };
   const moveViewport = (left: number, top: number, dx: number, dy: number) => {
     if (pendingSelection.current && Math.hypot(dx, dy) > 6) pendingSelection.current.moved = true;
+    if (pendingFrameSelect.current && Math.hypot(dx, dy) > 6) pendingFrameSelect.current.moved = true;
     const origin = panOrigin.current;
 
     const next = { x: origin.x + (origin.freeX ? dx : 0), y: origin.y + (origin.freeY ? dy : 0) };
@@ -211,7 +281,11 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
 
     initFabricDefaults();
 
-    const initialZoom = fittedInitialZoom(width, height, Math.max(40, (containerRef.current?.clientWidth || 400) - 40), Math.max(40, (containerRef.current?.clientHeight || 500) - 80));
+    const availW = Math.max(40, (containerRef.current?.clientWidth || 400) - 40);
+    const availH = Math.max(40, (containerRef.current?.clientHeight || 500) - 80);
+    const initialZoom = isMultiFrame
+      ? Math.max(0.08, Math.min(0.9, +(Math.min(availW / boardBounds.width, availH / boardBounds.height)).toFixed(2)))
+      : fittedInitialZoom(width, height, availW, availH);
     initialZoomPending.current = initialZoom;
     const canvas = new fabric.Canvas(canvasRef.current, {
       width: Math.round(width * initialZoom),
@@ -378,11 +452,24 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       const canvas = fabricCanvasRef.current;
       if (!canvas) return;
 
-      if (e.type === 'blur' || e.type === 'pointercancel' || e.type === 'touchcancel') pendingSelection.current = null;
+      if (e.type === 'blur' || e.type === 'pointercancel' || e.type === 'touchcancel') {
+        pendingSelection.current = null;
+        pendingFrameSelect.current = null;
+      }
       if (e.type === 'mouseup' || e.type === 'touchend') {
+        const pendingF = pendingFrameSelect.current;
+        pendingFrameSelect.current = null;
         const pending = pendingSelection.current;
         pendingSelection.current = null;
         const point = 'changedTouches' in e ? e.changedTouches[0] : e as MouseEvent;
+        if (pendingF && point && !pendingF.moved && Math.hypot(point.clientX - pendingF.x, point.clientY - pendingF.y) <= 6) {
+          const z = Math.max(0.05, liveZoomRef.current || 1);
+          onSelectFrameRef.current?.(pendingF.frameId, {
+            x: (point.clientX - pendingF.rect.left) / z,
+            y: (point.clientY - pendingF.rect.top) / z,
+          });
+          return;
+        }
         if (pending && point && !pending.moved && Math.hypot(point.clientX - pending.x, point.clientY - pending.y) <= 6) {
           if (pending.target && canvas.getObjects().includes(pending.target)) canvas.setActiveObject(pending.target);
           else if (!pending.target) canvas.discardActiveObject();
@@ -484,13 +571,20 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     });
   }, [backgroundColor]);
 
+  const onSelectFrameRef = useRef(onSelectFrame);
+  onSelectFrameRef.current = onSelectFrame;
+  const onMoveFrameRef = useRef(onMoveFrame);
+  onMoveFrameRef.current = onMoveFrame;
+  const displayedFramesRef = useRef(displayedFrames);
+  displayedFramesRef.current = displayedFrames;
+
   // 5. Smooth Pointer-Centered Mouse Wheel Zoom (60/120fps CSS-first + debounced crisp commit)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     const handleWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('button, input, textarea, select, #floating-object-hud, #floating-zoom-pill')) return;
+      if ((e.target as HTMLElement).closest('button, input, textarea, select, #floating-object-hud, #floating-zoom-pill, #floating-frames-bar')) return;
       if (!e.deltaY) return;
       const canvas = fabricCanvasRef.current;
       if (!canvas || !canvas.upperCanvasEl) return;
@@ -505,7 +599,8 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       };
       const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
       const factor = Math.exp(-clampedDelta * 0.0022);
-      const next = Math.max(0.1, Math.min(3.0, +(curZoom * factor).toFixed(3)));
+      const floor = isMultiFrameRef.current ? 0.05 : 0.1;
+      const next = Math.max(floor, Math.min(3.0, +(curZoom * factor).toFixed(3)));
       scheduleInteractiveZoom(next, anchor);
     };
 
@@ -607,9 +702,10 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     if (!container) return;
 
     const handleTouchStart = (e: TouchEvent) => {
-      if ((e.target as HTMLElement).closest('button, input, textarea, select')) return;
+      if ((e.target as HTMLElement).closest('button, input, textarea, select, [data-frame-header]')) return;
       if (e.touches.length === 2) {
         pendingSelection.current = null;
+        pendingFrameSelect.current = null;
         e.preventDefault();
         e.stopPropagation();
         const touch1 = e.touches[0];
@@ -628,10 +724,20 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           scrollTop: container.scrollTop
         };
       } else if (e.touches.length === 1) {
+        const inactiveEl = (e.target as HTMLElement).closest('[data-inactive-frame-id]') as HTMLElement | null;
+        if (inactiveEl && !isPanMode && !isSpacePressed) {
+          pendingFrameSelect.current = {
+            frameId: inactiveEl.dataset.inactiveFrameId!,
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+            rect: inactiveEl.getBoundingClientRect(),
+            moved: false,
+          };
+        }
         const canvas = fabricCanvasRef.current;
-        const target = canvas?.findTarget(e, false);
-        if (!isPanMode && !isSpacePressed && target && target === canvas?.getActiveObject()) return;
-        if (!isPanMode && !isSpacePressed) pendingSelection.current = { target: target || null, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
+        const target = inactiveEl ? null : canvas?.findTarget(e, false);
+        if (!inactiveEl && !isPanMode && !isSpacePressed && target && target === canvas?.getActiveObject()) return;
+        if (!inactiveEl && !isPanMode && !isSpacePressed) pendingSelection.current = { target: target || null, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
         e.preventDefault();
         e.stopPropagation();
         const touch = e.touches[0];
@@ -655,7 +761,8 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         const touch2 = e.touches[1];
         const dist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
         const scale = dist / initialPinchDistRef.current;
-        const newZoom = Math.max(0.15, Math.min(3.0, +(initialZoomRef.current * scale).toFixed(2)));
+        const floor = isMultiFrameRef.current ? 0.05 : 0.15;
+        const newZoom = Math.max(floor, Math.min(3.0, +(initialZoomRef.current * scale).toFixed(2)));
         pendingZoom.current = newZoom;
 
         const midX = (touch1.clientX + touch2.clientX) / 2;
@@ -706,10 +813,34 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
 
   // 8. Mouse Pan dragging
   const handleMouseDown = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button, input, select, textarea, [data-frame-header]')) return;
+    const inactiveEl = (e.target as HTMLElement).closest('[data-inactive-frame-id]') as HTMLElement | null;
+    if (inactiveEl && e.button === 0 && !isPanMode && !isSpacePressed) {
+      pendingFrameSelect.current = {
+        frameId: inactiveEl.dataset.inactiveFrameId!,
+        x: e.clientX,
+        y: e.clientY,
+        rect: inactiveEl.getBoundingClientRect(),
+        moved: false,
+      };
+      e.preventDefault();
+      e.stopPropagation();
+      setIsPanning(true);
+      if (containerRef.current) {
+        beginViewportPan();
+        panStartRef.current = {
+          x: e.clientX,
+          y: e.clientY,
+          scrollLeft: containerRef.current.scrollLeft,
+          scrollTop: containerRef.current.scrollTop
+        };
+      }
+      return;
+    }
+
     const canvas = fabricCanvasRef.current;
     const target = canvas?.findTarget(e.nativeEvent, false);
     if (isPanMode || isSpacePressed || e.button === 1 || (e.button === 0 && (!target || target !== canvas?.getActiveObject()))) {
-      if ((e.target as HTMLElement).closest('button, input, select, textarea')) return;
       e.preventDefault();
       e.stopPropagation();
       if (e.button === 0 && !isPanMode && !isSpacePressed) pendingSelection.current = { target: target || null, x: e.clientX, y: e.clientY, moved: false };
@@ -739,20 +870,127 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     setIsPanning(false);
   };
 
+  // Frame Header Dragging (move artboard anywhere on the infinite pasteboard)
+  const startFrameHeaderDrag = (e: React.PointerEvent<HTMLDivElement>, frame: CanvasPage) => {
+    if (e.button !== 0 || editingFrameId === frame.id) return;
+    if ((e.target as HTMLElement).closest('button, input')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const pointerId = e.pointerId;
+    frameDragRef.current = {
+      id: frame.id,
+      pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: frame.x,
+      origY: frame.y,
+      width: frame.width,
+      height: frame.height,
+      moved: false,
+      curX: frame.x,
+      curY: frame.y,
+    };
 
-  // Fit to screen helper
+    const onMove = (ev: PointerEvent) => {
+      const d = frameDragRef.current;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      const dxPx = ev.clientX - d.startX;
+      const dyPx = ev.clientY - d.startY;
+      if (!d.moved && Math.hypot(dxPx, dyPx) <= 4) return;
+      d.moved = true;
+      const z = Math.max(0.05, liveZoomRef.current || 1);
+      const rawX = Math.round(d.origX + dxPx / z);
+      const rawY = Math.round(d.origY + dyPx / z);
+      const snapped = ev.altKey
+        ? { x: rawX, y: rawY, guideX: null, guideY: null }
+        : snapFramePosition(d.id, rawX, rawY, d.width, d.height, displayedFramesRef.current, Math.max(8, 10 / z));
+      d.curX = snapped.x;
+      d.curY = snapped.y;
+      setDragFrameState({ id: d.id, x: snapped.x, y: snapped.y, guideX: snapped.guideX, guideY: snapped.guideY });
+    };
+
+    const finishDrag = (ev: PointerEvent | FocusEvent) => {
+      if ('pointerId' in ev && frameDragRef.current && ev.pointerId !== frameDragRef.current.pointerId) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
+      window.removeEventListener('blur', finishDrag);
+      const d = frameDragRef.current;
+      frameDragRef.current = null;
+      setDragFrameState(null);
+      if (d) {
+        if (d.moved && (d.curX !== d.origX || d.curY !== d.origY)) {
+          onMoveFrameRef.current?.(d.id, d.curX, d.curY);
+        } else if (!d.moved) {
+          onSelectFrameRef.current?.(d.id);
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('blur', finishDrag);
+  };
+
+  // Fit to screen helper (fits all frames in multi-frame mode, or active frame in single mode)
   const fitToScreen = useCallback(() => {
     if (!containerRef.current) return;
     flushViewport();
     panOffsetRef.current = { x: 0, y: 0 };
     if (artboardFrameRef.current) artboardFrameRef.current.style.transform = 'translate3d(0, 0, 0)';
-    const cWidth = containerRef.current.clientWidth - 40;
-    const cHeight = containerRef.current.clientHeight - 80;
-    const scaleX = cWidth / width;
-    const scaleY = cHeight / height;
+    const cWidth = Math.max(40, containerRef.current.clientWidth - (isMultiFrame ? 110 : 40));
+    const cHeight = Math.max(40, containerRef.current.clientHeight - (isMultiFrame ? 185 : 80));
+    const targetW = isMultiFrame ? boardBounds.width : width;
+    const targetH = isMultiFrame ? boardBounds.height : height;
+    const scaleX = cWidth / Math.max(1, targetW);
+    const scaleY = cHeight / Math.max(1, targetH);
     const autoZoom = Math.min(scaleX, scaleY, 0.92);
-    setZoom(Math.max(0.15, Math.min(+autoZoom.toFixed(2), 1)));
-  }, [width, height, setZoom]);
+    const floor = isMultiFrame ? 0.05 : 0.15;
+    setZoom(Math.max(floor, Math.min(+autoZoom.toFixed(2), 1)));
+    containerRef.current.scrollLeft = 0;
+    containerRef.current.scrollTop = 0;
+  }, [width, height, isMultiFrame, boardBounds.width, boardBounds.height, setZoom]);
+
+  // Execute external viewport commands (Fit all frames / Focus specific frame)
+  useEffect(() => {
+    if (!viewportCommand || !containerRef.current) return;
+    const container = containerRef.current;
+    flushViewport();
+    panOffsetRef.current = { x: 0, y: 0 };
+    if (artboardFrameRef.current) artboardFrameRef.current.style.transform = 'translate3d(0, 0, 0)';
+    const cWidth = Math.max(40, container.clientWidth - 110);
+    const cHeight = Math.max(40, container.clientHeight - 185);
+
+    if (viewportCommand.type === 'fit-all') {
+      const b = computeBoardBounds(displayedFramesRef.current);
+      const nextZ = Math.max(0.05, Math.min(0.92, +Math.min(cWidth / Math.max(1, b.width), cHeight / Math.max(1, b.height)).toFixed(2)));
+      setZoom(nextZ);
+      requestAnimationFrame(() => {
+        container.scrollLeft = 0;
+        container.scrollTop = 0;
+      });
+      return;
+    }
+
+    if (viewportCommand.type === 'focus-frame' && viewportCommand.frameId) {
+      const targetFrame = displayedFramesRef.current.find((f) => f.id === viewportCommand.frameId);
+      if (!targetFrame) return;
+      const b = computeBoardBounds(displayedFramesRef.current);
+      const nextZ = Math.max(0.1, Math.min(1, +Math.min(cWidth / Math.max(1, targetFrame.width), cHeight / Math.max(1, targetFrame.height)).toFixed(2)));
+      setZoom(nextZ);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const padLeft = 48;
+          const padTop = 96;
+          const fx = padLeft + (targetFrame.x - b.minX) * nextZ;
+          const fy = padTop + (targetFrame.y - b.minY) * nextZ;
+          container.scrollLeft = Math.max(0, fx + (targetFrame.width * nextZ - container.clientWidth) / 2);
+          container.scrollTop = Math.max(0, fy + (targetFrame.height * nextZ - container.clientHeight) / 2);
+        });
+      });
+    }
+  }, [viewportCommand, setZoom]);
 
   // Focus the selected image after inspector panels close, without moving artwork.
   useEffect(() => {
@@ -846,8 +1084,120 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     onRecordHistory();
   };
 
+  const minZoom = isMultiFrame ? 0.05 : 0.1;
+  const activeFrameObj = isMultiFrame
+    ? displayedFrames.find((f) => f.id === activeFrameId) || displayedFrames[0]
+    : undefined;
+  const stageW = isMultiFrame ? Math.max(1, Math.round(boardBounds.width * zoom)) : undefined;
+  const stageH = isMultiFrame ? Math.max(1, Math.round(boardBounds.height * zoom)) : undefined;
+  const activeFx = isMultiFrame && activeFrameObj ? Math.round((activeFrameObj.x - boardBounds.minX) * zoom) : 0;
+  const activeFy = isMultiFrame && activeFrameObj ? Math.round((activeFrameObj.y - boardBounds.minY) * zoom) : 0;
+
+  const commitFrameTitle = (frameId: string) => {
+    const trimmed = editingFrameTitle.trim();
+    if (trimmed) onRenameFrame?.(frameId, trimmed);
+    setEditingFrameId(null);
+  };
+
+  const renderFrameHeader = (frame: CanvasPage, isActive: boolean, leftPx: number, topPx: number, widthPx: number) => {
+    const isEditing = editingFrameId === frame.id;
+    return (
+      <div
+        key={`header-${frame.id}`}
+        data-frame-header={frame.id}
+        onPointerDown={(e) => startFrameHeaderDrag(e, frame)}
+        style={{
+          position: 'absolute',
+          left: `${leftPx}px`,
+          top: `${topPx - 28}px`,
+          maxWidth: `${Math.max(160, widthPx)}px`,
+        }}
+        className={`dc-frame-header h-6 flex items-center gap-1.5 px-1.5 rounded-t-md text-[11px] font-medium select-none z-20 cursor-grab active:cursor-grabbing transition-colors ${
+          isActive
+            ? 'text-sky-300 bg-[#0d192e]/90 border border-sky-500/40 shadow-sm'
+            : 'text-slate-400 hover:text-slate-200 bg-[#121826]/75 border border-white/10'
+        }`}
+        title={lang === 'ar' ? 'اسحب لتحريك اللوحة، انقر للتحديد، انقر مرتين لإعادة التسمية' : 'Drag to move frame, click to select, double-click to rename'}
+      >
+        <span className="font-mono text-[10px] opacity-70">#</span>
+        {isEditing ? (
+          <input
+            type="text"
+            autoFocus
+            value={editingFrameTitle}
+            onChange={(e) => setEditingFrameTitle(e.target.value)}
+            onBlur={() => commitFrameTitle(frame.id)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Enter') commitFrameTitle(frame.id);
+              if (e.key === 'Escape') setEditingFrameId(null);
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="bg-slate-950/90 text-white border border-sky-400 rounded px-1 py-0 text-[11px] w-28 outline-none"
+          />
+        ) : (
+          <span
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setEditingFrameId(frame.id);
+              setEditingFrameTitle(frame.title);
+            }}
+            className="truncate max-w-[140px]"
+          >
+            {frame.title}
+          </span>
+        )}
+        <span
+          data-testid={isActive ? 'canvas-size-label' : undefined}
+          className="text-[9px] font-mono opacity-65 whitespace-nowrap"
+        >
+          <bdi dir="ltr">{formatCanvasDimension(frame.width)}×{formatCanvasDimension(frame.height)}</bdi>
+        </span>
+        <div className="flex items-center gap-0.5 ml-1">
+          {onFocusFrame && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onFocusFrame(frame.id); }}
+              title={lang === 'ar' ? 'التركيز على هذه اللوحة' : 'Focus this frame'}
+              aria-label={lang === 'ar' ? 'التركيز على هذه اللوحة' : 'Focus this frame'}
+              className="p-0.5 rounded hover:bg-white/15 text-current opacity-75 hover:opacity-100"
+            >
+              <Focus className="w-2.5 h-2.5" />
+            </button>
+          )}
+          {onDuplicateFrame && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onDuplicateFrame(frame.id); }}
+              title={lang === 'ar' ? 'تكرار اللوحة' : 'Duplicate frame'}
+              aria-label={lang === 'ar' ? 'تكرار اللوحة' : 'Duplicate frame'}
+              className="p-0.5 rounded hover:bg-white/15 text-current opacity-75 hover:opacity-100"
+            >
+              <Copy className="w-2.5 h-2.5" />
+            </button>
+          )}
+          {onDeleteFrame && displayedFrames.length > 1 && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onDeleteFrame(frame.id); }}
+              title={lang === 'ar' ? 'حذف اللوحة' : 'Delete frame'}
+              aria-label={lang === 'ar' ? 'حذف اللوحة' : 'Delete frame'}
+              className="p-0.5 rounded hover:bg-rose-500/80 hover:text-white text-current opacity-75 hover:opacity-100"
+            >
+              <Trash2 className="w-2.5 h-2.5" />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div id="canvas-workspace" className="relative flex-1 min-w-0 h-full overflow-hidden">
+      {topToolbar}
     <div
       ref={containerRef}
       id="canvas-area-container"
@@ -855,7 +1205,9 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       onMouseDownCapture={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      className={`dc-canvas-workspace flex-1 h-full overflow-auto bg-[#070D1E] flex items-start justify-start p-3 sm:p-8 pb-20 md:pb-8 relative select-none ${
+      className={`dc-canvas-workspace flex-1 h-full overflow-auto bg-[#070D1E] flex items-start justify-start ${
+        isMultiFrame ? 'p-10 pt-24 sm:p-12 sm:pt-24 pb-28 md:pb-20' : 'p-3 sm:p-8 pb-20 md:pb-8'
+      } relative select-none ${
         isPanMode || isSpacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : ''
       }`}
       style={{
@@ -867,16 +1219,88 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         touchAction: 'none'
       }}
     >
-      {/* Artboard Frame & Canvas Container */}
-      <div ref={artboardFrameRef} className="m-auto shrink-0 flex flex-col items-center justify-center" style={{ willChange: 'transform' }}>
-        <div data-testid="canvas-size-label" className="text-[10px] font-mono text-slate-400 mb-1 tracking-wider whitespace-nowrap">
-          {t.caCanvasLabel} <bdi dir="ltr">({formatCanvasDimension(width)} × {formatCanvasDimension(height)} px)</bdi>
-        </div>
+      {/* Artboard Frame & Canvas Container (keeps artboardWrapperRef as a direct child of artboardFrameRef) */}
+      <div
+        ref={artboardFrameRef}
+        className={isMultiFrame ? 'm-auto shrink-0 relative' : 'm-auto shrink-0 flex flex-col items-center justify-center'}
+        style={isMultiFrame ? { willChange: 'transform', width: `${stageW}px`, height: `${stageH}px` } : { willChange: 'transform' }}
+      >
+        {!isMultiFrame && (
+          <div data-testid="canvas-size-label" className="text-[10px] font-mono text-slate-400 mb-1 tracking-wider whitespace-nowrap">
+            {t.caCanvasLabel} <bdi dir="ltr">({formatCanvasDimension(width)} × {formatCanvasDimension(height)} px)</bdi>
+          </div>
+        )}
+
+        {isMultiFrame && displayedFrames.map((frame) => {
+          const isActive = frame.id === activeFrameObj?.id;
+          const fx = Math.round((frame.x - boardBounds.minX) * zoom);
+          const fy = Math.round((frame.y - boardBounds.minY) * zoom);
+          const fw = Math.max(1, Math.round(frame.width * zoom));
+          const fh = Math.max(1, Math.round(frame.height * zoom));
+          if (isActive) {
+            return renderFrameHeader(frame, true, fx, fy, fw);
+          }
+          const previewSrc = framePreviews?.[frame.id] || frame.thumbnail;
+          const frameBg = (frame.canvasData?.background as string) || '#FFFFFF';
+          return (
+            <React.Fragment key={frame.id}>
+              {renderFrameHeader(frame, false, fx, fy, fw)}
+              <div
+                data-inactive-frame-id={frame.id}
+                style={{
+                  position: 'absolute',
+                  left: `${fx}px`,
+                  top: `${fy}px`,
+                  width: `${fw}px`,
+                  height: `${fh}px`,
+                  backgroundColor: frameBg,
+                }}
+                className={`dc-inactive-frame rounded-md overflow-hidden shadow-[0_18px_40px_-15px_rgba(0,0,0,0.65)] ring-1 transition-all cursor-pointer ${
+                  dropHighlightFrameId === frame.id
+                    ? 'ring-2 ring-emerald-400 shadow-[0_0_0_4px_rgba(16,185,129,0.28)]'
+                    : 'ring-white/15 hover:ring-sky-400/70'
+                }`}
+              >
+                {previewSrc ? (
+                  <img
+                    src={previewSrc}
+                    alt={frame.title}
+                    draggable={false}
+                    className="w-full h-full object-fill pointer-events-none select-none block"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-[11px] font-mono text-slate-400 pointer-events-none select-none opacity-60">
+                    {frame.title}
+                  </div>
+                )}
+              </div>
+            </React.Fragment>
+          );
+        })}
+
+        {isMultiFrame && dragFrameState && dragFrameState.guideX !== null && (
+          <div
+            aria-hidden="true"
+            style={{ left: `${Math.round((dragFrameState.guideX - boardBounds.minX) * zoom)}px` }}
+            className="absolute top-0 bottom-0 w-px bg-rose-500/80 pointer-events-none z-30"
+          />
+        )}
+        {isMultiFrame && dragFrameState && dragFrameState.guideY !== null && (
+          <div
+            aria-hidden="true"
+            style={{ top: `${Math.round((dragFrameState.guideY - boardBounds.minY) * zoom)}px` }}
+            className="absolute left-0 right-0 h-px bg-rose-500/80 pointer-events-none z-30"
+          />
+        )}
 
         <div
+          key="active-artboard"
           ref={artboardWrapperRef}
           id="fabric-canvas-artboard-wrapper"
-          className="relative shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.15)] rounded-md overflow-hidden bg-white ring-2 ring-sky-500/20 transition-shadow hover:shadow-[0_30px_70px_-15px_rgba(56,189,248,0.2)] touch-none"
+          style={isMultiFrame ? { position: 'absolute', left: `${activeFx}px`, top: `${activeFy}px`, zIndex: 10 } : undefined}
+          className={`relative shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.15)] rounded-md overflow-hidden bg-white transition-shadow hover:shadow-[0_30px_70px_-15px_rgba(56,189,248,0.2)] touch-none ${
+            isMultiFrame ? 'ring-2 ring-sky-400 shadow-[0_0_0_3px_rgba(56,189,248,0.22),0_25px_60px_-15px_rgba(0,0,0,0.75)]' : 'ring-2 ring-sky-500/20'
+          }`}
         >
           <canvas ref={canvasRef} />
           {overlays}
@@ -895,11 +1319,11 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       >
         <button
           type="button"
-          onClick={() => setZoom((z) => Math.max(0.1, +(z - 0.1).toFixed(2)))}
+          onClick={() => setZoom((z) => Math.max(minZoom, +(z - (z <= 0.2 ? 0.05 : 0.1)).toFixed(2)))}
           className="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition disabled:opacity-35 disabled:cursor-not-allowed"
           title={t.caZoomOut}
           aria-label={t.caZoomOut}
-          disabled={zoom <= .1}
+          disabled={zoom <= minZoom}
         >
           <ZoomOut className="w-3 h-3" />
         </button>
@@ -913,7 +1337,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
 
         <button
           type="button"
-          onClick={() => setZoom((z) => Math.min(3.0, +(z + 0.1).toFixed(2)))}
+          onClick={() => setZoom((z) => Math.min(3.0, +(z + (z < 0.2 ? 0.05 : 0.1)).toFixed(2)))}
           className="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition disabled:opacity-35 disabled:cursor-not-allowed"
           title={t.caZoomIn}
           aria-label={t.caZoomIn}

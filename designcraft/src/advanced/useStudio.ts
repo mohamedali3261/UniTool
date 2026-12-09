@@ -9,9 +9,11 @@ import {
   saveRecovery,
   type RecoveryPoint,
 } from "./core/recovery";
-export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem) {
+export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem, activeFrameId?: string) {
   const meta = useRef(project);
   meta.current = project;
+  const frameRef = useRef(activeFrameId);
+  frameRef.current = activeFrameId;
   const [dirty, setDirty] = useState(false),
     [revision, setRevision] = useState(0),
     [points, setPoints] = useState<RecoveryPoint[]>([]),
@@ -23,13 +25,22 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem) {
   const changeHandler = useRef<() => void>(() => {});
   const snapshot = () => {
     if (!canvas) throw Error("Canvas not ready");
+    const liveData = {
+      ...withCartonPrecision(() => canvas.toJSON(EXTRA_PROPS)),
+      background:
+        meta.current.canvasData?.background ?? canvas.backgroundColor,
+    };
+    const pages = Array.isArray(meta.current.pages) && frameRef.current
+      ? meta.current.pages.map((pg) =>
+          pg.id === frameRef.current
+            ? { ...pg, width: meta.current.width, height: meta.current.height, canvasData: liveData }
+            : pg
+        )
+      : meta.current.pages;
     return {
       ...meta.current,
-      canvasData: {
-        ...withCartonPrecision(() => canvas.toJSON(EXTRA_PROPS)),
-        background:
-          meta.current.canvasData?.background ?? canvas.backgroundColor,
-      },
+      canvasData: liveData,
+      ...(pages ? { pages } : {}),
     };
   };
   const refresh = async () => {
@@ -41,7 +52,7 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem) {
     if (!canvas) return;
     setRecoveryStatus("saving");
     try {
-      const data = await portableProject(snapshot(), canvas);
+      const data = await portableProject(snapshot(), canvas, frameRef.current);
       if (
         data !== lastRecovery.current ||
         !(await recoveryPoints(meta.current.id)).length
@@ -71,6 +82,7 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem) {
         studio: p.studio,
         packaging:p.packaging,
         canvasData: p.canvasData,
+        pages: p.pages?.map(({ thumbnail: _t, ...rest }) => rest),
       });
     };
     const loaded = () => {
@@ -147,6 +159,17 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem) {
       window.removeEventListener("designcraft:saving", savingHandler);
     };
   }, [canvas, project.id]);
+  const pagesSummary = JSON.stringify(
+    project.pages?.map((pg) => ({
+      id: pg.id,
+      title: pg.title,
+      x: pg.x,
+      y: pg.y,
+      width: pg.width,
+      height: pg.height,
+      count: pg.canvasData?.objects?.length ?? 0,
+    })) || []
+  );
   useEffect(() => {
     changeHandler.current();
   }, [
@@ -156,6 +179,7 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem) {
     JSON.stringify(project.studio),
     JSON.stringify(project.packaging),
     project.canvasData?.background,
+    pagesSummary,
   ]);
   useEffect(() => {
     if (!dirty && !saving) return;

@@ -6,7 +6,7 @@ import {
   DesignTemplate,
   TemplateCategory
 } from '../../../data/templates';
-import { Search, LayoutTemplate, X, Zap, Smartphone, Star, Box, Sparkles } from 'lucide-react';
+import { Search, LayoutTemplate, X, Zap, Smartphone, Star, Box, Sparkles, Plus } from 'lucide-react';
 import { useDcLang } from '../../../hooks/useDcLang';
 import type { CartonSize } from '../../../packaging/geometry';
 import type { ArtworkOptions } from '../../../packaging/artwork';
@@ -14,6 +14,7 @@ import { BoxPreview } from '../../../packaging/BoxPreview';
 
 interface TemplatesTabProps {
   onApplyTemplate: (template: DesignTemplate) => void;
+  onAddTemplateAsFrame?: (template: DesignTemplate) => void;
   packagingSize?: CartonSize | null;
   onApplyCartonTheme?: (artwork: ArtworkOptions) => void;
 }
@@ -221,6 +222,7 @@ const TemplatePreview: React.FC<{ tpl: DesignTemplate }> = ({ tpl }) => {
 
 export const TemplatesTab: React.FC<TemplatesTabProps> = ({
   onApplyTemplate,
+  onAddTemplateAsFrame,
   packagingSize,
   onApplyCartonTheme,
 }) => {
@@ -469,11 +471,15 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 {items.map((tpl) => (
-                  <div key={tpl.id} className="relative" data-template-id={tpl.id}>
+                  <div
+                    key={tpl.id}
+                    className="relative rounded-xl bg-[#141E38]/90 hover:bg-[#192444] border border-slate-700/80 hover:border-sky-400/90 transition-all duration-200 p-1.5 shadow-sm hover:shadow-lg hover:shadow-sky-500/10 flex flex-col justify-between gap-1.5"
+                    data-template-id={tpl.id}
+                  >
                   <button
                     type="button"
                     onClick={() => onApplyTemplate(tpl)}
-                    className="group text-start rounded-xl bg-[#141E38]/90 hover:bg-[#192444] border border-slate-700/80 hover:border-sky-400/90 transition-all duration-200 p-1.5 shadow-sm hover:shadow-lg hover:shadow-sky-500/10 hover:-translate-y-0.5 active:scale-[0.98] w-full"
+                    className="group text-start w-full"
                     title={lang === 'ar' ? tpl.descAr : tpl.descEn}
                   >
                     <div className="relative">
@@ -499,6 +505,21 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({
                       {tpl.baseW} × {tpl.baseH} · {tpl.objects.length} {t.tplObjects}
                     </p>
                   </button>
+                  {onAddTemplateAsFrame && (
+                    <button
+                      type="button"
+                      data-testid={`add-template-frame-${tpl.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAddTemplateAsFrame(tpl);
+                      }}
+                      className="w-full py-1 px-1.5 rounded-lg border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/25 text-sky-300 hover:text-white text-[9px] font-bold inline-flex items-center justify-center gap-1 transition"
+                      title={isAr ? 'إضافة هذا القالب كتصميم/لوحة جديدة بدون مسح الموجود' : 'Add template as a new frame alongside current designs'}
+                    >
+                      <Plus className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{isAr ? 'إضافة كتصميم جديد' : 'Add as New Frame'}</span>
+                    </button>
+                  )}
                   <button type="button" aria-label={`${lang === 'ar' ? 'تفضيل' : 'Favorite'} ${lang === 'ar' ? tpl.nameAr : tpl.nameEn}`} aria-pressed={favorites.includes(tpl.id)} onClick={() => toggleFavorite(tpl.id)} className="absolute end-2 top-2 z-10 rounded-lg bg-slate-950/90 p-1.5 text-amber-300 hover:bg-slate-800"><Star className="h-3.5 w-3.5" fill={favorites.includes(tpl.id) ? 'currentColor' : 'none'} /></button>
                   </div>
                 ))}

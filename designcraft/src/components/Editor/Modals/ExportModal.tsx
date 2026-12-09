@@ -23,6 +23,11 @@ interface ExportModalProps {
   onExportPdf?: (title: string,guides?:boolean) => void | Promise<void>;
   isPackaging?:boolean;
   onExportProject?:()=>Promise<string>;
+  framesCount?: number;
+  activeFrameTitle?: string;
+  onExportAllZip?: (format: 'png' | 'jpeg' | 'webp' | 'svg', quality: number, multiplier: number, title: string) => Promise<void>;
+  onExportAllPdf?: (title: string) => Promise<void>;
+  onExportCompositeBlob?: (format: 'png' | 'jpeg' | 'webp', quality: number, multiplier: number) => Promise<Blob>;
   defaultTitle: string;
   canvasWidth: number;
   canvasHeight: number;
@@ -36,12 +41,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   onExportSvg, onExportBlob,
   onExportPdf,
   isPackaging,onExportProject,
+  framesCount = 1,
+  activeFrameTitle,
+  onExportAllZip,
+  onExportAllPdf,
+  onExportCompositeBlob,
   defaultTitle,
   canvasWidth,
   canvasHeight,
   onShowToast
 }) => {
   const { t,lang } = useDcLang();
+  const isAr = lang === 'ar';
+  const hasMultipleFrames = !isPackaging && framesCount > 1;
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isOpen) return;
@@ -50,12 +62,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     return () => { if (previous?.isConnected) previous.focus(); };
   }, [isOpen]);
   const [guides,setGuides]=useState(true);
+  const [scope, setScope] = useState<'active' | 'all'>('active');
+  const [allMode, setAllMode] = useState<'zip' | 'board'>('zip');
   const [format, setFormat] = useState<'png' | 'jpeg' | 'webp' | 'svg' | 'pdf' | 'project'>('png');
   const [quality, setQuality] = useState(0.95);
   const [multiplier, setMultiplier] = useState(1);
   const [fileName, setFileName] = useState(defaultTitle || 'design');
   const [isCopied, setIsCopied] = useState(false);
   const [exporting,setExporting]=useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFileName(defaultTitle || 'design');
+      if (!hasMultipleFrames) setScope('active');
+    }
+  }, [isOpen, defaultTitle, hasMultipleFrames]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -76,26 +97,40 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   if (!isOpen) return null;
 
   const raster = ['png', 'jpeg', 'webp'].includes(format);
-  const tooLarge = raster && !rasterWithinBudget(canvasWidth, canvasHeight, multiplier, deviceRasterBudget());
+  const exportingAll = hasMultipleFrames && scope === 'all' && format !== 'project';
+  const tooLarge = raster && !exportingAll && !rasterWithinBudget(canvasWidth, canvasHeight, multiplier, deviceRasterBudget());
   const finalWidth = canvasWidth * multiplier;
   const finalHeight = canvasHeight * multiplier;
 
   const handleDownload = async () => {
     if(exporting || tooLarge)return;setExporting(true);
     try {
+      const safeName = fileName.trim() || 'design';
       if(format==='project'){
         if (!onExportProject) throw Error('PROJECT');
-        downloadFile(new Blob([await onExportProject()], { type: 'application/json' }), `${fileName.trim() || 'design'}.unitool.json`);
-      }else if (format === 'svg') {
+        downloadFile(new Blob([await onExportProject()], { type: 'application/json' }), `${safeName}.unitool.json`);
+      } else if (exportingAll) {
+        if (format === 'pdf') {
+          if (!onExportAllPdf) throw Error('ALL_PDF_UNAVAILABLE');
+          await onExportAllPdf(safeName);
+        } else if (format !== 'svg' && allMode === 'board') {
+          if (!onExportCompositeBlob) throw Error('BOARD_EXPORT_UNAVAILABLE');
+          const boardBlob = await onExportCompositeBlob(format as 'png' | 'jpeg' | 'webp', quality, multiplier);
+          downloadFile(boardBlob, `${safeName}-board.${format === 'jpeg' ? 'jpg' : format}`);
+        } else {
+          if (!onExportAllZip) throw Error('ZIP_EXPORT_UNAVAILABLE');
+          await onExportAllZip(format as 'png' | 'jpeg' | 'webp' | 'svg', quality, multiplier, safeName);
+        }
+      } else if (format === 'svg') {
         const svgContent = onExportSvg ? onExportSvg(guides) : '';
         if (!svgContent) {
           onShowToast(t.exSvgError, t.exSvgErrorHint, 'error');
           return;
         }
-        downloadFile(new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' }), `${fileName.trim() || 'my-design'}.svg`);
+        downloadFile(new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' }), `${safeName}.svg`);
       } else if (format === 'pdf') {
         if (onExportPdf) {
-          await onExportPdf(fileName.trim() || 'my-design',guides);
+          await onExportPdf(safeName,guides);
         }
       } else {
         const blob = onExportBlob ? await onExportBlob(format, quality, multiplier, guides) : await (async () => {
@@ -103,7 +138,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           if (!data) throw Error('RASTER_EXPORT_FAILED');
           return (await fetch(data)).blob();
         })();
-        downloadFile(blob, `${fileName.trim() || 'my-design'}.${format === 'jpeg' ? 'jpg' : format}`);
+        downloadFile(blob, `${safeName}.${format === 'jpeg' ? 'jpg' : format}`);
       }
 
       // Trigger Confetti!
@@ -115,7 +150,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         });
       } catch (e) {}
 
-      onShowToast(t.exSuccess, `${t.exSuccessFile} ${fileName}.${format === 'project' ? 'unitool.json' : format === 'jpeg' ? 'jpg' : format}`, 'success');
+      const outExt = format === 'project'
+        ? 'unitool.json'
+        : exportingAll && (format === 'svg' || (format !== 'pdf' && allMode === 'zip'))
+          ? 'zip'
+          : format === 'jpeg' ? 'jpg' : format;
+      onShowToast(t.exSuccess, `${t.exSuccessFile} ${safeName}.${outExt}`, 'success');
       onClose();
     } catch (err) {
       console.error(err);
@@ -182,6 +222,77 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               className="w-full bg-[#0B132B] border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500"
             />
           </div>
+
+          {hasMultipleFrames && (
+            <div className="space-y-1.5" data-testid="export-frame-scope">
+              <label className="text-xs font-semibold text-slate-300">
+                {isAr ? 'نطاق التصدير' : 'Export Scope'}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid="export-scope-active"
+                  onClick={() => setScope('active')}
+                  className={`p-2 rounded-xl border text-start transition ${
+                    scope === 'active'
+                      ? 'bg-[#0B132B] border-sky-400 text-white ring-1 ring-sky-500/40'
+                      : 'bg-[#0B132B]/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="text-xs font-bold">{isAr ? 'التصميم المحدد' : 'Active Frame'}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{activeFrameTitle || (isAr ? 'اللوحة النشطة' : 'Current artboard')}</div>
+                </button>
+                <button
+                  type="button"
+                  data-testid="export-scope-all"
+                  onClick={() => setScope('all')}
+                  className={`p-2 rounded-xl border text-start transition ${
+                    scope === 'all'
+                      ? 'bg-[#0B132B] border-sky-400 text-white ring-1 ring-sky-500/40'
+                      : 'bg-[#0B132B]/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="text-xs font-bold">
+                    {isAr ? `كل التصاميم (${framesCount})` : `All Frames (${framesCount})`}
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    {format === 'pdf'
+                      ? (isAr ? 'PDF متعدد الصفحات' : 'Multi-page PDF')
+                      : format === 'project'
+                        ? (isAr ? 'كامل مساحة العمل' : 'Full workspace')
+                        : (isAr ? 'أرشيف ZIP أو لوحة مجمعة' : 'ZIP archive or board')}
+                  </div>
+                </button>
+              </div>
+
+              {exportingAll && raster && (
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setAllMode('zip')}
+                    className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                      allMode === 'zip'
+                        ? 'bg-sky-600/25 border-sky-400 text-sky-200'
+                        : 'bg-[#0B132B]/60 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {isAr ? 'ملفات منفصلة (ZIP)' : 'Separate Files (ZIP)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAllMode('board')}
+                    className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                      allMode === 'board'
+                        ? 'bg-sky-600/25 border-sky-400 text-sky-200'
+                        : 'bg-[#0B132B]/60 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {isAr ? 'لوحة مجمعة واحدة' : 'Composite Board'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Format Tabs */}
           <div className="space-y-1.5">

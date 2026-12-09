@@ -1295,7 +1295,11 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             {p.title}
                           </h4>
                           <span className="text-[10px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20 shrink-0">
-                            {p.packaging ? `${p.packaging.size.width}×${p.packaging.size.height}×${p.packaging.size.depth} mm` : `${Math.round(p.width)}×${Math.round(p.height)}`}
+                            {p.packaging
+                              ? `${p.packaging.size.width}×${p.packaging.size.height}×${p.packaging.size.depth} mm`
+                              : p.pages && p.pages.length > 1
+                                ? `${p.pages.length} ${lang === 'ar' ? 'تصاميم' : 'frames'}`
+                                : `${Math.round(p.width)}×${Math.round(p.height)}`}
                           </span>
                         </div>
 

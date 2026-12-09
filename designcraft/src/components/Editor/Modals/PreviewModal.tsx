@@ -13,6 +13,9 @@ interface PreviewModalProps {
   title: string;
   width: number;
   height: number;
+  frames?: { id: string; title: string; width: number; height: number }[];
+  activeFrameId?: string;
+  onSelectPreviewFrame?: (frameId: string) => void;
   onOpenExport: () => void;
 }
 
@@ -23,6 +26,9 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
   title,
   width,
   height,
+  frames,
+  activeFrameId,
+  onSelectPreviewFrame,
   onOpenExport,
 }) => {
   const { t, lang } = useDcLang();
@@ -157,6 +163,31 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
             </button>
           </div>
         </div>
+
+        {frames && frames.length > 1 && onSelectPreviewFrame && (
+          <div
+            data-testid="preview-frames-strip"
+            className="dc-preview-frames-strip flex items-center gap-1.5 px-3 py-1.5 bg-[#161616] border-b border-[#2e2e2e] overflow-x-auto no-scrollbar shrink-0"
+          >
+            {frames.map((frame) => {
+              const selected = frame.id === activeFrameId;
+              return (
+                <button
+                  key={frame.id}
+                  type="button"
+                  onClick={() => onSelectPreviewFrame(frame.id)}
+                  className={`dc-preview-frames-strip__btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition border ${
+                    selected
+                      ? 'is-selected bg-[#24795e] border-[#3ea67f] text-white'
+                      : 'bg-[#1f1f1f] border-[#333] text-slate-300 hover:text-white'
+                  }`}
+                >
+                  # {frame.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Content Area */}
         <div className="dc-preview-modal__body flex-1 min-h-0 overflow-hidden flex items-center justify-center">
