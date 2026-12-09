@@ -1,5 +1,6 @@
 import { useSiteAppearance, SiteAppearanceToggle } from '../../hooks/useSiteAppearance';
 import { SiteNavbar } from '../../components/SiteNavbar';
+import { dismissHomePreloader } from '../../lib/homePreloader';
 import {StorageArt} from './components/StorageArt';
 import { CvStudioArt } from './components/CvStudioArt';
 import { ScrollJourney } from "./components/scroll/ScrollJourney";
@@ -52,25 +53,7 @@ export default function HomePage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const t = copy[lang];
   useEffect(() => {
-    const preloader = document.getElementById("home-preloader");
-    if (!preloader) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cleaned = false;
-    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
-    const hide = () => {
-      if (cleaned) return;
-      cleaned = true;
-      preloader.classList.add("is-done");
-      fadeTimer = setTimeout(() => {
-        preloader.remove();
-        document.getElementById("home-preloader-style")?.remove();
-      }, reduced ? 0 : 320);
-    };
-    const minWait = window.setTimeout(hide, reduced ? 0 : 750);
-    return () => {
-      window.clearTimeout(minWait);
-      if (fadeTimer) clearTimeout(fadeTimer);
-    };
+    dismissHomePreloader();
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;

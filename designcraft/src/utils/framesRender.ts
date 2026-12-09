@@ -47,6 +47,11 @@ function loadStaticCanvas(
       try {
         staticCanvas.setZoom(scale);
         staticCanvas.setDimensions({ width: outW, height: outH });
+        const ctx = staticCanvas.getContext();
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+        }
         if (payload.background && typeof payload.background === 'string' && !staticCanvas.backgroundColor) {
           staticCanvas.setBackgroundColor(payload.background, () => {});
         }
@@ -61,12 +66,16 @@ function loadStaticCanvas(
 
 export async function renderFramePreviewDataUrl(
   frame: CanvasPage,
-  maxEdge = 900,
+  maxEdge = 1600,
   format: 'png' | 'jpeg' | 'webp' = 'png',
-  quality = 0.92
+  quality = 0.94
 ): Promise<string> {
   const maxDim = Math.max(1, frame.width, frame.height);
-  const scale = Math.min(1, maxEdge / maxDim);
+  let scale = Math.min(2, maxEdge / maxDim);
+  const budget = deviceRasterBudget();
+  if (!rasterWithinBudget(frame.width, frame.height, scale, budget)) {
+    scale = Math.min(1, 1000 / maxDim);
+  }
   const { staticCanvas, element } = await loadStaticCanvas(frame, scale);
   try {
     return element.toDataURL(`image/${format === 'jpeg' ? 'jpeg' : format}`, quality);

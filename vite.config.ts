@@ -1,4 +1,5 @@
 import { siteCursorsPlugin } from "./scripts/siteCursorsPlugin";
+import { sitePreloaderPlugin } from "./scripts/sitePreloaderPlugin";
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -6,7 +7,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), siteCursorsPlugin()],
+    plugins: [react(), tailwindcss(), sitePreloaderPlugin(), siteCursorsPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

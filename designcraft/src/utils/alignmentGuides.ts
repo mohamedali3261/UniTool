@@ -69,6 +69,7 @@ export function installAlignmentGuides(canvas: fabric.Canvas) {
       )
       .map((o) => o.getBoundingRect(true, true));
     const zoom = canvas.getZoom() || 1;
+    const displayZoom = (canvas as any).__displayZoom || zoom || 1;
     others.push({
       left: 0,
       top: 0,
@@ -78,7 +79,7 @@ export function installAlignmentGuides(canvas: fabric.Canvas) {
     const snap = closestAlignment(
       target.getBoundingRect(true, true),
       others,
-      5 / zoom,
+      5 / displayZoom,
     );
     if (!target.lockMovementX) target.left = (target.left || 0) + snap.dx;
     if (!target.lockMovementY) target.top = (target.top || 0) + snap.dy;
@@ -99,10 +100,12 @@ export function installAlignmentGuides(canvas: fabric.Canvas) {
     drawn = true;
     const ctx = canvas.contextTop,
       v = canvas.viewportTransform || [1, 0, 0, 1, 0, 0];
+    const displayZoom = (canvas as any).__displayZoom || canvas.getZoom() || 1;
+    const zoomRatio = (canvas.getZoom() || 1) / Math.max(0.05, displayZoom);
     ctx.save();
     ctx.strokeStyle = "#f472b6";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = Math.max(1, zoomRatio);
+    ctx.setLineDash([5 * zoomRatio, 4 * zoomRatio]);
     ctx.beginPath();
     if (guides.x !== null) {
       const x = guides.x * v[0] + v[4];

@@ -182,4 +182,146 @@ test.describe('DesignCraft Figma-style Multi-Frame Workspace', () => {
     await expect(page.locator('[data-layer-panel]:visible [data-protected="true"]')).toHaveCount(13);
     await expect(page.locator('[data-layer-panel]:visible [data-frame-tree-node]')).toHaveCount(0);
   });
+
+  test('prevents frame header overflow/overlap and keeps crisp high-res backing & previews across 1024x500 multi-frame zoom', async ({ page }) => {
+    await page.goto(`${base}/designcraft.html`);
+
+    await page.locator('#designer-project-input').setInputFiles({
+      name: 'banner-frames.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          format: 'unitool-designcraft',
+          version: 1,
+          project: {
+            title: 'Banner Suite',
+            width: 1024,
+            height: 500,
+            canvasData: {
+              background: '#ffffff',
+              objects: [
+                {
+                  id: 'txt-1',
+                  type: 'i-text',
+                  text: 'تأشيرة السفر السياحية',
+                  left: 140,
+                  top: 120,
+                  fontSize: 48,
+                  fill: '#1e3a8a',
+                },
+              ],
+            },
+          },
+        })
+      ),
+    });
+
+    await expect(page.locator('canvas.upper-canvas')).toBeVisible();
+
+    // Add 3 more 1024x500 frames (so grid wraps onto a second row)
+    for (let i = 2; i <= 4; i++) {
+      await page.getByTestId('add-frame-btn').click();
+      await page.getByLabel('New frame title').fill(`تأشيرة السفر السياحية ${i}`);
+      await page.getByTestId('create-custom-frame-submit').click();
+    }
+    await expect(page.getByTestId('frames-count-badge')).toHaveText('4/4');
+
+    // Fit all frames (~25-35% zoom) and verify crisp backing & high-res inactive previews
+    await page.getByTestId('fit-all-frames-btn').click();
+    await page.waitForTimeout(250);
+
+    const qualityStats = await page.evaluate(() => {
+      const lower = document.querySelector('canvas.lower-canvas') as HTMLCanvasElement | null;
+      const imgs = Array.from(document.querySelectorAll('[data-inactive-frame-id] img')) as HTMLImageElement[];
+      return {
+        lowerW: lower?.width || 0,
+        lowerH: lower?.height || 0,
+        cssW: lower?.getBoundingClientRect().width || 0,
+        minPreviewNatW: imgs.length ? Math.min(...imgs.map((img) => img.naturalWidth || 0)) : 0,
+      };
+    });
+    expect(qualityStats.lowerW).toBeGreaterThanOrEqual(1800);
+    expect(qualityStats.minPreviewNatW).toBeGreaterThanOrEqual(1024);
+
+    // Every header stays within its frame width and never overlaps another frame or another header
+    const layoutAudit = await page.evaluate(() => {
+      const headers = Array.from(document.querySelectorAll('[data-frame-header]')) as HTMLElement[];
+      const activeBox = document.getElementById('fabric-canvas-artboard-wrapper')?.getBoundingClientRect();
+      const frameMap = new Map<string, DOMRect>();
+      headers.forEach((h) => {
+        const fid = h.getAttribute('data-frame-header')!;
+        const inactive = document.querySelector(`[data-inactive-frame-id="${fid}"]`);
+        if (inactive) frameMap.set(fid, inactive.getBoundingClientRect());
+        else if (activeBox) frameMap.set(fid, activeBox);
+      });
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+
+      const overflowed: string[] = [];
+      const overlappedOtherFrame: string[] = [];
+      const overlappedHeader: string[] = [];
+
+      for (let i = 0; i < headers.length; i++) {
+        const h = headers[i];
+        const fid = h.getAttribute('data-frame-header')!;
+        const hb = h.getBoundingClientRect();
+        const fb = frameMap.get(fid);
+        if (fb && hb.width > fb.width + 2) {
+          overflowed.push(`${fid}:${Math.round(hb.width)}>${Math.round(fb.width)}`);
+        }
+        for (const [otherId, ob] of frameMap.entries()) {
+          if (otherId !== fid && overlaps(hb, ob)) {
+            overlappedOtherFrame.push(`${fid}->${otherId}`);
+          }
+        }
+        for (let j = i + 1; j < headers.length; j++) {
+          if (overlaps(hb, headers[j].getBoundingClientRect())) {
+            overlappedHeader.push(`${fid}<->${headers[j].getAttribute('data-frame-header')}`);
+          }
+        }
+      }
+      return { overflowed, overlappedOtherFrame, overlappedHeader };
+    });
+    expect(layoutAudit.overflowed).toEqual([]);
+    expect(layoutAudit.overlappedOtherFrame).toEqual([]);
+    expect(layoutAudit.overlappedHeader).toEqual([]);
+
+    // Drag frame 4 upward close beneath frame 1 so vertical gap < header height -> header must tuck cleanly inside without overlapping frame 1
+    const h4 = page.locator('[data-frame-header]').nth(3);
+    const b4 = (await h4.boundingBox())!;
+    await page.mouse.move(b4.x + 20, b4.y + b4.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b4.x + 20, b4.y + b4.height / 2 - 42, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+
+    const postDragAudit = await page.evaluate(() => {
+      const headers = Array.from(document.querySelectorAll('[data-frame-header]')) as HTMLElement[];
+      const activeBox = document.getElementById('fabric-canvas-artboard-wrapper')?.getBoundingClientRect();
+      const frameMap = new Map<string, DOMRect>();
+      headers.forEach((h) => {
+        const fid = h.getAttribute('data-frame-header')!;
+        const inactive = document.querySelector(`[data-inactive-frame-id="${fid}"]`);
+        if (inactive) frameMap.set(fid, inactive.getBoundingClientRect());
+        else if (activeBox) frameMap.set(fid, activeBox);
+      });
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      const overlappedOtherFrame: string[] = [];
+      for (const h of headers) {
+        const fid = h.getAttribute('data-frame-header')!;
+        const hb = h.getBoundingClientRect();
+        for (const [otherId, ob] of frameMap.entries()) {
+          if (otherId !== fid && overlaps(hb, ob)) {
+            overlappedOtherFrame.push(`${fid}->${otherId}`);
+          }
+        }
+      }
+      return {
+        overlappedOtherFrame,
+        insideCount: headers.filter((h) => h.getAttribute('data-header-inside') === 'true').length,
+      };
+    });
+    expect(postDragAudit.overlappedOtherFrame).toEqual([]);
+  });
 });

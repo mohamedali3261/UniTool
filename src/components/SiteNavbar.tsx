@@ -7,6 +7,7 @@ import {
   recordPageVisit,
   syncStackOnPopState,
 } from "../utils/navigationHistory";
+import { dismissHomePreloader } from "../lib/homePreloader";
 import "./site-navbar.css";
 export function SiteNavbar({
   lang: controlled,
@@ -104,6 +105,9 @@ export function SiteNavbar({
       </div>
     </section>
   ));
+  useEffect(() => {
+    dismissHomePreloader();
+  }, []);
   useEffect(() => {
     recordPageVisit();
     const onPop = () => syncStackOnPopState();

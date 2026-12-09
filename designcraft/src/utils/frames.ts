@@ -1,7 +1,7 @@
 import type { CanvasPage, ProjectItem } from '../types';
 import type { DesignTemplate, TemplateObjectDef } from '../data/templates/types';
 
-export const FRAME_DEFAULT_GAP = 80;
+export const FRAME_DEFAULT_GAP = 140;
 export const MAX_PROJECT_FRAMES = 50;
 
 export interface BoardBounds {

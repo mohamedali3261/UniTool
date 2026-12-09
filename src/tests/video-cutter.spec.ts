@@ -86,7 +86,7 @@ test.describe('VideoCutter smart silence removal & export', () => {
     expect(errors).toEqual([]);
   });
 
-  test('tab icon uses /favicon.png across all pages and loading screen appears ONLY on homepage', async ({
+  test('tab icon uses /favicon.png and unified single-ring loading screen appears across all navbar pages', async ({
     page,
     request,
   }) => {
@@ -94,42 +94,50 @@ test.describe('VideoCutter smart silence removal & export', () => {
     expect(iconRes.status()).toBe(200);
     expect(iconRes.headers()['content-type']).toContain('image/png');
 
-    // Homepage shows #home-preloader on initial paint, then dismisses cleanly
-    await page.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
-    const preloader = page.locator('#home-preloader');
-    await expect(preloader).toBeAttached();
-    await expect(preloader.locator('img.hp-logo')).toHaveAttribute('src', '/favicon.png');
-    await expect(preloader).toHaveCount(0, { timeout: 5000 });
-
-    // All other pages open directly without any loading screen and carry /favicon.png
-    const allPages = [
+    const navbarPages = [
       '/index.html',
       '/app.html',
-      '/cv-studio/',
-      '/designcraft.html',
-      '/elements.html',
-      '/excel-studio/',
-      '/font-lab/',
-      '/logo-designer/',
       '/product-studio/',
-      '/storage.html',
-      '/teacher-board/',
-      '/the-audio-reader.html',
-      '/unitool-svg.html',
+      '/font-lab/',
+      '/designcraft.html',
       '/video-studio.html',
+      '/logo-designer/',
+      '/unitool-svg.html',
+      '/teacher-board/',
+      '/excel-studio/',
+      '/cv-studio/',
+      '/the-audio-reader.html',
+      '/storage.html',
     ];
 
-    for (const url of allPages) {
-      await page.goto(`${base}${url}`, { waitUntil: 'domcontentloaded' });
+    for (const url of navbarPages) {
+      await page.goto(`${base}${url}`, { waitUntil: 'commit' });
+      const preloader = page.locator('#home-preloader');
+      await expect(preloader, `Expected #home-preloader on ${url}`).toBeAttached({ timeout: 5000 });
+      const structure = await preloader.evaluate((el) => ({
+        rings: el.querySelectorAll('.hp-badge .hp-ring').length,
+        logoSrc: el.querySelector('.hp-badge img.hp-logo')?.getAttribute('src') ?? null,
+        tracks: el.querySelectorAll('.hp-track, .hp-fill').length,
+      }));
+      expect(structure.rings, `Expected single ring loader on ${url}`).toBe(1);
+      expect(structure.logoSrc, `Expected /favicon.png inside preloader on ${url}`).toBe('/favicon.png');
+      expect(structure.tracks, `Expected no second progress bar on ${url}`).toBe(0);
+
       const iconHref = await page.locator('link[rel="icon"]').first().getAttribute('href');
       expect(iconHref, `Expected /favicon.png on ${url}`).toBe('/favicon.png');
-      if (url !== '/index.html') {
-        await expect(page.locator('#home-preloader')).toHaveCount(0);
-      }
+      await expect(preloader, `Expected #home-preloader to dismiss on ${url}`).toHaveCount(0, {
+        timeout: 15000,
+      });
     }
 
-    // Tools app renders immediately without the removed 2.5s splash delay
+    // Redirect-only entry still keeps /favicon.png and lands cleanly in Video Studio
+    await page.goto(`${base}/elements.html`, { waitUntil: 'domcontentloaded' });
+    const elementsIconHref = await page.locator('link[rel="icon"]').first().getAttribute('href');
+    expect(elementsIconHref).toBe('/favicon.png');
+
+    // Tools app becomes interactive cleanly after the preloader fades out
     await page.goto(`${base}/app.html`, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.tools-app-shell')).toBeVisible({ timeout: 1000 });
+    await expect(page.locator('#home-preloader')).toHaveCount(0, { timeout: 6000 });
+    await expect(page.locator('.tools-app-shell')).toBeVisible();
   });
 });
