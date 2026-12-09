@@ -101,25 +101,31 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
     <aside
       id="editor-properties-panel"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="w-full max-w-full min-w-0 md:w-64 lg:w-72 dc-properties bg-[#101a30] md:border-l border-slate-700/70 flex flex-col h-full shrink-0 select-none z-20"
+      className="w-full max-w-full min-w-0 md:w-[252px] dc-properties bg-[#101a30] md:border-l border-slate-700/70 flex flex-col h-full shrink-0 select-none z-20"
     >
-      {/* Panel Header */}
-      <div className="min-h-14 py-2 px-3 border-b border-slate-700/70 flex items-center justify-between bg-[#0B132B] shrink-0">
-        <div className="flex items-center gap-2">
-          <div className={`p-1 rounded-md ${heading.cls}`}>
-            <heading.Icon className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-white leading-tight">
-              {activeProperties ? `${t.propsElement} · ${{text:lang==='ar'?'نص':'Text',image:lang==='ar'?'صورة':'Image',line:lang==='ar'?'خط':'Line',group:lang==='ar'?'مجموعة':'Group',shape:lang==='ar'?'شكل':'Shape',object:lang==='ar'?'عنصر':'Object'}[elementKind(activeProperties.type)]}` : t.propsCanvas}
+      {/* Panel Header (Figma UI3 Inspector Header) */}
+      <div
+        id="editor-properties-header"
+        className="min-h-10 py-1.5 px-3 border-b border-slate-700/70 flex items-center justify-between bg-[#0B132B] shrink-0"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/15 text-sky-400 shrink-0">
+            {lang === 'ar' ? 'التصميم' : 'Design'}
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-[11px] font-bold text-white leading-tight truncate flex items-center gap-1">
+              <heading.Icon className="w-3 h-3 opacity-75 shrink-0" />
+              <span className="truncate">
+                {activeProperties ? ({text:lang==='ar'?'نص':'Text',image:lang==='ar'?'صورة':'Image',line:lang==='ar'?'خط':'Line',group:lang==='ar'?'مجموعة':'Group',shape:lang==='ar'?'شكل':'Shape',object:lang==='ar'?'عنصر':'Object'}[elementKind(activeProperties.type)]) : (lang === 'ar' ? 'اللوحة' : 'Frame')}
+              </span>
             </h3>
-            <p dir="ltr" className="text-[9px] text-slate-400 font-mono leading-none">
-              {activeProperties ? (isText ? (lang === 'ar' ? 'نص قابل للتعديل' : 'Editable text') : isImage ? (lang === 'ar' ? 'صورة' : 'Image') : isGroupOrIcon ? (lang === 'ar' ? 'مجموعة عناصر' : 'Object group') : (lang === 'ar' ? 'شكل' : 'Shape')) : `${Math.round(canvasWidth)} × ${Math.round(canvasHeight)} px`}
+            <p dir="ltr" className="text-[9px] text-slate-400 font-mono leading-none truncate">
+              {activeProperties ? t.propsElement : `${Math.round(canvasWidth)} × ${Math.round(canvasHeight)} px`}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 shrink-0">
           {activeProperties && (
             <button
               type="button"
@@ -139,18 +145,18 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               title={t.propsCollapse}
               aria-label={t.propsCollapse}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       </div>
 
       {/* Panel Body */}
-      <div className="properties-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 space-y-4">
-        <p className="rounded-xl border border-slate-600/50 bg-slate-900/60 p-2.5 text-xs leading-relaxed text-slate-300">{activeProperties ? (lang === 'ar' ? 'عدّل مظهر العنصر هنا. تغييراتك قابلة للتراجع باستخدام Ctrl + Z.' : 'Style the selected object here. Undo changes with Ctrl + Z.') : (lang === 'ar' ? 'حدد عنصرًا لتعديل مظهره، أو اضبط مقاس اللوحة وخلفيتها أدناه.' : 'Select an object to style it, or adjust the canvas size and background below.')}</p>
-        {activeProperties && <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={onDuplicate} className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-xs text-white">{lang === 'ar' ? 'تكرار العنصر' : 'Duplicate object'}</button>
-          <button type="button" aria-pressed={isLocked} onClick={onToggleLock} className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-xs text-white">{isLocked ? (lang === 'ar' ? 'إلغاء القفل' : 'Unlock object') : (lang === 'ar' ? 'قفل العنصر' : 'Lock object')}</button>
+      <div className="properties-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 space-y-3">
+        <p className="sr-only">{activeProperties ? (lang === 'ar' ? 'عدّل مظهر العنصر هنا. تغييراتك قابلة للتراجع باستخدام Ctrl + Z.' : 'Style the selected object here. Undo changes with Ctrl + Z.') : (lang === 'ar' ? 'حدد عنصرًا لتعديل مظهره، أو اضبط مقاس اللوحة وخلفيتها أدناه.' : 'Select an object to style it, or adjust the canvas size and background below.')}</p>
+        {activeProperties && <div className="grid grid-cols-2 gap-1.5">
+          <button type="button" onClick={onDuplicate} className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-white hover:opacity-90 transition">{lang === 'ar' ? 'تكرار العنصر' : 'Duplicate object'}</button>
+          <button type="button" aria-pressed={isLocked} onClick={onToggleLock} className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-white hover:opacity-90 transition">{isLocked ? (lang === 'ar' ? 'إلغاء القفل' : 'Unlock object') : (lang === 'ar' ? 'قفل العنصر' : 'Lock object')}</button>
         </div>}
         {/* If an active object is selected */}
         {activeProperties ? (

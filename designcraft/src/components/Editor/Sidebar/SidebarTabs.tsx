@@ -51,17 +51,17 @@ export const SidebarTabs: React.FC<SidebarTabsProps> = ({
             id: 'carton' as SidebarTabType,
             label: isAr ? 'العلبة' : 'Box',
             labelEn: 'Box',
-            icon: <Box className="w-4 h-4 text-emerald-400" />,
+            icon: <Box className="w-4 h-4" strokeWidth={1.75} />,
             dividerAfter: true,
           },
         ]
       : []),
-    { id: 'media', label: t.tabMedia, labelEn: 'Media', icon: <Image className="w-4 h-4" />, dividerAfter: !isPackaging },
-    { id: 'templates', label: t.tabTemplates, labelEn: 'Templates', icon: <LayoutTemplate className="w-4 h-4 text-violet-400" /> },
-    { id: 'text', label: t.tabText, labelEn: 'Text', icon: <Type className="w-4 h-4" /> },
-    { id: 'elements', label: t.tabElements, labelEn: 'Elements', icon: <Shapes className="w-4 h-4" /> },
-    { id: 'background', label: t.tabBackground, labelEn: 'Background', icon: <Palette className="w-4 h-4 text-amber-400" /> },
-    { id: 'layers', label: t.tabLayers, labelEn: 'Layers', icon: <Layers className="w-4 h-4" /> }
+    { id: 'media', label: t.tabMedia, labelEn: 'Media', icon: <Image className="w-4 h-4" strokeWidth={1.75} />, dividerAfter: !isPackaging },
+    { id: 'templates', label: t.tabTemplates, labelEn: 'Templates', icon: <LayoutTemplate className="w-4 h-4" strokeWidth={1.75} /> },
+    { id: 'text', label: t.tabText, labelEn: 'Text', icon: <Type className="w-4 h-4" strokeWidth={1.75} /> },
+    { id: 'elements', label: t.tabElements, labelEn: 'Elements', icon: <Shapes className="w-4 h-4" strokeWidth={1.75} /> },
+    { id: 'background', label: t.tabBackground, labelEn: 'Background', icon: <Palette className="w-4 h-4" strokeWidth={1.75} /> },
+    { id: 'layers', label: t.tabLayers, labelEn: 'Layers', icon: <Layers className="w-4 h-4" strokeWidth={1.75} /> }
   ];
   // Mobile Bottom Bar Navigation
   if (variant === 'bottom-bar') {
@@ -122,7 +122,7 @@ export const SidebarTabs: React.FC<SidebarTabsProps> = ({
   return (
     <aside
       id="sidebar-nav-tabs"
-      className="w-14 bg-[#0B132B] border-r border-slate-800 hidden md:flex flex-col items-center py-2 space-y-1 shrink-0 z-20 select-none"
+      className="w-12 bg-[#0B132B] border-r border-slate-800 hidden md:flex flex-col items-center py-2 space-y-1 shrink-0 z-20 select-none"
     >
       {TABS.map((tab) => {
         const isActive = activeTab === tab.id;
@@ -132,39 +132,39 @@ export const SidebarTabs: React.FC<SidebarTabsProps> = ({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               title={`${tab.label} (${tab.labelEn})`}
-              className={`w-11 py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition ${
+              className={`w-10 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition ${
                 isActive
-                  ? 'bg-[#1C2541] text-sky-400 font-bold shadow-sm border border-sky-500/30'
+                  ? 'dc-rail-active bg-[#1C2541] text-sky-400 font-semibold'
                   : 'text-slate-400 hover:text-white hover:bg-[#1C2541]/40'
               }`}
             >
-              <div className={isActive ? 'text-sky-400 scale-105 transition' : ''}>{tab.icon}</div>
-              <span className="text-[9px] tracking-tight truncate max-w-[40px]">{tab.label}</span>
+              <div>{tab.icon}</div>
+              <span className="text-[8.5px] leading-tight tracking-tight truncate max-w-[38px]">{tab.label}</span>
             </button>
-            {tab.dividerAfter && <div className="w-8 h-px bg-slate-700/70 my-1" />}
+            {tab.dividerAfter && <div className="w-6 h-px bg-slate-700/60 my-1" />}
           </React.Fragment>
         );
       })}
 
       {onToggleProperties && (
         <>
-          <div className="w-8 h-px bg-slate-700/70 my-1" />
+          <div className="w-6 h-px bg-slate-700/60 my-1" />
           <button
             type="button"
             onClick={onToggleProperties}
             title={`${t.tabProperties} (${isPropertiesOpen ? t.hideProps : t.showProps})`}
             aria-label={isPropertiesOpen ? t.hideProps : t.showProps}
             aria-pressed={!!isPropertiesOpen}
-            className={`w-11 py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition ${
+            className={`w-10 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition ${
               isPropertiesOpen
-                ? 'bg-[#1C2541] text-sky-400 font-bold shadow-sm border border-sky-500/30'
+                ? 'dc-rail-active bg-[#1C2541] text-sky-400 font-semibold'
                 : 'text-slate-400 hover:text-white hover:bg-[#1C2541]/40'
             }`}
           >
-            <div className={isPropertiesOpen ? 'text-sky-400 scale-105 transition' : ''}>
-              <Sliders className="w-4 h-4" />
+            <div>
+              <Sliders className="w-4 h-4" strokeWidth={1.75} />
             </div>
-            <span className="text-[9px] tracking-tight truncate max-w-[40px]">{t.tabProperties}</span>
+            <span className="text-[8.5px] leading-tight tracking-tight truncate max-w-[38px]">{t.tabProperties}</span>
           </button>
         </>
       )}

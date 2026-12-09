@@ -23,6 +23,7 @@ import {applyCartonBoundary,isCartonGuide} from '../../packaging/boundary';
 import {packagingPrint} from '../../packaging/print';
 import {physicalCartonSvg} from "../../packaging/physicalSvg";
 import React, { useState, useRef, useCallback, useEffect, useImperativeHandle, useMemo } from 'react';
+import './figma-ui3.css';
 import { useDcLang } from '../../hooks/useDcLang';
 import { fabric } from 'fabric';
 import {
@@ -190,7 +191,9 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 768);
   const [cropRequest, setCropRequest] = useState(0);
-  const [isPropertiesOpen, setIsPropertiesOpen] = useState(false);
+  const [isPropertiesOpen, setIsPropertiesOpen] = useState(
+    () => !initialProject.packaging && typeof window !== 'undefined' && window.innerWidth >= 1100
+  );
   const [activeProperties, setActiveProperties] = useState<ActiveObjectProperties | null>(null);
   const [layersList, setLayersList] = useState<any[]>([]);
 
@@ -336,7 +339,8 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     const next={...packagingRef.current,size},g=cartonGeometry(size);
     packagingRef.current=next;setPackaging(next);
     setCanvasWidth(g.width*MM_TO_PX);setCanvasHeight(g.height*MM_TO_PX);
-    canvas.setDimensions({width:g.width*MM_TO_PX*canvas.getZoom(),height:g.height*MM_TO_PX*canvas.getZoom()});
+    const displayZ = (canvas as any).__displayZoom || canvas.getZoom() || 1;
+    canvas.setDimensions({width:g.width*MM_TO_PX*displayZ,height:g.height*MM_TO_PX*displayZ});
   },[]);
 
   const handleCartonResize = useCallback(async (size:CartonSize) => {
@@ -621,14 +625,15 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       ...withCartonPrecision(() => canvas.toJSON(FRAME_JSON_PROPS)),
       background: rawBg,
     };
-    const previewUrlOut = exportCanvasImage(
-      canvas,
-      'png',
-      0.85,
-      Math.min(0.45, 680 / Math.max(1, w, h)),
-      w,
-      h
-    );
+    const maxDim = Math.max(1, w, h);
+    const targetPreviewEdge = typeof window !== 'undefined' && window.innerWidth < 768 ? 1280 : 1920;
+    let previewMult = Math.min(2, targetPreviewEdge / maxDim);
+    if (!rasterWithinBudget(w, h, previewMult, deviceRasterBudget())) {
+      previewMult = Math.min(1, 900 / maxDim);
+    }
+    const previewUrlOut =
+      exportCanvasImage(canvas, 'webp', 0.92, previewMult, w, h) ||
+      exportCanvasImage(canvas, 'png', 0.9, Math.min(1, 900 / maxDim), w, h);
     frameHistoriesRef.current[curId] = {
       stack: historyStackRef.current,
       index: historyIndexRef.current,
@@ -702,7 +707,28 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       canvas.loadFromJSON(payload, () => {
         if (fabricCanvasRef.current !== canvas || !canvas.contextContainer) return;
         const curZoom = sizeLiveRef.current.zoom;
-        canvas.setDimensions({ width: Math.max(1, Math.round(target.width * curZoom)), height: Math.max(1, Math.round(target.height * curZoom)) });
+        const MAX_BACKSTORE_EDGE = 3200;
+        const cssW = Math.max(1, Math.round(target.width * curZoom));
+        const cssH = Math.max(1, Math.round(target.height * curZoom));
+        const maxDim = Math.max(1, target.width, target.height);
+        const dpr = typeof window !== 'undefined' ? Math.max(1, window.devicePixelRatio || 1) : 1;
+        const crispFloorEdge = typeof window !== 'undefined' && window.innerWidth < 768 ? 1400 : 2400;
+        const desiredBackEdge = Math.min(
+          MAX_BACKSTORE_EDGE,
+          Math.max(Math.max(cssW, cssH) * dpr, Math.min(maxDim * 2, crispFloorEdge))
+        );
+        const renderZoom = desiredBackEdge / maxDim;
+        const backW = Math.max(1, Math.round(target.width * renderZoom));
+        const backH = Math.max(1, Math.round(target.height * renderZoom));
+        (canvas as any).enableRetinaScaling = false;
+        if (Math.abs(renderZoom - curZoom) < 1e-4) {
+          canvas.setDimensions({ width: backW, height: backH });
+        } else {
+          canvas.setDimensions({ width: backW, height: backH }, { backstoreOnly: true });
+          canvas.setDimensions({ width: `${cssW}px`, height: `${cssH}px` }, { cssOnly: true });
+        }
+        (canvas as any).__displayZoom = curZoom;
+        canvas.setZoom(renderZoom);
         if (payload.background && typeof payload.background === 'string') {
           canvas.setBackgroundColor(payload.background, () => {});
         }
@@ -731,7 +757,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         }
 
         canvas.calcOffset();
-        canvas.requestRenderAll();
+        canvas.renderAll();
         updateLayersList();
         isHistoryLockedRef.current = false;
         (canvas as any).__studioInitializing = false;
@@ -985,14 +1011,15 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           ...withCartonPrecision(() => canvas.toJSON(FRAME_JSON_PROPS)),
           background: canvas.backgroundColor || sizeLiveRef.current.bg,
         };
-        const updatedOriginThumb = exportCanvasImage(
-          canvas,
-          'png',
-          0.85,
-          Math.min(0.45, 680 / Math.max(1, activeF.width, activeF.height)),
-          activeF.width,
-          activeF.height
-        );
+        const maxOriginDim = Math.max(1, activeF.width, activeF.height);
+        const originTargetEdge = typeof window !== 'undefined' && window.innerWidth < 768 ? 1280 : 1920;
+        let originMult = Math.min(2, originTargetEdge / maxOriginDim);
+        if (!rasterWithinBudget(activeF.width, activeF.height, originMult, deviceRasterBudget())) {
+          originMult = Math.min(1, 900 / maxOriginDim);
+        }
+        const updatedOriginThumb =
+          exportCanvasImage(canvas, 'webp', 0.92, originMult, activeF.width, activeF.height) ||
+          exportCanvasImage(canvas, 'png', 0.9, Math.min(1, 900 / maxOriginDim), activeF.width, activeF.height);
         setFramePreviews((prev) => ({ ...prev, [activeF.id]: updatedOriginThumb }));
 
         const nextFrames = framesRef.current.map((f) => {
@@ -1044,7 +1071,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         void (async () => {
           for (const frame of initialFramesRef.current.slice(1)) {
             try {
-              const url = await renderFramePreviewDataUrl(frame, 800);
+              const url = await renderFramePreviewDataUrl(frame, 1800, 'webp', 0.92);
               if (fabricCanvasRef.current !== canvas) return;
               setFramePreviews((prev) => ({ ...prev, [frame.id]: url }));
             } catch { /* ignore individual preview errors */ }
@@ -2291,9 +2318,15 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
 
         {/* Desktop Sidebar Expanded Drawer Panel */}
         {isSidebarOpen && (
-          <div className="hidden md:flex flex-col w-80 bg-[#1C2541] border-r border-slate-700/60 shrink-0 h-full overflow-hidden shadow-xl">
-            <div className="px-4 py-3 bg-[#0B132B] border-b border-slate-700/80 flex items-center justify-between">
-              <span className="text-xs font-bold text-white">
+          <div
+            id="dc-sidebar-drawer"
+            className="hidden md:flex flex-col w-[252px] bg-[#1C2541] border-r border-slate-700/60 shrink-0 h-full overflow-hidden"
+          >
+            <div
+              id="dc-sidebar-drawer-header"
+              className="px-3 py-2 bg-[#0B132B] border-b border-slate-700/80 flex items-center justify-between"
+            >
+              <span className="text-xs font-bold text-white truncate">
                 {getTabTitle(activeSidebarTab)}
               </span>
               <button
@@ -2301,12 +2334,12 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
                 onClick={() => setIsSidebarOpen(false)}
                 aria-label={t.close}
                 title={t.close}
-                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-3">
+            <div className="flex-1 overflow-y-auto p-2.5">
               {renderSidebarContent()}
             </div>
           </div>
@@ -2429,6 +2462,34 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
             onRedo={handleRedo}
             onSave={handleSaveProject}
             onOpenProperties={() => { setIsPropertiesOpen(true); if (window.innerWidth < 1100) setIsSidebarOpen(false); }}
+            onQuickAddText={() => {
+              if (fabricCanvasRef.current) {
+                addTextToCanvas(fabricCanvasRef.current, t.defaultHeading, { fontSize: 44, fontWeight: 'bold' });
+                updateLayersList();
+                recordHistory();
+              }
+            }}
+            onQuickAddShape={() => {
+              if (fabricCanvasRef.current) {
+                addRectangleToCanvas(fabricCanvasRef.current, { fill: '#0D99FF', rx: 12 });
+                updateLayersList();
+                recordHistory();
+              }
+            }}
+            onQuickOpenTab={(tab) => {
+              setActiveSidebarTab(tab);
+              setIsSidebarOpen(true);
+            }}
+            onQuickAddFrame={
+              isMultiFrameEnabled
+                ? () =>
+                    handleAddFrame({
+                      width: Math.round(canvasWidth),
+                      height: Math.round(canvasHeight),
+                      background: '#FFFFFF',
+                    })
+                : undefined
+            }
           />
         </div>
 

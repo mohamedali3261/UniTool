@@ -1,0 +1,725 @@
+/* ==========================================================================
+   Figma UI3 Workspace Aesthetic (scoped strictly to #editor-layout & its portals)
+   Leaves Dashboard, Packaging landing, and Video Studio untouched.
+   ========================================================================== */
+
+html[data-dc-theme='light'] body:has(#editor-layout) {
+  background: #f5f5f5;
+}
+
+html[data-dc-theme='light'] body:has(#editor-layout) .ut-site-nav {
+  background: #ffffff;
+  border-bottom-color: #e6e6e6;
+}
+
+html[data-dc-theme='dark'] body:has(#editor-layout) .ut-site-nav {
+  background: #2c2c2c;
+  border-bottom-color: #3e3e3e;
+}
+
+/* Tokens for Figma UI3 Light & Dark inside #editor-layout */
+#editor-layout {
+  --fg-canvas: #1e1e1e;
+  --fg-panel: #2c2c2c;
+  --fg-subtle: #383838;
+  --fg-hover: #424242;
+  --fg-border: #3e3e3e;
+  --fg-ink: #ffffff;
+  --fg-muted: #b3b3b3;
+  --fg-dim: #8a8a8a;
+  --fg-accent: #0d99ff;
+  --fg-accent-hover: #0b87e5;
+  --fg-accent-soft: rgba(13, 153, 255, 0.18);
+  --fg-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --studio-ui-surface: #2c2c2c;
+  --studio-ui-glass: #2c2c2cf2;
+  --studio-ui-ink: #ffffff;
+  --studio-ui-muted: #b3b3b3;
+  --studio-ui-line: #3e3e3e;
+  --studio-night-accent-ink: #4db5ff;
+  --studio-night-accent-line: #0d99ff;
+  --studio-night-accent-fill: #0d99ff;
+  --studio-night-accent-wash: rgba(13, 153, 255, 0.18);
+  --studio-action: #0d99ff;
+  --studio-action-hover: #0b87e5;
+  --studio-control-paper: #383838;
+  --studio-control-border: #454545;
+  --studio-control-hover: #424242;
+  --studio-control-ink: #ffffff;
+  --dc-toolbar: #2c2c2c;
+  --dc-toolbar-item: #383838;
+  --dc-toolbar-ink: #ffffff;
+  --dc-toolbar-muted: #b3b3b3;
+  --dc-line: #3e3e3e;
+  background: var(--fg-canvas);
+  color: var(--fg-ink);
+}
+
+html[data-dc-theme='light'] #editor-layout {
+  --fg-canvas: #f5f5f5;
+  --fg-panel: #ffffff;
+  --fg-subtle: #f5f5f5;
+  --fg-hover: #ebebeb;
+  --fg-border: #e6e6e6;
+  --fg-ink: #1e1e1e;
+  --fg-muted: #6e6e6e;
+  --fg-dim: #8c8c8c;
+  --fg-accent: #0d99ff;
+  --fg-accent-hover: #0b87e5;
+  --fg-accent-soft: rgba(13, 153, 255, 0.12);
+  --fg-shadow: 0 8px 28px rgba(0, 0, 0, 0.11), 0 0 0 1px rgba(0, 0, 0, 0.07);
+  --studio-ui-surface: #ffffff;
+  --studio-ui-glass: #fffffff5;
+  --studio-ui-ink: #1e1e1e;
+  --studio-ui-muted: #6e6e6e;
+  --studio-ui-line: #e6e6e6;
+  --studio-night-accent-ink: #0d99ff;
+  --studio-night-accent-line: #0d99ff;
+  --studio-night-accent-fill: #0d99ff;
+  --studio-night-accent-wash: rgba(13, 153, 255, 0.12);
+  --studio-action: #0d99ff;
+  --studio-action-hover: #0b87e5;
+  --studio-control-paper: #ffffff;
+  --studio-control-border: #e6e6e6;
+  --studio-control-hover: #f5f5f5;
+  --studio-control-ink: #1e1e1e;
+  --dc-toolbar: #ffffff;
+  --dc-toolbar-item: #f5f5f5;
+  --dc-toolbar-ink: #1e1e1e;
+  --dc-toolbar-muted: #6e6e6e;
+  --dc-line: #e6e6e6;
+  background: var(--fg-canvas);
+  color: var(--fg-ink);
+}
+
+/* Override studio-controls.css emerald !important rules inside Graphic Editor only */
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout:not(:has(.carton-editor-bar))
+  :is([class*='text-sky-'], [class*='text-blue-'], [class*='text-cyan-']):not(.dc-canvas-workspace *) {
+  color: #4db5ff !important;
+}
+
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout:not(:has(.carton-editor-bar))
+  :is([class*='border-sky-'], [class*='border-blue-'], [class*='border-cyan-']):not(.dc-canvas-workspace *) {
+  border-color: #0d99ff !important;
+}
+
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout:not(:has(.carton-editor-bar))
+  :is([class*='bg-sky-9'], [class*='bg-sky-5'], [class*='bg-sky-6'], [class*='bg-blue-5'], [class*='bg-blue-6']):not(.dc-canvas-workspace *) {
+  background-color: rgba(13, 153, 255, 0.16);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout:not(:has(.carton-editor-bar)) button:not(:disabled):active {
+  box-shadow: inset 0 0 0 1px rgba(13, 153, 255, 0.55);
+  outline: none;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout:not(:has(.carton-editor-bar)) :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #0d99ff;
+  outline-offset: 1px;
+}
+
+/* ---- Neutralize legacy navy/green surfaces inside EditorLayout for crisp Figma panels ---- */
+#editor-layout
+  :is(
+    #editor-top-bar,
+    #sidebar-nav-tabs,
+    #dc-sidebar-drawer,
+    #dc-sidebar-drawer-header,
+    #editor-properties-panel,
+    #editor-properties-header,
+    #mobile-bottom-nav,
+    #mobile-sidebar-dock,
+    #mobile-properties-dock
+  ) {
+  background-color: var(--fg-panel);
+  color: var(--fg-ink);
+  border-color: var(--fg-border);
+}
+
+#editor-layout #canvas-wrapper-area,
+#editor-layout #canvas-area-container.dc-canvas-workspace {
+  background-color: var(--fg-canvas);
+}
+
+/* Inside sidebar drawer & inspector, convert legacy dark-blue/slate surfaces to clean Figma subtle tiles */
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is(
+    [class*='bg-[#0B132B]'],
+    [class*='bg-[#1C2541]'],
+    [class*='bg-[#141E38]'],
+    [class*='bg-[#070D1E]'],
+    [class*='bg-[#152042]'],
+    [class*='bg-[#101a30]'],
+    [class*='bg-slate-9'],
+    [class*='bg-slate-8']
+  ) {
+  background-color: var(--fg-subtle);
+  color: var(--fg-ink);
+  border-color: var(--fg-border);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is(input:not([type='color']):not([type='checkbox']):not([type='range']):not(.dc-bare-input), select, textarea) {
+  background-color: var(--fg-subtle);
+  border-color: var(--fg-border);
+  color: var(--fg-ink);
+  border-radius: 6px;
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  .dc-figma-field {
+  background-color: var(--fg-subtle);
+  border-color: var(--fg-border);
+  border-radius: 6px;
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  .dc-figma-field:focus-within {
+  border-color: var(--fg-accent);
+  background-color: var(--fg-panel);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  .dc-bare-input {
+  background-color: transparent !important;
+  border: 0 !important;
+  color: var(--fg-ink);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is(input:not([type='color']):not([type='checkbox']):not([type='range']):not(.dc-bare-input), select, textarea):focus {
+  border-color: var(--fg-accent);
+  background-color: var(--fg-panel);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is(.text-white, [class*='text-slate-1'], [class*='text-slate-2'], [class*='text-slate-3']) {
+  color: var(--fg-ink);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is([class*='text-slate-4'], [class*='text-slate-5']) {
+  color: var(--fg-muted);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is([class*='border-slate-'], [class*='border-gray-']) {
+  border-color: var(--fg-border);
+}
+
+#editor-layout
+  :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock)
+  :is([class*='text-sky-'], [class*='text-blue-']) {
+  color: var(--fg-accent);
+}
+
+html[data-dc-theme='light'] #editor-layout :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock) :is([class*='bg-sky-'], [class*='bg-blue-']) {
+  background-color: var(--fg-accent-soft);
+  color: #0973c2;
+}
+
+html[data-dc-theme='light'] #editor-layout :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock) :is([class*='from-[#16223F]'], [class*='from-[#101A33]']) {
+  background-image: linear-gradient(135deg, #f3f7fb, #e8f1fb);
+  border-color: #d6e4f2;
+  color: #1e1e1e;
+}
+
+html[data-dc-theme='light'] #editor-layout :is(#dc-sidebar-drawer, #editor-properties-panel, #mobile-sidebar-dock, #mobile-properties-dock) [class*='bg-emerald-'] {
+  background-color: var(--fg-accent-soft);
+  color: #0973c2;
+  border-color: rgba(13, 153, 255, 0.25);
+}
+
+/* Keep Media Library primary card & CTAs clean and bright in Figma UI3 */
+#editor-layout #dc-sidebar-drawer button[class*='bg-gradient-to-r'] {
+  background-image: none;
+  background-color: var(--fg-accent);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+#editor-layout #dc-sidebar-drawer button[class*='bg-gradient-to-r']:hover {
+  background-color: var(--fg-accent-hover);
+  color: #ffffff;
+}
+
+/* ---- Top Bar (#editor-top-bar): sleek Figma Header ---- */
+#editor-layout #editor-top-bar {
+  background: var(--fg-panel);
+  border-bottom: 1px solid var(--fg-border);
+  padding: 4px 10px;
+}
+
+#editor-layout #editor-top-bar .dc-unified-pill,
+#editor-layout #editor-top-bar .dc-unified-title-chip,
+#editor-layout #editor-top-bar .dc-inline-tab,
+#editor-layout #editor-top-bar .dc-unified-btn {
+  background: var(--fg-subtle);
+  border-color: var(--fg-border);
+  color: var(--fg-ink);
+  border-radius: 7px;
+}
+
+#editor-layout #editor-top-bar .dc-unified-icon-btn {
+  color: var(--fg-muted);
+}
+
+#editor-layout #editor-top-bar .dc-unified-icon-btn:hover:not(:disabled) {
+  background: var(--fg-hover);
+  color: var(--fg-ink);
+}
+
+#editor-layout #editor-top-bar .dc-unified-icon-btn.is-active {
+  background: var(--fg-accent-soft);
+  color: var(--fg-accent);
+}
+
+#editor-layout #editor-top-bar .dc-graphic-editor-pill {
+  background: var(--fg-subtle);
+  border: 1px solid var(--fg-border);
+  color: var(--fg-muted);
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 11px;
+  align-items: center;
+  gap: 6px;
+}
+
+#editor-layout #editor-top-bar .dc-graphic-editor-pill strong {
+  color: var(--fg-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+}
+
+#editor-layout #editor-top-bar .dc-unified-title-chip__dim {
+  background: var(--fg-accent-soft);
+  color: var(--fg-accent);
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='primary'],
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='primary'],
+#editor-layout #editor-top-bar [data-studio-button='primary'] {
+  background: var(--fg-accent) !important;
+  background-image: none !important;
+  border: 1px solid var(--fg-accent) !important;
+  color: #ffffff !important;
+  border-radius: 7px !important;
+  min-height: 28px !important;
+  height: 28px;
+  padding: 0 11px !important;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='primary']:hover,
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='primary']:hover,
+#editor-layout #editor-top-bar [data-studio-button='primary']:hover {
+  background: var(--fg-accent-hover) !important;
+  border-color: var(--fg-accent-hover) !important;
+  color: #ffffff !important;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout #editor-top-bar .dc-unified-btn[data-studio-button='primary'],
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout #editor-top-bar .dc-unified-btn[data-studio-button='primary'],
+#editor-layout #editor-top-bar .dc-unified-btn[data-studio-button='primary'] {
+  background: var(--fg-subtle) !important;
+  background-image: none !important;
+  border: 1px solid var(--fg-border) !important;
+  color: var(--fg-ink) !important;
+  min-height: 28px !important;
+  height: 28px;
+  padding: 0 10px !important;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout #editor-top-bar .dc-unified-btn[data-studio-button='primary']:hover,
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout #editor-top-bar .dc-unified-btn[data-studio-button='primary']:hover,
+#editor-layout #editor-top-bar .dc-unified-btn[data-studio-button='primary']:hover {
+  background: var(--fg-hover) !important;
+  border-color: var(--fg-accent) !important;
+  color: var(--fg-ink) !important;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='secondary'],
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='secondary'],
+#editor-layout #editor-top-bar [data-studio-button='secondary'] {
+  background: var(--fg-subtle) !important;
+  border: 1px solid var(--fg-border) !important;
+  color: var(--fg-ink) !important;
+  min-height: 28px !important;
+  height: 28px;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='secondary']:hover,
+html[data-dc-theme='dark'] .dc-studio-root #editor-layout #editor-top-bar [data-studio-button='secondary']:hover,
+#editor-layout #editor-top-bar [data-studio-button='secondary']:hover {
+  background: var(--fg-hover) !important;
+  border-color: var(--fg-border) !important;
+  color: var(--fg-ink) !important;
+}
+
+/* Portal file menu inside Editor */
+body:has(#editor-layout) #designer-file-actions {
+  background: #2c2c2c;
+  border-color: #3e3e3e;
+  color: #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+body:has(#editor-layout) #designer-file-actions button {
+  color: #ffffff;
+}
+body:has(#editor-layout) #designer-file-actions button:hover {
+  background: #383838;
+}
+html[data-dc-theme='light'] body:has(#editor-layout) #designer-file-actions {
+  background: #ffffff;
+  border-color: #e6e6e6;
+  color: #1e1e1e;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+html[data-dc-theme='light'] body:has(#editor-layout) #designer-file-actions button {
+  color: #1e1e1e;
+}
+html[data-dc-theme='light'] body:has(#editor-layout) #designer-file-actions button:hover {
+  background: #f5f5f5;
+}
+
+/* ---- Left Rail (#sidebar-nav-tabs) & Narrow 252px Drawer ---- */
+#editor-layout #sidebar-nav-tabs {
+  width: 48px;
+  background: var(--fg-panel);
+  border-right: 1px solid var(--fg-border);
+  padding: 6px 4px;
+}
+
+#editor-layout #sidebar-nav-tabs button {
+  width: 40px;
+  border-radius: 8px;
+  color: var(--fg-muted);
+  border: 1px solid transparent;
+}
+
+#editor-layout #sidebar-nav-tabs button:hover {
+  background: var(--fg-subtle);
+  color: var(--fg-ink);
+}
+
+#editor-layout #sidebar-nav-tabs button.dc-rail-active {
+  background: var(--fg-accent-soft);
+  color: var(--fg-accent);
+  border-color: transparent;
+}
+
+#editor-layout #dc-sidebar-drawer {
+  width: 252px;
+  background: var(--fg-panel);
+  border-right: 1px solid var(--fg-border);
+  box-shadow: none;
+}
+
+#editor-layout #dc-sidebar-drawer-header {
+  min-height: 36px;
+  padding: 6px 12px;
+  background: var(--fg-panel);
+  border-bottom: 1px solid var(--fg-border);
+}
+
+#editor-layout #dc-sidebar-drawer-header span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--fg-ink);
+}
+
+/* ---- Right Inspector Panel (#editor-properties-panel): Clean 252px Figma Design Inspector ---- */
+#editor-layout #editor-properties-panel.dc-properties {
+  background: var(--fg-panel);
+  border-left: 1px solid var(--fg-border);
+  border-right: none;
+}
+
+@media (min-width: 768px) {
+  #editor-layout #editor-properties-panel.dc-properties {
+    width: 252px;
+    max-width: 30vw;
+  }
+}
+
+#editor-layout #editor-properties-header {
+  min-height: 40px;
+  padding: 6px 10px;
+  background: var(--fg-panel);
+  border-bottom: 1px solid var(--fg-border);
+}
+
+#editor-layout #editor-properties-panel .dc-prop-section {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--fg-border);
+  border-radius: 0;
+  padding-bottom: 12px;
+}
+
+#editor-layout #editor-properties-panel .properties-scroll {
+  padding: 10px 12px;
+  gap: 12px;
+}
+
+#editor-layout #editor-properties-panel .properties-scroll > .rounded-2xl,
+#editor-layout #editor-properties-panel .properties-scroll .rounded-2xl {
+  background: var(--fg-panel);
+  border: 1px solid var(--fg-border);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+#editor-layout #editor-properties-panel .dc-element-extras {
+  background: var(--fg-panel);
+  border-color: var(--fg-border);
+  border-radius: 10px;
+}
+
+#editor-layout #editor-properties-panel .dc-element-extras h4 {
+  color: var(--fg-ink);
+}
+
+#editor-layout #editor-properties-panel .dc-element-extras label,
+#editor-layout #editor-properties-panel .dc-element-extras p {
+  color: var(--fg-muted);
+}
+
+#editor-layout #editor-properties-panel .dc-element-extras button {
+  background: var(--fg-subtle);
+  border-color: var(--fg-border);
+  color: var(--fg-ink);
+}
+
+#editor-layout #editor-properties-panel .dc-element-extras button[aria-pressed='true'] {
+  background: var(--fg-accent-soft);
+  border-color: var(--fg-accent);
+  color: var(--fg-accent);
+}
+
+/* ---- Floating Canvas Pills (Frames bar, Figma Bottom Tool Dock, Zoom Pill) ---- */
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar.dc-frames-bar {
+  background: var(--fg-panel);
+  border: 1px solid var(--fg-border);
+  color: var(--fg-ink);
+  box-shadow: var(--fg-shadow);
+  border-radius: 12px;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar [data-testid='frames-switcher-btn'],
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar button:not([data-testid='add-frame-btn']):not(.text-rose-400) {
+  background: transparent;
+  color: var(--fg-ink);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar button:not([data-testid='add-frame-btn']):hover:not(:disabled) {
+  background: var(--fg-subtle);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar [data-testid='frames-count-badge'] {
+  background: var(--fg-accent-soft);
+  color: var(--fg-accent);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar [data-testid='add-frame-btn'] {
+  background: var(--fg-accent);
+  color: #ffffff;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout #floating-frames-bar [data-testid='add-frame-btn']:hover {
+  background: var(--fg-accent-hover);
+}
+
+#editor-layout .dc-frames-popover {
+  background: var(--fg-panel);
+  border-color: var(--fg-border);
+  color: var(--fg-ink);
+  box-shadow: var(--fg-shadow);
+}
+
+/* Figma Floating Bottom Tool Dock (#floating-figma-dock) & Zoom Pill (#floating-zoom-pill) */
+#editor-layout .dc-figma-bottom-bar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 12px);
+  pointer-events: none;
+}
+
+#editor-layout .dc-figma-bottom-bar > * {
+  pointer-events: auto;
+}
+
+#editor-layout #floating-figma-dock,
+#editor-layout #floating-zoom-pill.dc-floating-zoom-pill {
+  position: static;
+  transform: none;
+  background: var(--fg-panel);
+  border: 1px solid var(--fg-border);
+  color: var(--fg-ink);
+  box-shadow: var(--fg-shadow);
+  border-radius: 13px;
+  backdrop-filter: blur(14px);
+}
+
+#editor-layout #floating-figma-dock .dc-dock-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--fg-muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+#editor-layout #floating-figma-dock .dc-dock-btn:hover {
+  background: var(--fg-subtle);
+  color: var(--fg-ink);
+}
+
+#editor-layout #floating-figma-dock .dc-dock-btn.is-active {
+  background: var(--fg-accent);
+  color: #ffffff;
+}
+
+#editor-layout #floating-figma-dock .dc-dock-sep,
+#editor-layout #floating-zoom-pill .dc-dock-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--fg-border);
+  margin: 0 2px;
+}
+
+#editor-layout #floating-zoom-pill button {
+  color: var(--fg-muted);
+}
+
+#editor-layout #floating-zoom-pill button:hover:not(:disabled) {
+  background: var(--fg-subtle);
+  color: var(--fg-ink);
+}
+
+#editor-layout #floating-zoom-pill .dc-zoom-readout {
+  color: var(--fg-ink);
+}
+
+/* ---- Artboards & Frame Headers on Canvas ---- */
+#editor-layout #fabric-canvas-artboard-wrapper {
+  border-radius: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+#editor-layout #fabric-canvas-artboard-wrapper.is-multi-active {
+  box-shadow: 0 0 0 2px var(--fg-accent), 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+#editor-layout .dc-inactive-frame {
+  border-radius: 2px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+html[data-dc-theme='dark'] #editor-layout .dc-inactive-frame {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-header {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--fg-dim);
+  border-radius: 5px;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-header:hover {
+  background: var(--fg-panel) !important;
+  border-color: var(--fg-border) !important;
+  color: var(--fg-ink);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-header.is-active-frame-header {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--fg-accent) !important;
+  box-shadow: none !important;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-header.is-active-frame-header:hover {
+  background: var(--fg-panel) !important;
+  border-color: var(--fg-border) !important;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-header[data-header-inside='true'] {
+  background: rgba(44, 44, 44, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout .dc-frame-header[data-header-inside='true'] {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+  color: #1e1e1e;
+}
+
+html[data-dc-theme='light'] .dc-studio-root #editor-layout .dc-frame-header.is-active-frame-header[data-header-inside='true'] {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-color: rgba(13, 153, 255, 0.45) !important;
+  color: #0973c2 !important;
+}
+
+/* Layers tree Figma active page highlight & sleek borderless action icons */
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-tree-node {
+  background: transparent;
+  border-color: var(--fg-border);
+  border-radius: 8px;
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-frame-tree-node.is-active-tree-node {
+  background: var(--fg-accent-soft);
+  border-color: rgba(13, 153, 255, 0.35);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-layer-card {
+  background: var(--fg-panel);
+  border-color: var(--fg-border);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-layer-action {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-muted);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-layer-action:hover:not(:disabled) {
+  background: var(--fg-hover);
+  color: var(--fg-ink);
+}
+
+html[data-dc-theme] .dc-studio-root #editor-layout .dc-layer-card [aria-pressed='true'] {
+  color: var(--fg-accent);
+}
+
+/* Keep desktop notifications tucked inside the left/start panel column
+   instead of overlapping the central canvas workspace */
+@media (min-width: 640px) {
+  body:has(#editor-layout) #toast-container {
+    left: 12px;
+    width: 276px;
+  }
+  html[dir='rtl'] body:has(#editor-layout) #toast-container {
+    left: auto;
+    right: 12px;
+  }
+}

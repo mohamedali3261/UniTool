@@ -473,9 +473,9 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                 <div
                   key={frame.id}
                   data-frame-tree-node={frame.id}
-                  className={`dc-frame-tree-node rounded-xl border p-1.5 space-y-1 transition ${
+                  className={`dc-frame-tree-node rounded-lg border p-1.5 space-y-1 transition ${
                     isActive
-                      ? 'border-sky-400/70 bg-sky-950/25'
+                      ? 'is-active-tree-node border-sky-400/70 bg-sky-950/25'
                       : 'border-slate-700/70 bg-slate-950/35'
                   }`}
                 >
@@ -515,13 +515,11 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                           setEditingFrameId(frame.id);
                           setEditingFrameTitle(frame.title);
                         }}
+                        title={`${frame.title} (${Math.round(frame.width)}×${Math.round(frame.height)})`}
                         className="flex-1 min-w-0 flex items-center gap-1.5 text-start py-0.5 text-xs font-bold text-slate-100 hover:text-sky-300"
                       >
                         <Hash className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
-                        <span className="truncate">{frame.title}</span>
-                        <span dir="ltr" className="text-[9px] font-mono text-slate-400 shrink-0 ms-auto">
-                          {Math.round(frame.width)}×{Math.round(frame.height)}
-                        </span>
+                        <span dir="auto" className="truncate">{frame.title}</span>
                       </button>
                     )}
                     {onDuplicateFrame && (

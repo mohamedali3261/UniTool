@@ -34,6 +34,9 @@ function installClearContextGuard() {
 // Configure Fabric default control styling and safe text style handlers
 export const initFabricDefaults = () => {
   installClearContextGuard();
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
+  (fabric as any).perfLimitSizeTotal = isNarrow ? 4194304 : 16777216;
+  (fabric as any).maxCacheSideLimit = 4096;
   fabric.Object.prototype.transparentCorners = false;
   fabric.Object.prototype.cornerColor = '#0284C7';
   fabric.Object.prototype.cornerStrokeColor = '#FFFFFF';

@@ -564,13 +564,19 @@ html[data-dc-theme='light'] .dc-frames-popover .text-sky-300 {
   color: #24795e;
 }
 html[data-dc-theme='light'] .dc-frame-header {
-  background: rgba(235, 241, 232, 0.94);
-  border-color: #aebfae;
-  color: #2c4a3c;
+  background: transparent;
+  border-color: transparent;
+  color: #365242;
+}
+html[data-dc-theme='light'] .dc-frame-header:hover,
+html[data-dc-theme='light'] .dc-frame-header[data-header-inside='true'] {
+  background: rgba(244, 248, 242, 0.9);
+  border-color: rgba(164, 184, 165, 0.85);
+  color: #213a2e;
 }
 html[data-dc-theme='light'] .dc-frame-header.text-sky-300 {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #24795e;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(36, 121, 94, 0.55);
   color: #1b5b46;
 }
 html[data-dc-theme='light'] .dc-frame-tree-node {

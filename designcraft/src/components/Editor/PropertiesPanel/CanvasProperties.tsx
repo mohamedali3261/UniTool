@@ -344,33 +344,25 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
   }
 
   return (
-    <div className="space-y-5 select-none">
-      <div className="space-y-1">
-        <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-          <Maximize2 className="w-4 h-4 text-sky-400" />
-          <span>{t.cpTitle}</span>
-        </h3>
-        <p className="text-[11px] text-slate-400">{t.cpDesc}</p>
-      </div>
-
-      {/* Canvas Dimensions */}
-      <div className="p-4 bg-[#0B132B] rounded-2xl border border-slate-800 space-y-3">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-          <span className="flex items-center gap-1">
-            <Sliders className="w-3.5 h-3.5 text-sky-400" /> {t.cpDimensions}
+    <div className="space-y-3.5 select-none">
+      {/* Canvas Dimensions (Figma Layout W / H grid) */}
+      <div className="p-3 bg-[#0B132B] rounded-xl border border-slate-800 space-y-2.5">
+        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+          <span className="flex items-center gap-1.5">
+            <Maximize2 className="w-3.5 h-3.5 text-sky-400" /> {t.cpDimensions}
           </span>
           <span
             dir="ltr"
             data-testid="properties-canvas-dimensions"
-            className="font-mono text-sky-400 bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-800/50 whitespace-nowrap shrink-0"
+            className="font-mono text-[10px] text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded border border-sky-800/50 whitespace-nowrap shrink-0"
           >
-            {roundedW} × {roundedH} px
+            {roundedW} × {roundedH}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1">
-            <label className="text-[10px] text-slate-400">{t.cpWidth}</label>
+        <div className="grid grid-cols-2 gap-2" dir="ltr">
+          <label className="dc-figma-field relative flex items-center bg-[#1C2541] border border-slate-700 rounded-md px-2 py-1 focus-within:border-sky-500">
+            <span className="text-[10px] font-mono text-slate-400 me-1.5 select-none">W</span>
             <input
               type="number"
               min="200"
@@ -384,12 +376,12 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                 const val = Math.round(Number(e.target.value));
                 if (Number.isFinite(val) && val > 0) onResizeCanvas(val, height);
               }}
-              className="w-full bg-[#1C2541] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+              className="dc-bare-input w-full bg-transparent border-0 p-0 text-xs text-white font-mono focus:outline-none"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1">
-            <label className="text-[10px] text-slate-400">{t.cpHeight}</label>
+          <label className="dc-figma-field relative flex items-center bg-[#1C2541] border border-slate-700 rounded-md px-2 py-1 focus-within:border-sky-500">
+            <span className="text-[10px] font-mono text-slate-400 me-1.5 select-none">H</span>
             <input
               type="number"
               min="200"
@@ -403,9 +395,9 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                 const val = Math.round(Number(e.target.value));
                 if (Number.isFinite(val) && val > 0) onResizeCanvas(width, val);
               }}
-              className="w-full bg-[#1C2541] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+              className="dc-bare-input w-full bg-transparent border-0 p-0 text-xs text-white font-mono focus:outline-none"
             />
-          </div>
+          </label>
         </div>
       </div>
 
@@ -473,7 +465,7 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
       {/* Quick Dimension Presets switcher */}
       <div className="space-y-2 pt-2 border-t border-slate-800">
         <div className="text-xs font-semibold text-slate-300">{t.cpSocialSizes}</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 gap-1.5 text-xs">
           {DIMENSION_PRESETS.filter((p) => p.id !== 'custom').map((preset) => (
             <button
               key={preset.id}

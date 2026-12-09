@@ -53,7 +53,8 @@
         visibility: visible;
         transition: opacity 0.3s ease, visibility 0.3s ease;
       }
-      html[data-site-theme="dark"] #home-preloader {
+      html[data-site-theme="dark"] #home-preloader,
+      #home-preloader[data-hp-theme="dark"] {
         background: #101010;
         color: #edf4ef;
       }
@@ -79,7 +80,8 @@
         border-inline-end-color: #38a883;
         animation: hp-spin 1s cubic-bezier(0.55, 0.2, 0.45, 0.8) infinite;
       }
-      html[data-site-theme="dark"] .hp-ring {
+      html[data-site-theme="dark"] .hp-ring,
+      #home-preloader[data-hp-theme="dark"] .hp-ring {
         border-color: #242a26;
         border-top-color: #24795e;
         border-inline-end-color: #49c49b;
@@ -96,39 +98,20 @@
         letter-spacing: -0.02em;
         line-height: 1;
       }
-      .hp-track {
-        width: min(220px, 68vw);
-        height: 4px;
-        border-radius: 999px;
-        background: #dce6df;
-        overflow: hidden;
-      }
-      html[data-site-theme="dark"] .hp-track {
-        background: #222824;
-      }
-      .hp-fill {
-        height: 100%;
-        width: 100%;
-        border-radius: inherit;
-        background: linear-gradient(90deg, #24795e, #3cb389);
-        transform-origin: left center;
-        animation: hp-progress 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      }
-      html[dir="rtl"] .hp-fill {
-        transform-origin: right center;
-      }
       .hp-note {
         font-size: 13px;
         font-weight: 600;
         color: #4c6456;
       }
-      html[data-site-theme="dark"] .hp-note {
+      html[data-site-theme="dark"] .hp-note,
+      #home-preloader[data-hp-theme="dark"] .hp-note {
         color: #9cb3a5;
       }
       .hp-note::before {
         content: "Preparing your workspace…";
       }
-      html[lang="ar"] .hp-note::before {
+      html[lang="ar"] .hp-note::before,
+      #home-preloader[data-hp-lang="ar"] .hp-note::before {
         content: "جاري تجهيز مساحتك الرقمية…";
       }
       @keyframes hp-spin {
@@ -145,38 +128,25 @@
           transform: scale(1.05);
         }
       }
-      @keyframes hp-progress {
-        0% {
-          transform: scaleX(0.08);
-        }
-        70% {
-          transform: scaleX(0.84);
-        }
-        100% {
-          transform: scaleX(1);
-        }
-      }
       @media (prefers-reduced-motion: reduce) {
         .hp-ring,
-        .hp-logo,
-        .hp-fill {
+        .hp-logo {
           animation: none;
         }
       }
     </style>
   </head>
   <body>
+    <!-- home-preloader:start -->
     <div id="home-preloader" role="status" aria-live="polite" aria-label="UniTool loading">
       <div class="hp-badge">
         <div class="hp-ring" aria-hidden="true"></div>
         <img class="hp-logo" src="/favicon.png" alt="UniTool" width="60" height="60" />
       </div>
       <div class="hp-brand">UniTool</div>
-      <div class="hp-track" aria-hidden="true">
-        <div class="hp-fill"></div>
-      </div>
       <div class="hp-note"></div>
     </div>
+    <!-- home-preloader:end -->
     <noscript>
       <style>#home-preloader{display:none!important}</style>
       <h1>UniTool — One workspace. Every possibility.</h1>
