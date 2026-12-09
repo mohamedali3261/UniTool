@@ -45,9 +45,9 @@ describe('choix de la langue au demarrage', () => {
     expect(choisirLangue(null, ['pas une etiquette', 'ar'])).toBe('ar')
   })
 
-  it('retombe sur l arabe quand rien ne correspond', () => {
-    expect(choisirLangue(null, ['de-DE', 'ja-JP'])).toBe('ar')
-    expect(choisirLangue(null, [])).toBe('ar')
+  it('retombe sur l anglais quand rien ne correspond', () => {
+    expect(choisirLangue(null, ['de-DE', 'ja-JP'])).toBe('en')
+    expect(choisirLangue(null, [])).toBe('en')
   })
 })
 

@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs/promises";
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("ps-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("ps-qa-init", "1");
+    }
+  });
   await page.goto("/product-studio/");
   await expect(
     page.getByRole("heading", { name: "استوديو المنتجات" }),
@@ -315,7 +321,7 @@ test("dragging artwork on the layout moves it in the shared 2D document", async 
 }) => {
   const panel = page.locator(".ps-pattern-card.active");
   await panel.scrollIntoViewIfNeeded();
-  const rect = panel.locator("rect").first(),
+  const rect = panel.locator("rect[data-layer-id]").first(),
     box = (await rect.boundingBox())!;
   const before = await page.getByLabel("X", { exact: true }).inputValue();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1729,4 +1735,14 @@ test("bags, sweaters and youth bottoms have product-specific maps, printable leg
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("[data-product-part]")).toHaveCount(5);
   expect(errors).toEqual([]);
+});
+
+test("defaults to English LTR on a clean browser context", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const cleanPage = await ctx.newPage();
+  await cleanPage.goto("/product-studio/");
+  await expect(cleanPage.locator("html")).toHaveAttribute("lang", "en");
+  await expect(cleanPage.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(cleanPage.getByRole("heading", { name: "Product Studio" })).toBeVisible();
+  await ctx.close();
 });

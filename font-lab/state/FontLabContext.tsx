@@ -41,8 +41,26 @@ interface FontLabValue {
 
 const FontLabContext = createContext<FontLabValue | null>(null);
 
+function readInitialFontLabLang(): 'ar' | 'en' {
+  try {
+    return localStorage.getItem('unitool-lang') === 'ar' ? 'ar' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
 export function FontLabProvider({ children }: { children: ReactNode }) {
-  const [state, dispatchBase] = useReducer(reduce, initialState(createDocument({ summary: { family: 'Font Lab', subfamily: 'Regular', designer: '', unitsPerEm: 1000 } } as any)));
+  const [state, dispatchBase] = useReducer(
+    reduce,
+    undefined,
+    () =>
+      initialState(
+        createDocument({
+          summary: { family: 'Font Lab', subfamily: 'Regular', designer: '', unitsPerEm: 1000 },
+        } as any),
+        readInitialFontLabLang(),
+      ),
+  );
   const [font, setFont] = useState<LoadedFont | null>(null);
   const [index, setIndex] = useState<GlyphEntry[]>([]);
   const [loading, setLoading] = useState(true);

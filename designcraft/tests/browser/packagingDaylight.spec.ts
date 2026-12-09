@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 for (const mobile of [false, true])
   test(`packaging daylight uses spreadsheet palette, readable light surfaces, and shared theme (${mobile ? "mobile" : "desktop"})`, async ({
     page,

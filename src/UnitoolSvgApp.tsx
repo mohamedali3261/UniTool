@@ -8,10 +8,14 @@ import siteCursorsCss from './styles/site-cursors.css?inline';
 export default function UnitoolSvgApp() {
   const { theme, setTheme, toggleTheme } = useSiteAppearance('svg');
   const [lang, setLang] = useState<'ar' | 'en'>(() => {
-    try { return localStorage.getItem('unitool-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; }
+    try { return localStorage.getItem('unitool-lang') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const svgFrame = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const syncSvgLanguage = () => {
     try {

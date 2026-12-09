@@ -9,6 +9,14 @@ import {
 } from "../../src/packaging/geometry";
 import { saveAndWait, storedProject, storedProjects } from "./helpers/storage";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 async function load(page: Page) {
   await page.goto(base + "/designcraft.html");
   const project = createCartonProject(DEFAULT_CARTON, "Resize QA");

@@ -77,7 +77,7 @@ test('SVG inner settings sync back to header and untrusted messages are ignored'
   });
   await expect(frame.locator('html')).toHaveAttribute('data-theme','jour');
   await frame.getByRole('button', {name: /الإعدادات|Settings|Réglages/i}).click();
-  await frame.getByRole('radio', {name: /ليلي|Night|Nuit/i}).click();
+  await frame.getByRole('radio', {name: /ليلي|Dark|Night|Nuit/i}).click();
   await expect(page.locator('html')).toHaveAttribute('data-site-theme','dark');
   await expect(toggle).toHaveAttribute('aria-pressed','true');
 });
@@ -99,14 +99,14 @@ test('reader day/night and warm paper preserve Arabic text and settings', async 
   const dialog = page.getByRole('dialog');
   await dialog.locator('input').fill('كتاب تجريبي');
   await dialog.locator('textarea').fill('نَصّ عَرَبِيّ للاختبار. نحافظ على الكلمات والتشكيل.');
-  await dialog.getByRole('button', {name:'إنشاء الكتاب',exact:true}).click();
+  await dialog.getByRole('button', {name:'Create Book',exact:true}).click();
   const canvas = page.locator('#reader-text-canvas');
   await expect(canvas).toContainText('نَصّ عَرَبِيّ'.normalize('NFKC'));
   const content = await canvas.textContent();
   await page.getByTestId('site-theme-toggle').click();
   expect(await canvas.textContent()).toBe(content);
-  await page.locator('nav button[title="إعدادات القراءة والمظهر"]').click();
-  await page.getByRole('dialog').getByRole('button', {name: /ورق دافئ للقراءة/}).click();
+  await page.locator('nav button[title="Reading & Appearance Settings"]').click();
+  await page.getByRole('dialog').getByRole('button', {name: /Warm Sepia/}).click();
   await page.keyboard.press('Escape');
   await expect(canvas).toHaveCSS('background-color','rgb(251, 244, 230)');
   await expect(page.locator('.reader-help-strip')).toHaveCSS('background-color','rgb(23, 23, 23)');

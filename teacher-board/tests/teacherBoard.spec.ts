@@ -1,12 +1,20 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Teacher Smartboard Studio — Modular Pages, Modes, Tools & Anti-Clutter UX', () => {
+  test('defaults to English LTR on a clean load', async ({ page }) => {
+    await page.goto('/teacher-board/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('button', { name: 'Subject Templates' })).toBeVisible();
+  });
+
   test('desktop smartboard supports drawing, undo/redo, multi-slides, surfaces, grids, split board, geometry kit, formulas, and focus mode without clutter', async ({
     page,
   }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
 
+    await page.addInitScript(() => localStorage.setItem('unitool-lang', 'ar'));
     await page.setViewportSize({ width: 1366, height: 840 });
     await page.goto('/teacher-board/');
 
@@ -78,6 +86,7 @@ test.describe('Teacher Smartboard Studio — Modular Pages, Modes, Tools & Anti-
       hasTouch: true,
     });
     const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('unitool-lang', 'ar'));
 
     await page.goto('/teacher-board/');
     await expect(page.getByTestId('tb-main-canvas')).toBeVisible();

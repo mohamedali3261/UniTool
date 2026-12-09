@@ -26,9 +26,9 @@ export function SiteNavbar({
 }) {
   const [local, setLocal] = useState<"ar" | "en">(() => {
     try {
-      return localStorage.getItem("unitool-lang") === "en" ? "en" : "ar";
+      return localStorage.getItem("unitool-lang") === "ar" ? "ar" : "en";
     } catch {
-      return "ar";
+      return "en";
     }
   });
   const lang = controlled || local,

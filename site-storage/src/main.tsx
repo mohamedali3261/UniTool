@@ -12,7 +12,7 @@ import '../../src/styles/site-appearance.css';
 import { downloadBlob } from '../../src/utils/download';
 function App() {
   const {theme,toggleTheme}=useSiteAppearance('storage');
-  const [ar, setAr] = useState(() => { try { return localStorage.getItem('unitool-lang') !== 'en'; } catch { return true; } });
+  const [ar, setAr] = useState(() => { try { return localStorage.getItem('unitool-lang') === 'ar'; } catch { return false; } });
   const [usage, setUsage] = useState<UsageReport | null>(null), [usageError, setUsageError] = useState(''), [usageLoading, setUsageLoading] = useState(false);
   const refreshUsage = async () => {
     setUsageLoading(true); setUsageError('');
@@ -46,8 +46,13 @@ function App() {
     downloadBlob(blob, `UniTool-backup-${new Date().toISOString().slice(0, 10)}.zip`);
     setStatus(text('تم تجهيز ملف ZIP وبدء التنزيل. احتفظ به في مكان آمن.', 'ZIP prepared and download started. Keep it somewhere safe.'));
   };
+  const toggleLang = () => setAr(prev => {
+    const next = !prev;
+    try { localStorage.setItem('unitool-lang', next ? 'ar' : 'en'); } catch {}
+    return next;
+  });
   return <div className="storage-app" dir={ar ? 'rtl' : 'ltr'}>
-    <SiteNavbar lang={ar ? 'ar' : 'en'} onToggleLang={() => setAr(!ar)} actions={<SiteAppearanceToggle theme={theme} onToggle={toggleTheme} lang={ar?'ar':'en'}/>}/>
+    <SiteNavbar lang={ar ? 'ar' : 'en'} onToggleLang={toggleLang} actions={<SiteAppearanceToggle theme={theme} onToggle={toggleTheme} lang={ar?'ar':'en'}/>}/>
 
     <main>
       <p className="eyebrow">YOUR WORK. WITH YOU.</p>

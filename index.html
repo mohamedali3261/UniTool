@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101312" />
     <meta
       name="description"
-      content="UniTool — مساحة واحدة للأدوات والتصميم والفيديو والصوت ورسوم SVG والشعارات. اكتشف كل الأقسام وافتح أداتك مباشرة من المتصفح."
+      content="UniTool — One workspace for media tools, graphic design, video, audio, SVG motion, and branding. Explore every workspace directly in your browser."
     />
-    <title>UniTool — مساحة واحدة لكل أفكارك</title>
+    <title>UniTool — One workspace. Every possibility.</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="shortcut icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
@@ -29,9 +29,9 @@
               break;
             }
           }
-          if (localStorage.getItem("unitool-lang") === "en") {
-            root.lang = "en";
-            root.dir = "ltr";
+          if (localStorage.getItem("unitool-lang") === "ar") {
+            root.lang = "ar";
+            root.dir = "rtl";
           }
         } catch (e) {}
       })();
@@ -126,10 +126,10 @@
         color: #9cb3a5;
       }
       .hp-note::before {
-        content: "جاري تجهيز مساحتك الرقمية…";
-      }
-      html[lang="en"] .hp-note::before {
         content: "Preparing your workspace…";
+      }
+      html[lang="ar"] .hp-note::before {
+        content: "جاري تجهيز مساحتك الرقمية…";
       }
       @keyframes hp-spin {
         to {
@@ -179,15 +179,15 @@
     </div>
     <noscript>
       <style>#home-preloader{display:none!important}</style>
-      <h1>UniTool — مساحة واحدة لكل أفكارك</h1>
-      <p>فعّل JavaScript لعرض الصفحة التفاعلية، أو افتح أحد الأقسام مباشرة:</p>
+      <h1>UniTool — One workspace. Every possibility.</h1>
+      <p>Enable JavaScript to view the interactive homepage, or open a workspace directly:</p>
       <ul>
-        <li><a href="/app.html">الأدوات</a></li>
-        <li><a href="/elements.html">العناصر</a></li>
-        <li><a href="/designcraft.html">مصمم الجرافيك</a></li>
-        <li><a href="/unitool-svg.html">محرر SVG</a></li>
-        <li><a href="/video-studio.html">استوديو الفيديو</a></li>
-        <li><a href="/the-audio-reader.html">القارئ الصوتي</a></li>
+        <li><a href="/app.html">Tools</a></li>
+        <li><a href="/video-studio.html#elements">Elements</a></li>
+        <li><a href="/designcraft.html">DesignCraft</a></li>
+        <li><a href="/unitool-svg.html">SVG Studio</a></li>
+        <li><a href="/video-studio.html">Video Studio</a></li>
+        <li><a href="/the-audio-reader.html">Audio Reader</a></li>
       </ul>
     </noscript>
     <div id="root"></div>

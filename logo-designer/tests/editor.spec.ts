@@ -302,12 +302,14 @@ test("first-use tour and real pinch gesture on a touch viewport", async ({
   });
   const page = await context.newPage();
   await page.goto("/logo-designer/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "التالي", exact: true }).click();
-  await page.getByRole("button", { name: "التالي", exact: true }).click();
-  await page.getByRole("button", { name: "يلا نصمّم", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Let’s design", exact: true }).click();
   await page
-    .getByRole("button", { name: "إغلاق المكتبة", exact: true })
+    .getByRole("button", { name: "Close library", exact: true })
     .click();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Input.dispatchTouchEvent", {

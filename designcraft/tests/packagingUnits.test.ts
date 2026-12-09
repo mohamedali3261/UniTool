@@ -54,7 +54,7 @@ test("formats carton and sheet dimensions cleanly in Arabic and English", () => 
   assert.equal(unitAriaSuffix("mm", true), " بالملليمتر");
 });
 
-test("CartonResizeDialog and PackagingDialog support both mm default mode and cm (سم) editing mode", async () => {
+test("CartonResizeDialog and PackagingDialog support both mm default mode and cm editing mode", async () => {
   const { CartonResizeDialog } = await import("../src/packaging/CartonResizeDialog");
   const { PackagingDialog } = await import("../src/packaging/PackagingDialog");
 
@@ -66,9 +66,9 @@ test("CartonResizeDialog and PackagingDialog support both mm default mode and cm
       onApply: async () => {},
     }),
   );
-  assert.match(mmHtml, /طول العلبة بالملليمتر/);
-  assert.match(mmHtml, /عرض العلبة بالملليمتر/);
-  assert.match(mmHtml, /عمق العلبة بالملليمتر/);
+  assert.match(mmHtml, /Carton length in millimetres/);
+  assert.match(mmHtml, /Carton width in millimetres/);
+  assert.match(mmHtml, /Carton depth in millimetres/);
   assert.match(mmHtml, /resize-unit-cm/);
 
   const cmHtml = renderToStaticMarkup(
@@ -79,9 +79,9 @@ test("CartonResizeDialog and PackagingDialog support both mm default mode and cm
       onApply: async () => {},
     }),
   );
-  assert.match(cmHtml, /طول العلبة بالسنتيمتر/);
-  assert.match(cmHtml, /عرض العلبة بالسنتيمتر/);
-  assert.match(cmHtml, /عمق العلبة بالسنتيمتر/);
+  assert.match(cmHtml, /Carton length in centimetres/);
+  assert.match(cmHtml, /Carton width in centimetres/);
+  assert.match(cmHtml, /Carton depth in centimetres/);
   assert.match(cmHtml, /value="12"/);
   assert.match(cmHtml, /value="6\.5"/);
   assert.match(cmHtml, /value="4\.5"/);
@@ -94,9 +94,9 @@ test("CartonResizeDialog and PackagingDialog support both mm default mode and cm
       onCreate: () => {},
     }),
   );
-  assert.match(pkgDialogCmHtml, /طول العلبة بالسنتيمتر/);
+  assert.match(pkgDialogCmHtml, /Box length in centimetres/);
   assert.match(pkgDialogCmHtml, /262 × 234 mm/);
-  assert.match(pkgDialogCmHtml, /26\.2 × 23\.4 سم/);
+  assert.match(pkgDialogCmHtml, /26\.2 × 23\.4 cm/);
 });
 
 test("CartonStudioTab renders cm live resizer, 6 carton faces, and packaging stamps", async () => {
@@ -124,7 +124,7 @@ test("CartonStudioTab renders cm live resizer, 6 carton faces, and packaging sta
   assert.match(html, /value="12"/);
   assert.match(html, /value="6\.5"/);
   assert.match(html, /value="4\.5"/);
-  assert.match(html, new RegExp(formatSheetDims(g.width, g.height, "cm", true)));
+  assert.match(html, new RegExp(formatSheetDims(g.width, g.height, "cm", false)));
   assert.match(html, /carton-face-btn-front/);
   assert.match(html, /carton-face-btn-back/);
   assert.match(html, /stamp-barcode/);
@@ -172,7 +172,7 @@ test("TemplatesTab and CanvasProperties cleanly separate Packaging vs Graphic St
     }),
   );
   assert.match(pkgPropsHtml, /packaging-properties-panel/);
-  assert.match(pkgPropsHtml, /كرافت طبيعي/);
+  assert.match(pkgPropsHtml, /Natural Kraft/);
 
   const graphicPropsHtml = renderToStaticMarkup(
     React.createElement(CanvasProperties, {
@@ -220,7 +220,7 @@ test("packaging and graphic projects stay strictly separated across studio shelv
   );
   assert.match(allBoxHtml, /packaging-section-pills/);
   assert.match(allBoxHtml, /packaging-quick-builder/);
-  assert.match(allBoxHtml, /قوالب العلب الجاهزة/);
+  assert.match(allBoxHtml, /Ready Box Templates/);
   assert.match(allBoxHtml, /packaging-projects/);
   assert.match(allBoxHtml, /Perfume Box Luxury/);
   assert.doesNotMatch(allBoxHtml, /Social Post Campaign/);

@@ -65,7 +65,13 @@ export function App() {
     [selected, select] = useState<string | null>(
       () => history.present.sides.front[0]?.id ?? null,
     ),
-    [lang, setLang] = useState<"ar" | "en">("ar"),
+    [lang, setLang] = useState<"ar" | "en">(() => {
+      try {
+        return localStorage.getItem("unitool-lang") === "ar" ? "ar" : "en";
+      } catch {
+        return "en";
+      }
+    }),
     [dark, setDark] = useState(true),
     [focus, setFocus] = useState(false),
     [exporting, setExporting] = useState(false),
@@ -77,6 +83,16 @@ export function App() {
     preview = useRef<PreviewHandle>(null),
     projectInput = useRef<HTMLInputElement>(null),
     current = useRef(project);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = ar ? "rtl" : "ltr";
+    document.title = ar
+      ? "استوديو المنتجات | UniTool"
+      : "Apparel & Product Studio | UniTool";
+    try {
+      localStorage.setItem("unitool-lang", lang);
+    } catch {}
+  }, [lang, ar]);
   const lastRendered = useRef(project);
   if (lastRendered.current !== project) {
     lastRendered.current = project;

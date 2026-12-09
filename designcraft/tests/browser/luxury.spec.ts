@@ -16,6 +16,12 @@ test.use({
   },
 });
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
   await page.goto(base + "/designcraft.html#packaging");
   await expect(page.getByTestId("luxury-packaging")).toBeVisible();
 });

@@ -3,6 +3,14 @@ import { darkSurfaces } from "../../../scripts/qa/darkSurfaces";
 import { createCartonProject } from "../../src/packaging/project";
 import { DEFAULT_CARTON } from "../../src/packaging/geometry";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("dc-qa-init")) {
+      localStorage.setItem("unitool-lang", "ar");
+      sessionStorage.setItem("dc-qa-init", "1");
+    }
+  });
+});
 for (const mobile of [false, true])
   test(`designer day surfaces across pages, tools, properties, menus and packaging dialogs (${mobile ? "mobile" : "desktop"})`, async ({
     page,

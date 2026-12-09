@@ -51,6 +51,18 @@ function LabShell() {
 
   // the shared site chrome follows the studio theme, like every other workspace
   useDocumentAppearance(state.theme, 'font-lab');
+  useEffect(() => {
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.title = ar
+      ? 'معمل الخطوط — تصميم خطوط عربية ولاتينية | Font Lab'
+      : 'Font Lab — Type Design Studio | UniTool';
+    try {
+      localStorage.setItem('unitool-lang', state.lang);
+    } catch {
+      /* ignore */
+    }
+  }, [state.lang, ar]);
   const toggleLang = () => dispatch({ type: 'lang', value: ar ? 'en' : 'ar' });
   const toggleTheme = () => dispatch({ type: 'theme', value: state.theme === 'dark' ? 'light' : 'dark' });
 

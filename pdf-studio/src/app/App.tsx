@@ -18,9 +18,12 @@ export default function App() {
   const state = useSession(),
     [lang, setLang] = useState<Lang>(() => {
       try {
-        return localStorage.getItem("pdf-studio.lang") === "en" ? "en" : "ar";
+        return (localStorage.getItem("pdf-studio.lang") ||
+          localStorage.getItem("unitool-lang")) === "ar"
+          ? "ar"
+          : "en";
       } catch {
-        return "ar";
+        return "en";
       }
     }),
     [toast, setToast] = useState(""),

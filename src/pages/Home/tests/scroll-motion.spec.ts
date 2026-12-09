@@ -84,14 +84,14 @@ test("pause and live reduced-motion preference settle all scenes without hiding 
 }) => {
   await page.goto(base);
   const pdf = page.locator("#journey-storage");
-  await page.getByRole("button", { name: "إيقاف الحركة", exact: true }).click();
+  await page.getByRole("button", { name: "Pause motion", exact: true }).click();
   await expect(pdf).toHaveCSS("--enter", "1");
   const first = await pdf.evaluate((el) =>
     el.style.getPropertyValue("--progress"),
   );
   await pdf.scrollIntoViewIfNeeded();
   await expect(pdf).toHaveCSS("--progress", first);
-  await page.getByRole("button", { name: "تشغيل الحركة", exact: true }).click();
+  await page.getByRole("button", { name: "Play motion", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(pdf).toHaveCSS("--enter", "1");
   await expect(pdf.locator(".journey-stage")).toHaveCSS("position", "relative");

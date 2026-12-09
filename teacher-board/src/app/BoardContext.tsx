@@ -125,7 +125,7 @@ function readInitialLang(): Lang {
   } catch {
     /* ignore */
   }
-  return 'ar';
+  return 'en';
 }
 
 function readHashRoute(): StudioRoute {
@@ -192,6 +192,10 @@ export const BoardProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title =
+      lang === 'ar'
+        ? 'سبورة المعلم الذكية — Teacher Smartboard | UniTool'
+        : 'Teacher Smartboard Studio | UniTool';
     try {
       localStorage.setItem('unitool-lang', lang);
     } catch {

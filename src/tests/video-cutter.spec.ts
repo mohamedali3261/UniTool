@@ -21,13 +21,13 @@ test.describe('VideoCutter smart silence removal & export', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${base}/app.html#videoCutter`, { waitUntil: 'domcontentloaded' });
 
-    // 1. Verify Arabic heading & Demo button
+    // 1. Verify default English heading & Demo button
     await expect(
-      page.getByRole('heading', { name: /قص الفيديو وحذف السكتات تلقائياً/ })
+      page.getByRole('heading', { name: /Smart Video & Silence Cutter/ })
     ).toBeVisible();
 
     const demoBtn = page.getByRole('button', {
-      name: /تجربة بمقطع متحدث تجريبي/,
+      name: /Try Instant Demo Speaker Clip/,
     });
     await expect(demoBtn).toBeVisible();
     await demoBtn.click();
@@ -48,20 +48,20 @@ test.describe('VideoCutter smart silence removal & export', () => {
     expect(desktopOverflow).toBe(true);
 
     // 3. Switch to Clips tab and verify both Speech & Silence segments were detected
-    await page.getByRole('tab', { name: 'المقاطع', exact: true }).click();
-    await expect(page.getByText(/المقاطع المكتشفة \(\d+\)/)).toBeVisible();
-    await expect(page.getByText('سكتة').first()).toBeVisible();
+    await page.getByRole('tab', { name: 'Clips', exact: true }).click();
+    await expect(page.getByText(/Detected Segments \(\d+\)/)).toBeVisible();
+    await expect(page.getByText('Silence').first()).toBeVisible();
 
     // 4. Switch to Silence tab, test Shorten mode, then return to Cut mode
-    await page.getByRole('tab', { name: 'السكتات', exact: true }).click();
-    await page.getByRole('button', { name: 'تقصير طبيعي' }).click();
-    await expect(page.getByText(/الإبقاء على وقفة طبيعية بطول/)).toBeVisible();
-    await page.getByRole('button', { name: 'حذف تام' }).click();
+    await page.getByRole('tab', { name: 'Silence', exact: true }).click();
+    await page.getByRole('button', { name: 'Shorten', exact: true }).click();
+    await expect(page.getByText(/Keep natural pause/)).toBeVisible();
+    await page.getByRole('button', { name: 'Cut out', exact: true }).click();
 
     // 5. Switch to Polish tab & enable Auto Jump-Cut Punch Zoom + 9:16 reframe
-    await page.getByRole('tab', { name: 'التحسين', exact: true }).click();
-    await page.getByText(/زوم قفزي تلقائي/).click();
-    await page.getByRole('button', { name: /9:16 ريلز/ }).click();
+    await page.getByRole('tab', { name: 'Polish', exact: true }).click();
+    await page.getByText(/Auto Jump-Cut Punch Zoom/).click();
+    await page.getByRole('button', { name: /9:16 Reels/ }).click();
 
     // 6. Verify mobile viewport responsiveness while active workspace is loaded
     await page.setViewportSize({ width: 390, height: 844 });
@@ -72,12 +72,12 @@ test.describe('VideoCutter smart silence removal & export', () => {
 
     // 7. Switch to Export tab & run real FFmpeg WASM export
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole('tab', { name: 'تصدير', exact: true }).click();
-    const exportBtn = page.getByRole('button', { name: /تصدير النتيجة/ });
+    await page.getByRole('tab', { name: 'Export', exact: true }).click();
+    const exportBtn = page.getByRole('button', { name: /Export Result/ });
     await expect(exportBtn).toBeEnabled();
     await exportBtn.click();
 
-    const downloadLink = page.getByRole('link', { name: /تنزيل/ });
+    const downloadLink = page.getByRole('link', { name: /Download/ });
     await expect(downloadLink).toBeVisible({ timeout: 120_000 });
     const href = await downloadLink.getAttribute('href');
     expect(href).toMatch(/^blob:/);

@@ -111,7 +111,8 @@ test("sort keeps headers and relocates relative formulas", () => {
   let b = templateBook("sales");
   const calc = calculator(b);
   b = sortSheet(b, b.active, 1, true, (ref) => calc.cell(b.active, ref).value);
-  assert.equal(b.sheets[0].cells.A1.raw, "المنتج");
+  assert.equal(b.sheets[0].cells.A1.raw, "Product");
+  assert.equal(templateBook("sales", "ar").sheets[0].cells.A1.raw, "المنتج");
   assert.equal(b.sheets[0].cells.B2.raw, "60");
   assert.equal(b.sheets[0].cells.B6.raw, "=SUM(B2:B5)");
   assert.ok(b.sheets[0].cells.E2.raw.startsWith("="));

@@ -10,8 +10,10 @@ test("every studio and live site entry has a real link, and every tool has a dee
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "مساحة واحدة",
+    "One workspace.",
   );
   await expect(page.locator(".studio-card")).toHaveCount(studios.length);
   await expect(page.locator('a[href="/logo-studio.html"]')).toHaveCount(0);
@@ -24,7 +26,7 @@ test("every studio and live site entry has a real link, and every tool has a dee
   }
   await page
     .getByRole("button", {
-      name: `عرض كل الأدوات (${totalToolCount})`,
+      name: `Show all tools (${totalToolCount})`,
       exact: true,
     })
     .click();
@@ -46,13 +48,13 @@ test("quick picks cover each category; search and filters reveal tools, studios 
       await page.locator(`.directory-tool.tone-${c.id}`).count(),
     ).toBeGreaterThan(0);
   const search = page.getByRole("searchbox", {
-    name: "ابحث عن أداة أو استوديو",
+    name: "Search tools or studios",
   });
   await search.fill("SVG");
   await expect(
     page.locator('.studio-search-matches a[href="/unitool-svg.html"]'),
   ).toBeVisible();
-  await search.fill("دمج ملفات PDF");
+  await search.fill("Merge PDF");
   await expect(page.locator(".directory-tool")).toHaveCount(1);
   await expect(page.locator(".directory-tool")).toHaveAttribute(
     "href",
@@ -62,10 +64,10 @@ test("quick picks cover each category; search and filters reveal tools, studios 
   await expect(page.locator(".directory-empty")).toBeVisible();
   await expect(page.locator(".directory-tool")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "عرض كل الأقسام", exact: true })
+    .getByRole("button", { name: "Show all categories", exact: true })
     .click();
   await expect(search).toHaveValue("");
-  await page.locator(".tool-directory").getByRole("button", { name: "أدوات الصوت", exact: true }).click();
+  await page.locator(".tool-directory").getByRole("button", { name: "Audio Tools", exact: true }).click();
   await expect(page.locator(".directory-tool")).toHaveCount(
     toolCategories.find((c) => c.id === "audio")!.tools.length,
   );
@@ -73,28 +75,35 @@ test("quick picks cover each category; search and filters reveal tools, studios 
     page.locator('.directory-tool[href="/app.html#compress"]'),
   ).toBeVisible();
 });
-test("language and motion preferences persist; English links and search stay usable", async ({
+test("language and motion preferences persist; Arabic links and search stay usable", async ({
   page,
 }) => {
   await page.goto(base);
-  await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "One workspace.",
   );
-  await page.getByRole("button", { name: "Pause motion", exact: true }).click();
+  await page.getByRole("button", { name: "التحويل إلى العربية" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "مساحة واحدة.",
+  );
+  await page.getByRole("button", { name: "إيقاف الحركة", exact: true }).click();
   await expect(page.locator(".home-page")).toHaveClass(/motion-paused/);
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator(".home-page")).toHaveClass(/motion-paused/);
   await page
-    .getByRole("searchbox", { name: "Search tools or studios" })
-    .fill("Audio Compression");
+    .getByRole("searchbox", { name: "ابحث عن أداة أو استوديو" })
+    .fill("ضغط الصوت");
   await expect(
     page.locator('.directory-tool[href="/app.html#compress"]'),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Play motion", exact: true }).click();
+  await page.getByRole("button", { name: "تشغيل الحركة", exact: true }).click();
   await expect(page.locator(".home-page")).not.toHaveClass(/motion-paused/);
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 for (const width of [320, 390, 768, 1440])
   test(`responsive homepage at ${width}px has no horizontal overflow`, async ({
@@ -121,7 +130,7 @@ for (const width of [320, 390, 768, 1440])
     }
     if (width < 800) {
       const toggle = page.getByRole("button", {
-        name: "القائمة الرئيسية",
+        name: "Main menu",
         exact: true,
       });
       await toggle.click();
@@ -146,14 +155,14 @@ test("keyboard search shortcut does not interfere with typing and deep links ope
 }) => {
   await page.goto(base);
   const search = page.getByRole("searchbox", {
-    name: "ابحث عن أداة أو استوديو",
+    name: "Search tools or studios",
   });
   await expect(search).toBeVisible();
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
   await page.keyboard.type("PDF/");
   await expect(search).toHaveValue("PDF/");
-  await search.fill("ضغط الصوت");
+  await search.fill("Audio Compression");
   await page.locator('.directory-tool[href="/app.html#compress"]').click();
   await expect(page).toHaveURL(/app.html#compress$/);
   await expect(page.locator(".home-page")).toHaveCount(0);
