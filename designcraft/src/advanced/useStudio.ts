@@ -20,6 +20,7 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem, ac
     [recoveryStatus, setRecoveryStatus] = useState("idle"),
     [saving, setSaving] = useState(false);
   const needsSave = useRef(!!project.sessionOnly);
+  const mutationVersion = useRef(0);
   const baseline = useRef(""),
     lastRecovery = useRef("");
   const changeHandler = useRef<() => void>(() => {});
@@ -71,8 +72,10 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem, ac
   checkpointRef.current = checkpoint;
   useEffect(() => {
     if (!canvas) return;
-    let timer: ReturnType<typeof setTimeout> | undefined,
-      alive = true;
+    let fingerprintTimer: ReturnType<typeof setTimeout> | undefined;
+    let checkpointTimer: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    let versionAtSave = mutationVersion.current;
     const fingerprint = () => {
       const p = snapshot();
       return JSON.stringify({
@@ -80,23 +83,40 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem, ac
         width: p.width,
         height: p.height,
         studio: p.studio,
-        packaging:p.packaging,
+        packaging: p.packaging,
         canvasData: p.canvasData,
         pages: p.pages?.map(({ thumbnail: _t, ...rest }) => rest),
       });
     };
+    const compareWithBaseline = () => {
+      if (!alive) return;
+      try {
+        if (!baseline.current) baseline.current = fingerprint();
+        setDirty(needsSave.current || fingerprint() !== baseline.current);
+      } catch {
+        // Keep the unsaved warning visible if a large or malformed canvas cannot be fingerprinted.
+        setDirty(true);
+      }
+    };
+    const scheduleFingerprint = () => {
+      clearTimeout(fingerprintTimer);
+      fingerprintTimer = setTimeout(compareWithBaseline, 250);
+    };
     const loaded = () => {
+      clearTimeout(fingerprintTimer);
       baseline.current = fingerprint();
       setDirty(needsSave.current);
       setRevision((n) => n + 1);
     };
     const changed = () => {
       if ((canvas as any).__studioInitializing) return;
+      mutationVersion.current += 1;
       setRevision((n) => n + 1);
-      if (!baseline.current) baseline.current = fingerprint();
-      setDirty(needsSave.current || fingerprint() !== baseline.current);
-      clearTimeout(timer);
-      timer = setTimeout(() => {
+      // Keep UI feedback immediate; defer whole-canvas serialization until edits settle.
+      setDirty(true);
+      scheduleFingerprint();
+      clearTimeout(checkpointTimer);
+      checkpointTimer = setTimeout(() => {
         if (alive) void checkpointRef.current().catch(() => {});
       }, 2000);
     };
@@ -108,14 +128,21 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem, ac
       setSaving(false);
       if (d.ok) {
         needsSave.current = false;
-        const current = fingerprint();
         if (typeof d.fingerprint === "string") baseline.current = d.fingerprint;
-        else baseline.current = current;
-        setDirty(current !== baseline.current);
+        else baseline.current = fingerprint();
+        if (mutationVersion.current === versionAtSave) {
+          clearTimeout(fingerprintTimer);
+          setDirty(false);
+        } else {
+          setDirty(true);
+          scheduleFingerprint();
+        }
       } else setDirty(true);
     };
     const savingHandler = (event: Event) => {
-      if ((event as CustomEvent).detail?.id === meta.current.id) setSaving(true);
+      if ((event as CustomEvent).detail?.id !== meta.current.id) return;
+      versionAtSave = mutationVersion.current;
+      setSaving(true);
     };
     for (const name of [
       "object:added",
@@ -138,7 +165,8 @@ export function useStudio(canvas: fabric.Canvas | null, project: ProjectItem, ac
     refresh().catch(() => setRecoveryStatus("failed"));
     return () => {
       alive = false;
-      clearTimeout(timer);
+      clearTimeout(fingerprintTimer);
+      clearTimeout(checkpointTimer);
       changeHandler.current = () => {};
       for (const name of [
         "object:added",

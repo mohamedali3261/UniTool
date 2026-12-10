@@ -101,12 +101,12 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
         dir={isAr ? 'rtl' : 'ltr'}
         data-testid="shapes-modal-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="bg-[#1C2541] border border-slate-700/80 rounded-2xl w-full max-w-[560px] h-[min(76dvh,470px)] flex flex-col overflow-hidden shadow-2xl"
+        className="bg-[#171717] border border-[#383838] rounded-2xl w-full max-w-[560px] h-[min(76dvh,470px)] flex flex-col overflow-hidden shadow-2xl"
       >
         {/* Compact Modal Header */}
-        <div className="px-3.5 py-2.5 bg-[#0B132B] border-b border-slate-700/80 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3.5 py-2.5 bg-[#202020] border-b border-[#2e2e2e] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 shrink-0">
+            <div className="p-1.5 rounded-lg bg-[#24795e]/20 text-[#85ccac] border border-[#438c6f]/40 shrink-0">
               {mode === 'shapes' ? <Shapes className="w-4 h-4" /> : <Grid className="w-4 h-4" />}
             </div>
             <h2 className="text-xs sm:text-sm font-bold text-white truncate">
@@ -115,7 +115,7 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
           </div>
 
           {/* Mode Switcher: Shapes vs Patterned Backgrounds */}
-          <div className="flex items-center gap-1 bg-[#1C2541] p-0.5 rounded-xl border border-slate-700/70 shrink-0">
+          <div className="flex items-center gap-1 bg-[#171717] p-0.5 rounded-xl border border-[#383838] shrink-0">
             <button
               type="button"
               aria-pressed={mode === 'shapes'}
@@ -155,14 +155,14 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
             onClick={onClose}
             aria-label={t.close}
             title={t.close}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition shrink-0"
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#2c2c2c] transition shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Compact Search, Color & Category Controls */}
-        <div className="px-3.5 py-2.5 bg-[#0B132B]/70 border-b border-slate-800 space-y-2 shrink-0">
+        <div className="px-3.5 py-2.5 bg-[#1c1c1c] border-b border-[#2e2e2e] space-y-2 shrink-0">
           <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
             <div className="relative flex-1 min-w-0">
               <Search
@@ -173,13 +173,13 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
                 placeholder={mode === 'shapes' ? t.shSearchPlaceholder : t.shPatternsSearchPlaceholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className={`w-full bg-[#0B132B] border border-slate-700/80 rounded-xl ${isAr ? 'pr-9 pl-3' : 'pl-9 pr-3'} py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500`}
+                className={`w-full bg-[#202020] border border-[#383838] rounded-xl ${isAr ? 'pr-9 pl-3' : 'pl-9 pr-3'} py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f]`}
               />
             </div>
 
             {mode === 'shapes' && (
-              <div className="flex items-center gap-1.5 bg-[#0B132B] px-2 py-1 rounded-xl border border-slate-800 shrink-0">
-                <Palette className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <div className="flex items-center gap-1.5 bg-[#202020] px-2 py-1 rounded-xl border border-[#383838] shrink-0">
+                <Palette className="w-3.5 h-3.5 text-[#85ccac] shrink-0" />
                 <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                   {MODAL_COLORS.map((c) => (
                     <button
@@ -227,7 +227,7 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition font-medium border ${
                         active
                           ? '!bg-[#24795E] !text-white !border-[#24795E] font-bold shadow-2xs'
-                          : 'bg-[#0B132B] text-slate-400 hover:text-white border-slate-800'
+                          : 'bg-[#202020] text-slate-400 hover:text-white border-[#383838]'
                       }`}
                     >
                       {isAr ? cat.label : cat.labelEn}
@@ -245,7 +245,7 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition font-medium border ${
                         active
                           ? '!bg-[#24795E] !text-white !border-[#24795E] font-bold shadow-2xs'
-                          : 'bg-[#0B132B] text-slate-400 hover:text-white border-slate-800'
+                          : 'bg-[#202020] text-slate-400 hover:text-white border-[#383838]'
                       }`}
                     >
                       {isAr ? cat.nameAr : cat.name}
@@ -275,7 +275,7 @@ export const ShapesModal: React.FC<ShapesModalProps> = ({
                     }}
                     title={isAr ? shape.nameAr : shape.name}
                     aria-label={isAr ? shape.nameAr : shape.name}
-                    className="group aspect-square rounded-xl bg-[#0B132B] hover:bg-[#131d38] border border-slate-800 hover:border-[#24795E] transition flex flex-col items-center justify-center p-2 relative shadow-2xs"
+                    className="group aspect-square rounded-xl bg-[#202020] hover:bg-[#2a2a2a] border border-[#2e2e2e] hover:border-[#24795E] transition flex flex-col items-center justify-center p-2 relative shadow-2xs"
                   >
                     <div className="w-7 h-7 flex items-center justify-center transition-transform group-hover:scale-110">
                       {shape.svgPath ? (

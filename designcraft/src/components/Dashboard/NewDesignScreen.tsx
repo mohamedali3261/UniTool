@@ -4,11 +4,12 @@ import { SiteNavbar } from '../../../../src/components/SiteNavbar';
 import {PackagingPage} from '../../packaging/PackagingPage';
 import { StorageManager } from './StorageManager';
 import { STORAGE_CHANGED_EVENT, removeProject } from '../../utils/projectStorage';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ProjectItem, DimensionPreset } from '../../types';
 import { DIMENSION_PRESETS } from '../../data/presets';
 import { TEMPLATE_CATALOG, type DesignTemplate } from '../../data/templates';
 import { PresetSilhouette } from './PresetSilhouette';
+import { TemplatePreview } from '../Common/TemplatePreview';
 import {
   getSavedProjects,
   saveProjectToStorage
@@ -39,6 +40,20 @@ import {
 import { type PackagingSectionView } from '../../packaging/PackagingPage';
 import { setDcLang, useDcLang } from '../../hooks/useDcLang';
 import { ToolsMenu } from '../../../../src/components/ToolsMenu';
+
+
+function shortTemplateDescription(tpl: DesignTemplate, lang: 'ar' | 'en'): string {
+  const fallback = lang === 'ar' ? 'قالب جاهز قابل للتعديل.' : 'A ready-to-edit design.';
+  const text = (lang === 'ar' ? tpl.descAr : tpl.descEn)?.trim() || fallback;
+  const end = text.search(/[.!?؟۔]/u);
+  let sentence = end >= 0 ? text.slice(0, end + 1) : text.split(/\r?\n/u, 1)[0];
+  if (sentence.length > 88) {
+    const prefix = sentence.slice(0, 85);
+    const wordEnd = prefix.lastIndexOf(' ');
+    sentence = `${prefix.slice(0, wordEnd > 48 ? wordEnd : 85).trimEnd()}…`;
+  }
+  return sentence;
+}
 
 interface NewDesignScreenProps {
   onSelectPreset: (preset: DimensionPreset) => void;
@@ -93,6 +108,10 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
     setTab(page);
     window.scrollTo(0, 0);
   };
+  const openDesignSection = (section: 'all' | 'templates' | 'dimensions' | 'saved') => {
+    setDesignSection(section);
+    setActiveTab('create');
+  };
   useEffect(() => {
     const changed = () => {
       const next = pageFromHash();
@@ -120,6 +139,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [projectSearch, setProjectSearch] = useState<string>('');
   const [projectSort, setProjectSort] = useState<'newest' | 'oldest' | 'name'>('newest');
+  const [projectDisplayLimit, setProjectDisplayLimit] = useState(24);
 
   // Direction follows the chosen language (Arabic = RTL) — truncation & alignment stay correct
   const dir: string = lang === 'ar' ? 'rtl' : 'ltr';
@@ -245,29 +265,45 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
     return DIMENSION_PRESETS.filter((p) => p.id !== 'custom' && p.category === catId).length;
   };
 
-  const designProjects = projects.filter((p) => !isPackagingProject(p));
-  const boxProjectsCount = projects.filter((p) => isPackagingProject(p)).length;
-  const matchingGraphicTemplates = TEMPLATE_CATALOG.filter((tpl) => {
-    const catOk =
-      graphicTplCat === 'all' ||
-      (graphicTplCat === 'social' && (tpl.cat === 'social' || tpl.cat === 'quote')) ||
-      (graphicTplCat === 'promo' && (tpl.cat === 'promo' || tpl.cat === 'event')) ||
-      (graphicTplCat === 'youtube' && tpl.cat === 'youtube') ||
-      (graphicTplCat === 'gp' && tpl.cat.startsWith('gp-'));
-    if (!catOk) return false;
-    if (!graphicTplSearch.trim()) return true;
-    const q = graphicTplSearch.toLowerCase().trim();
-    return (
-      tpl.nameAr.toLowerCase().includes(q) ||
-      tpl.nameEn.toLowerCase().includes(q) ||
-      (tpl.descAr && tpl.descAr.toLowerCase().includes(q)) ||
-      (tpl.descEn && tpl.descEn.toLowerCase().includes(q))
-    );
-  });
-  const featuredGraphicTemplates =
-    designSection === 'templates' || graphicTplCat !== 'all' || graphicTplSearch.trim()
+  const designProjects = useMemo(() => projects.filter((p) => !isPackagingProject(p)), [projects]);
+  const featuredPresets = useMemo(() => {
+    const ids = ['instagram-post', 'instagram-story', 'youtube-thumbnail'];
+    return ids
+      .map((id) => DIMENSION_PRESETS.find((preset) => preset.id === id))
+      .filter((preset): preset is DimensionPreset => !!preset);
+  }, []);
+  const recentDesignProjects = useMemo(
+    () => [...designProjects]
+      .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt))
+      .slice(0, 3),
+    [designProjects],
+  );
+  const boxProjectsCount = projects.length - designProjects.length;
+  const matchingGraphicTemplates = useMemo(() => {
+    const q = graphicTplSearch.trim().toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en');
+    return TEMPLATE_CATALOG.filter((tpl) => {
+      const catOk =
+        graphicTplCat === 'all' ||
+        (graphicTplCat === 'social' && (tpl.cat === 'social' || tpl.cat === 'quote')) ||
+        (graphicTplCat === 'promo' && (tpl.cat === 'promo' || tpl.cat === 'event')) ||
+        (graphicTplCat === 'youtube' && tpl.cat === 'youtube') ||
+        (graphicTplCat === 'gp' && tpl.cat.startsWith('gp-'));
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        tpl.nameAr.toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en').includes(q) ||
+        tpl.nameEn.toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en').includes(q) ||
+        (tpl.descAr && tpl.descAr.toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en').includes(q)) ||
+        (tpl.descEn && tpl.descEn.toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en').includes(q))
+      );
+    });
+  }, [graphicTplCat, graphicTplSearch, lang]);
+  const featuredGraphicTemplates = useMemo(
+    () => designSection === 'templates' || graphicTplCat !== 'all' || graphicTplSearch.trim()
       ? matchingGraphicTemplates
-      : matchingGraphicTemplates.slice(0, 9);
+      : matchingGraphicTemplates.slice(0, 9),
+    [designSection, graphicTplCat, graphicTplSearch, matchingGraphicTemplates],
+  );
 
   const handleLaunchGraphicTemplate = (tpl: DesignTemplate) => {
     const newProj: ProjectItem & { _autoTemplate?: DesignTemplate } = {
@@ -283,24 +319,23 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
     };
     onOpenProject(newProj);
   };
-  const filteredProjects = designProjects
-    .filter((p) => {
-      if (!projectSearch.trim()) return true;
-      const q = projectSearch.toLowerCase().trim();
-      return (
-        (p.title && p.title.toLowerCase().includes(q)) ||
-        p.width.toString().includes(q) ||
-        p.height.toString().includes(q)
-      );
-    })
-    .sort((a, b) => {
-      if (projectSort === 'name') {
-        return a.title.localeCompare(b.title, lang === 'ar' ? 'ar' : 'en');
-      }
-      const aTime = a.updatedAt || a.createdAt;
-      const bTime = b.updatedAt || b.createdAt;
-      return projectSort === 'oldest' ? aTime - bTime : bTime - aTime;
-    });
+  const filteredProjects = useMemo(() => {
+    const query = projectSearch.trim().toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en');
+    return designProjects
+      .filter((p) => !query ||
+        (p.title && p.title.toLocaleLowerCase(lang === 'ar' ? 'ar' : 'en').includes(query)) ||
+        p.width.toString().includes(query) ||
+        p.height.toString().includes(query))
+      .sort((a, b) => {
+        if (projectSort === 'name') {
+          return a.title.localeCompare(b.title, lang === 'ar' ? 'ar' : 'en');
+        }
+        const aTime = a.updatedAt || a.createdAt;
+        const bTime = b.updatedAt || b.createdAt;
+        return projectSort === 'oldest' ? aTime - bTime : bTime - aTime;
+      });
+  }, [designProjects, projectSearch, projectSort, lang]);
+  const displayedProjects = filteredProjects.slice(0, projectDisplayLimit);
 
   // Calculate live custom ratio text
   const customRatioNum = (customWidth / (customHeight || 1));
@@ -319,14 +354,14 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
   };
 
   return (
-    <div dir={dir} className={`min-h-screen bg-[#070D1E] text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white antialiased dc-dashboard`} style={{ textAlign: dir === 'rtl' ? 'right' : 'left' }}>
+    <div dir={dir} className={`min-h-screen bg-[#101010] text-slate-100 flex flex-col font-sans selection:bg-[#24795e] selection:text-white antialiased dc-dashboard`} style={{ textAlign: dir === 'rtl' ? 'right' : 'left' }}>
       <SiteNavbar fixed lang={lang} onToggleLang={toggleLang} actions={<DesignerThemeToggle/>}/>
 
 
       {/* Body */}
       <div className="flex-1">
         {/* Main Container */}
-        <main className="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6" style={{ paddingTop: 90, marginInlineStart: 'auto' }}>
+        <main className="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6" style={{ paddingTop: 58, marginInlineStart: 'auto' }}>
           {/* Two-Button Studio Mode Switcher: استوديو التصميم | تصميم العلب */}
           <nav
             className="dc-two-studio-bar"
@@ -386,13 +421,13 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
 
           {/* Page Header (Graphic Designs Studio) */}
           {studioMode === 'design' && activeTab !== 'storage' && (
-            <header className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#16223F] via-[#101A33] to-[#0B132B] border border-slate-700/70 p-5 sm:p-7 shadow-xl shadow-black/30">
-              <div className="absolute -top-16 -end-10 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-20 -start-10 w-56 h-56 bg-violet-500/10 rounded-full blur-3xl pointer-events-none" />
+            <header className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#171717] border border-[#2c2c2c] p-5 sm:p-7 shadow-xl shadow-black/30">
+              <div className="absolute -top-16 -end-10 w-64 h-64 bg-[#24795e]/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-20 -start-10 w-56 h-56 bg-[#438c6f]/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1.5 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-sky-300 bg-sky-500/10 border border-sky-500/25 px-2.5 py-1 rounded-full">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-[#85ccac] bg-[#24795e]/15 border border-[#438c6f]/40 px-2.5 py-1 rounded-full">
                     <Sparkles className="w-3 h-3" />
                     {t.studioBadge}
                   </span>
@@ -403,8 +438,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                  <div className="flex items-center gap-2.5 bg-[#0B132B]/80 border border-slate-700/70 rounded-2xl px-3.5 py-2.5 min-w-[112px]">
-                    <div className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-2.5 bg-[#202020] border border-[#383838] rounded-2xl px-3.5 py-2.5 min-w-[112px]">
+                    <div className="w-8 h-8 rounded-xl bg-[#24795e]/20 text-[#85ccac] flex items-center justify-center shrink-0">
                       <FolderOpen className="w-4 h-4" />
                     </div>
                     <div className="leading-tight">
@@ -413,8 +448,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 bg-[#0B132B]/80 border border-slate-700/70 rounded-2xl px-3.5 py-2.5 min-w-[112px]">
-                    <div className="w-8 h-8 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-2.5 bg-[#202020] border border-[#383838] rounded-2xl px-3.5 py-2.5 min-w-[112px]">
+                    <div className="w-8 h-8 rounded-xl bg-[#24795e]/20 text-[#85ccac] flex items-center justify-center shrink-0">
                       <Maximize2 className="w-4 h-4" />
                     </div>
                     <div className="leading-tight">
@@ -430,7 +465,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                       setPkgSection('all');
                       setActiveTab('packaging');
                     }}
-                    className="dc-quick-box-jump flex items-center gap-1.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+                    className="dc-quick-box-jump flex items-center gap-1.5 rounded-2xl border border-[#438c6f]/50 bg-[#24795e]/15 px-3.5 py-2.5 text-xs font-bold text-[#85ccac] hover:bg-[#24795e]/25 transition cursor-pointer"
                   >
                     <Box className="w-4 h-4" />
                     <span>{lang === 'ar' ? 'قوالب العلب والمقاسات' : 'Carton templates & dimensions'}</span>
@@ -442,21 +477,44 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
           )}
 
           {/* Studio-Scoped Navigation Bar (for the active Studio ONLY) */}
-          <div className="dc-page-tabs flex items-center gap-2 flex-wrap bg-[#0B132B] p-1.5 rounded-2xl border border-slate-700/70 w-full sm:w-fit">
+          <div className={`dc-page-tabs ${studioMode === 'design' ? 'dc-page-tabs--design' : ''} flex items-center gap-2 flex-wrap bg-[#171717] p-1.5 rounded-2xl border border-[#2c2c2c] w-full sm:w-fit`}>
+            {studioMode === 'design' && (
+              <button
+                type="button"
+                data-testid="design-nav-overview"
+                aria-current={activeTab === 'create' && designSection === 'all' ? 'page' : undefined}
+                onClick={() => openDesignSection('all')}
+                className={`flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
+                  activeTab === 'create' && designSection === 'all'
+                    ? 'bg-[#24795e]/20 text-[#85ccac] border border-[#438c6f]'
+                    : 'text-slate-400 hover:text-white border border-transparent'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                <span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</span>
+              </button>
+            )}
             <button
               type="button"
+              data-testid="design-nav-new"
+              aria-current={
+                (studioMode === 'packaging' && activeTab === 'packaging') ||
+                (studioMode === 'design' && activeTab === 'create' && designSection !== 'all')
+                  ? 'page'
+                  : undefined
+              }
               onClick={() => {
                 if (studioMode === 'packaging') {
                   setPkgSection('all');
                   setActiveTab('packaging');
                 } else {
-                  setDesignSection('all');
-                  setActiveTab('create');
+                  openDesignSection('dimensions');
                 }
               }}
               className={`flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
-                activeTab === 'create' || activeTab === 'packaging'
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-lg shadow-sky-500/10'
+                (studioMode === 'packaging' && activeTab === 'packaging') ||
+                (studioMode === 'design' && activeTab === 'create' && designSection !== 'all')
+                  ? 'bg-[#24795e]/20 text-[#85ccac] border border-[#438c6f]'
                   : 'text-slate-400 hover:text-white border border-transparent'
               }`}
             >
@@ -465,12 +523,13 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
             </button>
             <button
               type="button"
+              aria-current={activeTab === 'projects' || activeTab === 'packaging-projects' ? 'page' : undefined}
               onClick={() =>
                 setActiveTab(studioMode === 'packaging' ? 'packaging-projects' : 'projects')
               }
               className={`flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
                 activeTab === 'projects' || activeTab === 'packaging-projects'
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-lg shadow-sky-500/10'
+                  ? 'bg-[#24795e]/20 text-[#85ccac] border border-[#438c6f]'
                   : 'text-slate-400 hover:text-white border border-transparent'
               }`}
             >
@@ -480,8 +539,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                 <span
                   className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
                     activeTab === 'projects' || activeTab === 'packaging-projects'
-                      ? 'bg-sky-500 text-white'
-                      : 'bg-slate-700 text-slate-300'
+                      ? 'bg-[#24795e] text-white'
+                      : 'bg-[#2c2c2c] text-slate-300'
                   }`}
                 >
                   {studioMode === 'packaging' ? boxProjectsCount : designProjects.length}
@@ -490,10 +549,11 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
             </button>
             <button
               type="button"
+              aria-current={activeTab === 'storage' ? 'page' : undefined}
               onClick={() => setActiveTab('storage')}
               className={`flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
                 activeTab === 'storage'
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-lg shadow-sky-500/10'
+                  ? 'bg-[#24795e]/20 text-[#85ccac] border border-[#438c6f]'
                   : 'text-slate-400 hover:text-white border border-transparent'
               }`}
             >
@@ -548,7 +608,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                   onClick={() => setDesignSection('all')}
                 >
                   <LayoutGrid size={14} />
-                  <span>{lang === 'ar' ? 'كل أقسام التصميم' : 'All Design Sections'}</span>
+                  <span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</span>
                 </button>
                 <button
                   type="button"
@@ -589,8 +649,153 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                 </button>
               </div>
 
+              {designSection === 'all' && (
+                <section className="dc-studio-overview animate-in fade-in duration-200" data-testid="graphic-overview" aria-labelledby="graphic-overview-title">
+                  <div className="dc-studio-overview__hero">
+                    <div className="dc-studio-overview__intro">
+                      <span className="dc-studio-overview__eyebrow">
+                        <Sparkles size={14} aria-hidden="true" />
+                        {lang === 'ar' ? 'مساحتك الإبداعية' : 'Your creative workspace'}
+                      </span>
+                      <h2 id="graphic-overview-title">
+                        {lang === 'ar' ? 'ابدأ فكرتك بتصميم يليق بها' : 'Bring your next idea to life'}
+                      </h2>
+                      <p>
+                        {lang === 'ar'
+                          ? 'اختار مقاس جاهز أو ابدأ بقالب قابل للتعديل، وكل أدواتك ومشاريعك في مكان واحد.'
+                          : 'Choose a ready-made size or an editable template, with all your tools and projects in one place.'}
+                      </p>
+                    </div>
+                    <div className="dc-studio-overview__actions">
+                      <button
+                        type="button"
+                        data-testid="overview-new-design"
+                        onClick={() => openDesignSection('dimensions')}
+                        className="dc-studio-overview__action dc-studio-overview__action--primary"
+                      >
+                        <span className="dc-studio-overview__action-icon"><Plus size={18} /></span>
+                        <span className="dc-studio-overview__action-copy">
+                          <strong>{lang === 'ar' ? 'تصميم جديد' : 'New design'}</strong>
+                          <small>{lang === 'ar' ? 'اختار من قائمة المقاسات' : 'Choose from preset sizes'}</small>
+                        </span>
+                        <ArrowRight className="dc-studio-overview__action-arrow" size={17} style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : undefined }} />
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="overview-browse-templates"
+                        onClick={() => openDesignSection('templates')}
+                        className="dc-studio-overview__action dc-studio-overview__action--secondary"
+                      >
+                        <span className="dc-studio-overview__action-icon"><LayoutTemplate size={17} /></span>
+                        <span className="dc-studio-overview__action-copy">
+                          <strong>{lang === 'ar' ? 'ابدأ بقالب جاهز' : 'Start from a template'}</strong>
+                          <small>{lang === 'ar' ? `${TEMPLATE_CATALOG.length} قالب قابل للتعديل` : `${TEMPLATE_CATALOG.length} editable templates`}</small>
+                        </span>
+                        <ArrowRight className="dc-studio-overview__action-arrow" size={17} style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : undefined }} />
+                      </button>
+                    </div>
+                    <div className="dc-studio-overview__orbit" aria-hidden="true"><span /><span /><span /></div>
+                  </div>
+
+                  <section className="dc-studio-overview__panel" aria-labelledby="graphic-overview-sizes-title">
+                    <header className="dc-studio-overview__section-head">
+                      <div>
+                        <span>{lang === 'ar' ? 'ابدأ بسرعة' : 'Quick start'}</span>
+                        <h3 id="graphic-overview-sizes-title">{lang === 'ar' ? 'مقاسات شائعة' : 'Popular sizes'}</h3>
+                      </div>
+                      <button type="button" data-testid="overview-all-sizes" onClick={() => openDesignSection('dimensions')}>
+                        {lang === 'ar' ? 'عرض كل المقاسات' : 'See all sizes'}
+                        <ArrowRight size={15} style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : undefined }} />
+                      </button>
+                    </header>
+                    <div className="dc-studio-overview__size-grid">
+                      {featuredPresets.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          data-testid={`overview-size-${preset.id}`}
+                          aria-label={`${lang === 'ar' ? 'إنشاء تصميم' : 'Create design'}: ${lang === 'ar' ? preset.titleAr : preset.title}`}
+                          onClick={() => onSelectPreset(preset)}
+                          className="dc-studio-overview__size-card"
+                        >
+                          <PresetSilhouette
+                            width={preset.width}
+                            height={preset.height}
+                            category={preset.category}
+                            icon={preset.icon}
+                          />
+                          <span className="dc-studio-overview__size-copy">
+                            <small>{preset.category === 'video' ? (lang === 'ar' ? 'فيديو' : 'Video') : (lang === 'ar' ? 'سوشيال ميديا' : 'Social media')}</small>
+                            <strong>{lang === 'ar' ? preset.titleAr : preset.title}</strong>
+                            <span dir="ltr">{preset.width} × {preset.height} px</span>
+                          </span>
+                          <ArrowRight className="dc-studio-overview__size-arrow" size={16} style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : undefined }} />
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="dc-studio-overview__panel" aria-labelledby="graphic-overview-recent-title">
+                    <header className="dc-studio-overview__section-head">
+                      <div>
+                        <span>{lang === 'ar' ? 'تابع من حيث توقفت' : 'Pick up where you left off'}</span>
+                        <h3 id="graphic-overview-recent-title">{lang === 'ar' ? 'آخر تصميماتك' : 'Recent designs'}</h3>
+                      </div>
+                      {designProjects.length > 0 && (
+                        <button type="button" data-testid="overview-all-projects" onClick={() => setActiveTab('projects')}>
+                          {lang === 'ar' ? 'كل مشاريعي' : 'All projects'}
+                          <ArrowRight size={15} style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : undefined }} />
+                        </button>
+                      )}
+                    </header>
+                    {recentDesignProjects.length > 0 ? (
+                      <div className="dc-studio-overview__recent-grid">
+                        {recentDesignProjects.map((project) => (
+                          <button
+                            key={project.id}
+                            type="button"
+                            onClick={() => onOpenProject(project)}
+                            className="dc-studio-overview__recent-card"
+                            aria-label={`${t.continueEditing}: ${project.title}`}
+                          >
+                            <span className="dc-studio-overview__recent-art">
+                              {project.thumbnail ? (
+                                <img src={project.thumbnail} alt="" loading="lazy" decoding="async" />
+                              ) : (
+                                <PresetSilhouette
+                                  width={project.width}
+                                  height={project.height}
+                                  category={project.category}
+                                />
+                              )}
+                            </span>
+                            <span className="dc-studio-overview__recent-copy">
+                              <strong>{project.title}</strong>
+                              <small dir="ltr">{Math.round(project.width)} × {Math.round(project.height)} px</small>
+                              <small>{new Date(project.updatedAt || project.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')}</small>
+                            </span>
+                            <ArrowRight className="dc-studio-overview__size-arrow" size={16} style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : undefined }} />
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="dc-studio-overview__empty" data-testid="overview-empty-projects">
+                        <span className="dc-studio-overview__empty-icon"><FolderOpen size={20} /></span>
+                        <div>
+                          <strong>{lang === 'ar' ? 'لسه مفيش تصميمات محفوظة' : 'No saved designs yet'}</strong>
+                          <p>{lang === 'ar' ? 'ابدأ بتصميم جديد، وهتلاقيه هنا بعد الحفظ.' : 'Start a design and it will appear here after you save it.'}</p>
+                        </div>
+                        <button type="button" onClick={() => openDesignSection('dimensions')}>
+                          {lang === 'ar' ? 'ابدأ الآن' : 'Start now'}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                </section>
+              )}
+
               {/* SECTION 1: Ready Graphic Templates Showcase */}
-              {(designSection === 'all' || designSection === 'templates') && (
+              {designSection === 'templates' && (
                 <section
                   className="dc-graphic-showcase"
                   data-testid="graphic-ready-templates"
@@ -654,29 +859,24 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                         data-testid={`graphic-starter-tpl-${tpl.id}`}
                         className="dc-graphic-tpl-card"
                         onClick={() => handleLaunchGraphicTemplate(tpl)}
+                        aria-label={`${lang === 'ar' ? 'إنشاء تصميم من قالب' : 'Create from template'}: ${lang === 'ar' ? tpl.nameAr : tpl.nameEn}`}
                       >
-                        <div
-                          data-theme-art
-                          className="dc-graphic-tpl-card__art"
-                          style={{
-                            background: tpl.bg2
-                              ? `linear-gradient(135deg, ${tpl.bg} 0%, ${tpl.bg2} 100%)`
-                              : tpl.bg,
-                          }}
-                        >
-                          <span className="dc-graphic-tpl-card__ratio" dir="ltr">
-                            {tpl.baseW} × {tpl.baseH}
-                          </span>
-                          <strong className="dc-graphic-tpl-card__sample">
-                            {lang === 'ar' ? tpl.nameAr : tpl.nameEn}
-                          </strong>
+                        <div className="dc-graphic-tpl-card__art">
+                          <TemplatePreview tpl={tpl} />
+                          {tpl.isNew && (
+                            <span className="dc-graphic-tpl-card__new">
+                              {lang === 'ar' ? 'جديد' : 'New'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="dc-graphic-tpl-card__dimensions" dir="ltr">
+                          <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{tpl.baseW} × {tpl.baseH} px</span>
                         </div>
                         <div className="dc-graphic-tpl-card__meta">
                           <strong>{lang === 'ar' ? tpl.nameAr : tpl.nameEn}</strong>
                           <small>
-                            {lang === 'ar'
-                              ? tpl.descAr || 'قالب متعدد الطبقات'
-                              : tpl.descEn || 'Layered template'}
+                            {shortTemplateDescription(tpl, lang)}
                           </small>
                         </div>
                       </button>
@@ -686,17 +886,168 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
               )}
 
               {/* SECTION 2: Graphic Dimensions & Custom Creation */}
-              {(designSection === 'all' || designSection === 'dimensions') && (
-                <div className="space-y-6" data-testid="graphic-dimensions-section">
+              {designSection === 'dimensions' && (
+                <div className="dc-dimension-workspace space-y-6" data-testid="graphic-dimensions-section">
+              {/* Presets Catalog Section */}
+              <section className="dc-preset-library space-y-4" data-testid="graphic-size-catalog">
+                {/* Section Header & Filters */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#171717] p-3.5 sm:p-4 rounded-2xl border border-[#2c2c2c]">
+                  <div className="flex items-center gap-2.5 shrink-0 lg:max-w-[46%]">
+                    <div className="w-7 h-7 rounded-lg bg-[#24795e]/20 text-[#85ccac] flex items-center justify-center shrink-0">
+                      <Maximize2 className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-white">
+                        {t.libraryTitle}
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        {t.libraryDesc}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Search & Category Tabs */}
+                  <div className="flex flex-col sm:flex-row items-stretch lg:items-center gap-2">
+                    {/* Search Input */}
+                    <div className="relative min-w-[200px]">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute end-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={t.searchPlaceholder}
+                        className="w-full bg-[#202020] border border-[#383838] rounded-xl ps-8 pe-7 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f]"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Category Pills with counts */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs no-scrollbar">
+                      {[
+                        { id: 'all', label: t.catAll },
+                        { id: 'google-play', label: t.catGooglePlay },
+                        { id: 'social', label: t.catSocial },
+                        { id: 'video', label: t.catVideo }
+                      ].map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setSelectedCategory(cat.id)}
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-medium whitespace-nowrap transition min-h-[34px] flex items-center gap-1.5 ${
+                            selectedCategory === cat.id
+                              ? 'bg-[#24795e] text-white font-bold shadow-sm'
+                              : 'bg-[#202020] text-slate-400 hover:text-white border border-[#383838]'
+                          }`}
+                        >
+                          <span>{cat.label}</span>
+                          <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
+                            selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[#2c2c2c] text-slate-400'
+                          }`}>
+                            {getCategoryCount(cat.id)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Grid of Dimension Preset Cards */}
+                {filteredPresets.length === 0 ? (
+                  <div className="p-8 text-center rounded-2xl bg-[#171717] border border-dashed border-[#383838] space-y-3">
+                    <Maximize2 className="w-8 h-8 text-slate-500 mx-auto" />
+                    <p className="text-sm font-semibold text-slate-300">{t.noResults}</p>
+                    <button
+                      type="button"
+                      onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
+                      className="text-xs text-[#85ccac] hover:underline font-bold"
+                    >
+                      {t.resetFilters}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5">
+                    {filteredPresets.map((preset) => {
+                      const isGp = preset.category === 'google-play';
+                      const isVideo = preset.category === 'video';
+                      const isSocial = preset.category === 'social';
+
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          data-testid={`dimension-preset-${preset.id}`}
+                          onClick={() => onSelectPreset(preset)}
+                          className="p-3 sm:p-4 rounded-2xl bg-[#171717] hover:bg-[#222222] border border-[#2c2c2c] hover:border-[#438c6f] transition-all duration-200 text-start flex items-center gap-3.5 group shadow-sm hover:shadow-xl hover:shadow-black/25 hover:-translate-y-0.5 active:scale-[0.98] w-full"
+                        >
+                          <PresetSilhouette
+                            width={preset.width}
+                            height={preset.height}
+                            category={preset.category}
+                            icon={preset.icon}
+                          />
+
+                          <div className="flex-1 min-w-0 flex flex-col justify-between h-full gap-2">
+                            <div>
+                              <div className="flex items-center justify-between gap-1.5 mb-1">
+                                <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-[#85ccac] transition truncate">
+                                  {lang === 'ar' ? preset.titleAr : preset.title}
+                                </h4>
+
+                                {isGp && (
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[9px] font-mono border border-emerald-500/30 shrink-0 font-bold">
+                                    Google Play
+                                  </span>
+                                )}
+                                {isVideo && (
+                                  <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 text-[9px] font-mono border border-rose-500/30 shrink-0 font-bold">
+                                    YouTube
+                                  </span>
+                                )}
+                                {isSocial && (
+                                  <span className="px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400 text-[9px] font-mono border border-pink-500/30 shrink-0 font-bold">
+                                    Social
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+                                {lang === 'ar' ? (preset.descriptionAr || preset.description) : (preset.description || preset.descriptionAr)}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#2c2c2c]">
+                              <span dir="ltr" className="text-[11px] sm:text-xs font-mono font-bold text-[#85ccac] bg-[#24795e]/15 px-2 py-0.5 rounded-md border border-[#438c6f]/40">
+                                {preset.width} × {preset.height} px
+                              </span>
+                              <span dir="ltr" className="text-[10px] font-mono text-slate-400 bg-[#202020] px-2 py-0.5 rounded-md border border-[#383838]">
+                                {preset.aspectRatio}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
               {/* Custom Dimension Box */}
-              <section className="bg-[#141E38] border border-slate-700/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl shadow-black/30 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-72 h-72 bg-sky-500/5 rounded-full blur-3xl pointer-events-none" />
+              <section className="dc-custom-size-panel bg-[#171717] border border-[#2c2c2c] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl shadow-black/30 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-72 h-72 bg-[#24795e]/5 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="relative z-10 space-y-5">
                   {/* Header of custom size */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 border-b border-slate-700/60">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 border-b border-[#2c2c2c]">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500/30 to-cyan-500/10 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0 shadow-sm shadow-sky-500/10">
+                      <div className="w-8 h-8 rounded-xl bg-[#24795e]/20 border border-[#438c6f]/50 flex items-center justify-center text-[#85ccac] shrink-0">
                         <Sliders className="w-4 h-4" />
                       </div>
                       <div>
@@ -732,36 +1083,36 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-1.5 bg-[#0B132B] px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-mono text-sky-300">
+                      <div className="flex items-center gap-1.5 bg-[#202020] px-3 py-1.5 rounded-xl border border-[#383838] text-xs font-mono text-[#85ccac]">
                         <span className="text-slate-400 font-sans">{t.ratio}</span>
                         <span className="font-bold">{getCustomRatioLabel()}</span>
                       </div>
                     </div>
                   </div>
 
-                  <button type="button" data-testid="dimensions-import" onClick={() => document.getElementById('designer-project-input')?.click()} className="mb-4 flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-sky-500/50 bg-sky-500/10 px-4 py-3 text-sm font-semibold text-sky-200 hover:bg-sky-500/20">
+                  <button type="button" data-testid="dimensions-import" onClick={() => document.getElementById('designer-project-input')?.click()} className="mb-4 flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-[#438c6f]/60 bg-[#24795e]/15 px-4 py-3 text-sm font-semibold text-[#85ccac] hover:bg-[#24795e]/25">
                     <Upload className="h-4 w-4" />{lang === 'ar' ? 'استيراد مشروع من ملف' : 'Import project from file'}
                   </button>
 
                   {/* Form & Live Proportional Canvas Preview Grid */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                     {/* Preview Box */}
-                    <div className="lg:col-span-4 bg-gradient-to-b from-[#101A33]/95 to-[#0B132B]/95 border border-sky-500/20 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 min-h-[170px] relative overflow-hidden shadow-lg shadow-sky-950/40">
+                    <div className="lg:col-span-4 bg-[#202020] border border-[#383838] rounded-2xl p-4 flex flex-col items-center justify-between gap-3 min-h-[170px] relative overflow-hidden shadow-lg shadow-black/25">
                       <div className="w-full flex items-center justify-between text-[11px] text-slate-400">
                         <span className="flex items-center gap-1 font-semibold text-slate-300">
-                          <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#85ccac]" />
                           <span>{t.sizePreview}</span>
                         </span>
-                        <span dir="ltr" className="font-mono text-sky-400 font-bold bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
+                        <span dir="ltr" className="font-mono text-[#85ccac] font-bold bg-[#24795e]/15 px-2 py-0.5 rounded border border-[#438c6f]/40">
                           {customWidth} × {customHeight} px
                         </span>
                       </div>
 
                       <div ref={previewStageRef} className="w-full h-28 flex items-center justify-center p-2 relative">
-                        <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:8px_8px] opacity-40 pointer-events-none" />
+                        <div className="absolute inset-0 bg-[radial-gradient(#2d2d2d_1px,transparent_1px)] [background-size:8px_8px] opacity-40 pointer-events-none" />
 
                         <div
-                          className="relative rounded-lg border-2 border-sky-400/80 flex items-center justify-center transition-all duration-300 shadow-lg shadow-sky-500/10 overflow-hidden"
+                          className="relative rounded-lg border-2 border-[#438c6f] flex items-center justify-center transition-all duration-300 shadow-lg shadow-black/20 overflow-hidden"
                           style={{
                             /* Exact fitted pixels — the mini preview always keeps the REAL ratio */
                             width: dispW,
@@ -771,7 +1122,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                         >
                           <div className="absolute inset-0 flex items-center justify-center p-1 pointer-events-none">
                             <div dir="ltr" className={`text-[10px] font-bold font-mono px-1.5 py-0.5 rounded shadow-sm ${
-                              selectedBg === '#FFFFFF' ? 'text-slate-800 bg-white/90' : 'text-white bg-slate-950/70'
+                              selectedBg === '#FFFFFF' ? 'text-slate-800 bg-white/90' : 'text-white bg-black/70'
                             }`}>
                               {customWidth}×{customHeight}
                             </div>
@@ -797,8 +1148,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             onClick={() => setRatioPreset(1024, 500, 'بانر جوجل بلاي', 'Google Play Banner')}
                             className={`p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
                               customWidth === 1024 && customHeight === 500
-                                ? 'bg-sky-500/20 border-sky-400 text-sky-300 ring-1 ring-sky-400'
-                                : 'bg-[#0B132B] hover:bg-[#152042] border-slate-700/80 text-slate-200'
+                                ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] ring-1 ring-[#438c6f]'
+                                : 'bg-[#202020] hover:bg-[#2a2a2a] border-[#383838] text-slate-200'
                             }`}
                           >
                             <span className="font-bold text-emerald-400 text-[11px]">{t.googlePlay}</span>
@@ -810,8 +1161,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             onClick={() => setRatioPreset(1080, 1080, 'منشور مربع', 'Square Post')}
                             className={`p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
                               customWidth === 1080 && customHeight === 1080
-                                ? 'bg-sky-500/20 border-sky-400 text-sky-300 ring-1 ring-sky-400'
-                                : 'bg-[#0B132B] hover:bg-[#152042] border-slate-700/80 text-slate-200'
+                                ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] ring-1 ring-[#438c6f]'
+                                : 'bg-[#202020] hover:bg-[#2a2a2a] border-[#383838] text-slate-200'
                             }`}
                           >
                             <span className="font-bold text-white text-[11px]">{t.square1x1}</span>
@@ -823,8 +1174,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             onClick={() => setRatioPreset(1080, 1920, 'ستوري ريلز', 'Story Reels')}
                             className={`p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
                               customWidth === 1080 && customHeight === 1920
-                                ? 'bg-sky-500/20 border-sky-400 text-sky-300 ring-1 ring-sky-400'
-                                : 'bg-[#0B132B] hover:bg-[#152042] border-slate-700/80 text-slate-200'
+                                ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] ring-1 ring-[#438c6f]'
+                                : 'bg-[#202020] hover:bg-[#2a2a2a] border-[#383838] text-slate-200'
                             }`}
                           >
                             <span className="font-bold text-pink-400 text-[11px]">{t.story9x16}</span>
@@ -836,8 +1187,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             onClick={() => setRatioPreset(1280, 720, 'يوتيوب فيديو', 'YouTube Video')}
                             className={`p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
                               customWidth === 1280 && customHeight === 720
-                                ? 'bg-sky-500/20 border-sky-400 text-sky-300 ring-1 ring-sky-400'
-                                : 'bg-[#0B132B] hover:bg-[#152042] border-slate-700/80 text-slate-200'
+                                ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] ring-1 ring-[#438c6f]'
+                                : 'bg-[#202020] hover:bg-[#2a2a2a] border-[#383838] text-slate-200'
                             }`}
                           >
                             <span className="font-bold text-rose-400 text-[11px]">{t.youtube16x9}</span>
@@ -849,8 +1200,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             onClick={() => setRatioPreset(512, 512, 'أيقونة تطبيق', 'App Icon')}
                             className={`col-span-2 md:col-span-1 p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
                               customWidth === 512 && customHeight === 512
-                                ? 'bg-sky-500/20 border-sky-400 text-sky-300 ring-1 ring-sky-400'
-                                : 'bg-[#0B132B] hover:bg-[#152042] border-slate-700/80 text-slate-200'
+                                ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] ring-1 ring-[#438c6f]'
+                                : 'bg-[#202020] hover:bg-[#2a2a2a] border-[#383838] text-slate-200'
                             }`}
                           >
                             <span className="font-bold text-amber-400 text-[11px]">{t.icon512}</span>
@@ -869,7 +1220,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                             value={customTitle}
                             onChange={(e) => setCustomTitle(e.target.value)}
                             placeholder={t.designNamePlaceholder}
-                            className="w-full bg-[#0B132B] border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition min-h-[44px]"
+                            className="w-full bg-[#202020] border border-[#383838] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f] transition min-h-[44px]"
                           />
                         </div>
 
@@ -896,7 +1247,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                                   graphicUnit === 'cm' ? Math.round(raw * PX_PER_CM_300DPI) : Math.round(raw)
                                 );
                               }}
-                              className="w-full bg-[#0B132B] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-sky-500 transition min-h-[44px]"
+                              className="w-full bg-[#202020] border border-[#383838] rounded-xl px-2.5 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-[#438c6f] transition min-h-[44px]"
                             />
                           </div>
 
@@ -908,8 +1259,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                               title={aspectLocked ? t.unlockRatio : t.lockRatio}
                               className={`p-2 rounded-xl border transition min-h-[44px] flex items-center justify-center w-full ${
                                 aspectLocked
-                                  ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-                                  : 'bg-[#0B132B] border-slate-700 text-slate-400 hover:text-white'
+                                  ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac]'
+                                  : 'bg-[#202020] border-[#383838] text-slate-400 hover:text-white'
                               }`}
                             >
                               {aspectLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
@@ -937,7 +1288,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                                   graphicUnit === 'cm' ? Math.round(raw * PX_PER_CM_300DPI) : Math.round(raw)
                                 );
                               }}
-                              className="w-full bg-[#0B132B] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-sky-500 transition min-h-[44px]"
+                              className="w-full bg-[#202020] border border-[#383838] rounded-xl px-2.5 py-2 text-xs text-white font-mono text-center focus:outline-none focus:border-[#438c6f] transition min-h-[44px]"
                             />
                           </div>
                         </div>
@@ -946,7 +1297,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                         <div className="sm:col-span-3">
                           <button
                             type="submit"
-                            className="w-full min-h-[44px] bg-gradient-to-r from-sky-600 via-sky-500 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-sky-500/25 transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                            className="w-full min-h-[44px] bg-[#24795e] hover:bg-[#1d634b] text-white rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-black/25 transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
                           >
                             <span>{t.startDesign}</span>
                             <ArrowRight className="w-4 h-4" style={{ transform: dir === 'rtl' ? 'rotate(180deg)' : 'none' }} />
@@ -955,7 +1306,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                       </div>
 
                       {/* Canvas Background Color Chooser */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-700/40 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#2c2c2c] text-xs">
                         <div className="flex items-center gap-2">
                           <span className="text-slate-300 text-xs font-semibold">{t.canvasBg}</span>
                           <div className="flex items-center gap-2">
@@ -973,7 +1324,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                                 onClick={() => setSelectedBg(c.color)}
                                 title={c.label}
                                 className={`w-7 h-7 rounded-full border transition hover:scale-110 shadow-sm ${
-                                  selectedBg === c.color ? 'ring-2 ring-sky-400 ring-offset-2 ring-offset-[#141E38] scale-110' : 'border-slate-600'
+                                  selectedBg === c.color ? 'ring-2 ring-[#438c6f] ring-offset-2 ring-offset-[#171717] scale-110' : 'border-slate-600'
                                 }`}
                                 style={{ backgroundColor: c.color }}
                               />
@@ -992,156 +1343,6 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                   </div>
                 </div>
               </section>
-
-              {/* Presets Catalog Section */}
-              <section className="space-y-4">
-                {/* Section Header & Filters */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#141E38] p-3.5 sm:p-4 rounded-2xl border border-slate-700/70">
-                  <div className="flex items-center gap-2.5 shrink-0 lg:max-w-[46%]">
-                    <div className="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
-                      <Maximize2 className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-white">
-                        {t.libraryTitle}
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
-                        {t.libraryDesc}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Search & Category Tabs */}
-                  <div className="flex flex-col sm:flex-row items-stretch lg:items-center gap-2">
-                    {/* Search Input */}
-                    <div className="relative min-w-[200px]">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute end-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={t.searchPlaceholder}
-                        className="w-full bg-[#0B132B] border border-slate-700 rounded-xl ps-8 pe-7 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
-                      />
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('')}
-                          className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Category Pills with counts */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs no-scrollbar">
-                      {[
-                        { id: 'all', label: t.catAll },
-                        { id: 'google-play', label: t.catGooglePlay },
-                        { id: 'social', label: t.catSocial },
-                        { id: 'video', label: t.catVideo }
-                      ].map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setSelectedCategory(cat.id)}
-                          className={`px-3 py-1.5 rounded-xl text-[11px] font-medium whitespace-nowrap transition min-h-[34px] flex items-center gap-1.5 ${
-                            selectedCategory === cat.id
-                              ? 'bg-sky-500 text-white font-bold shadow-sm'
-                              : 'bg-[#0B132B] text-slate-400 hover:text-white border border-slate-700/60'
-                          }`}
-                        >
-                          <span>{cat.label}</span>
-                          <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
-                            selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {getCategoryCount(cat.id)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Grid of Dimension Preset Cards */}
-                {filteredPresets.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl bg-[#141E38] border border-dashed border-slate-700/80 space-y-3">
-                    <Maximize2 className="w-8 h-8 text-slate-500 mx-auto" />
-                    <p className="text-sm font-semibold text-slate-300">{t.noResults}</p>
-                    <button
-                      type="button"
-                      onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
-                      className="text-xs text-sky-400 hover:underline font-bold"
-                    >
-                      {t.resetFilters}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5">
-                    {filteredPresets.map((preset) => {
-                      const isGp = preset.category === 'google-play';
-                      const isVideo = preset.category === 'video';
-                      const isSocial = preset.category === 'social';
-
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => onSelectPreset(preset)}
-                          className="p-3 sm:p-4 rounded-2xl bg-[#141E38]/90 hover:bg-[#192444] border border-slate-700/80 hover:border-sky-400/90 transition-all duration-200 text-start flex items-center gap-3.5 group shadow-sm hover:shadow-xl hover:shadow-sky-500/5 hover:-translate-y-0.5 active:scale-[0.98] w-full"
-                        >
-                          <PresetSilhouette
-                            width={preset.width}
-                            height={preset.height}
-                            category={preset.category}
-                            icon={preset.icon}
-                          />
-
-                          <div className="flex-1 min-w-0 flex flex-col justify-between h-full gap-2">
-                            <div>
-                              <div className="flex items-center justify-between gap-1.5 mb-1">
-                                <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition truncate">
-                                  {lang === 'ar' ? preset.titleAr : preset.title}
-                                </h4>
-
-                                {isGp && (
-                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[9px] font-mono border border-emerald-500/30 shrink-0 font-bold">
-                                    Google Play
-                                  </span>
-                                )}
-                                {isVideo && (
-                                  <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 text-[9px] font-mono border border-rose-500/30 shrink-0 font-bold">
-                                    YouTube
-                                  </span>
-                                )}
-                                {isSocial && (
-                                  <span className="px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400 text-[9px] font-mono border border-pink-500/30 shrink-0 font-bold">
-                                    Social
-                                  </span>
-                                )}
-                              </div>
-
-                              <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
-                                {lang === 'ar' ? (preset.descriptionAr || preset.description) : (preset.description || preset.descriptionAr)}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-700/60">
-                              <span dir="ltr" className="text-[11px] sm:text-xs font-mono font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-md border border-sky-500/20">
-                                {preset.width} × {preset.height} px
-                              </span>
-                              <span dir="ltr" className="text-[10px] font-mono text-slate-400 bg-[#0B132B] px-2 py-0.5 rounded-md border border-slate-700/70">
-                                {preset.aspectRatio}
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
                 </div>
               )}
             </div>
@@ -1149,15 +1350,14 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
 
           {/* SECTION 3: Saved Graphic Projects (المحفوظات — مشاريع استوديو التصميم فقط) */}
           {(activeTab === 'projects' ||
-            (activeTab === 'create' &&
-              (designSection === 'all' || designSection === 'saved'))) && (
+            (activeTab === 'create' && designSection === 'saved')) && (
             <div
               className="space-y-4 animate-in fade-in duration-200"
               data-testid="graphic-saved-projects"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#141E38] p-4 rounded-2xl border border-slate-700/70">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#171717] p-4 rounded-2xl border border-[#2c2c2c]">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-sky-400" />
+                  <Clock className="w-5 h-5 text-[#85ccac]" />
                   <div>
                     <h3 className="text-sm font-bold text-white">
                       {lang === 'ar'
@@ -1179,9 +1379,9 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                       <input
                         type="text"
                         value={projectSearch}
-                        onChange={(e) => setProjectSearch(e.target.value)}
+                        onChange={(e) => { setProjectSearch(e.target.value); setProjectDisplayLimit(24); }}
                         placeholder={t.searchProjects}
-                        className="w-full bg-[#0B132B] border border-slate-700 rounded-xl ps-8 pe-4 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                        className="w-full bg-[#202020] border border-[#383838] rounded-xl ps-8 pe-4 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f]"
                       />
                     </div>
                   )}
@@ -1191,10 +1391,10 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                       <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <select
                         value={projectSort}
-                        onChange={(e) => setProjectSort(e.target.value as 'newest' | 'oldest' | 'name')}
+                        onChange={(e) => { setProjectSort(e.target.value as 'newest' | 'oldest' | 'name'); setProjectDisplayLimit(24); }}
                         aria-label={t.sortProjects}
                         title={t.sortProjects}
-                        className="w-full sm:w-auto bg-[#0B132B] border border-slate-700 rounded-xl ps-3 pe-9 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500 cursor-pointer appearance-none"
+                        className="w-full sm:w-auto bg-[#202020] border border-[#383838] rounded-xl ps-3 pe-9 py-1.5 text-xs text-white focus:outline-none focus:border-[#438c6f] cursor-pointer appearance-none"
                       >
                         <option value="newest">{t.sortNewest}</option>
                         <option value="oldest">{t.sortOldest}</option>
@@ -1206,8 +1406,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                   {designProjects.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setActiveTab('create')}
-                      className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold hover:bg-sky-500/25 hover:text-white transition shrink-0"
+                      onClick={() => openDesignSection('dimensions')}
+                      className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#24795e]/15 border border-[#438c6f]/50 text-[#85ccac] text-xs font-bold hover:bg-[#24795e]/25 hover:text-white transition shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{t.newDesign}</span>
@@ -1217,8 +1417,8 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
               </div>
 
               {designProjects.length === 0 ? (
-                <div className="p-12 text-center rounded-3xl bg-[#141E38] border border-dashed border-slate-700/80 space-y-4">
-                  <div className="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center mx-auto">
+                <div className="p-12 text-center rounded-3xl bg-[#171717] border border-dashed border-[#383838] space-y-4">
+                  <div className="w-16 h-16 rounded-2xl bg-[#24795e]/15 border border-[#438c6f]/30 text-[#85ccac] flex items-center justify-center mx-auto">
                     <FolderOpen className="w-8 h-8" />
                   </div>
                   <div className="max-w-md mx-auto space-y-1">
@@ -1229,39 +1429,43 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('create')}
-                    className="px-6 py-2.5 bg-gradient-to-r from-sky-600 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold shadow-lg shadow-sky-500/20 transition cursor-pointer"
+                    onClick={() => openDesignSection('dimensions')}
+                    className="px-6 py-2.5 bg-[#24795e] hover:bg-[#1d634b] text-white rounded-xl text-xs font-bold shadow-lg shadow-black/25 transition cursor-pointer"
                   >
                     {t.createNow}
                   </button>
                 </div>
               ) : filteredProjects.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl bg-[#141E38] border border-slate-700 space-y-2">
+                <div className="p-8 text-center rounded-2xl bg-[#171717] border border-[#2c2c2c] space-y-2">
                   <p className="text-sm text-slate-300">{t.noProjectResults} "{projectSearch}"</p>
                   <button
                     type="button"
-                    onClick={() => setProjectSearch('')}
-                    className="text-xs text-sky-400 hover:underline font-bold"
+                    onClick={() => { setProjectSearch(''); setProjectDisplayLimit(24); }}
+                    className="text-xs text-[#85ccac] hover:underline font-bold"
                   >
                     {t.clearSearch}
                   </button>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {filteredProjects.map((p) => (
+                  {displayedProjects.map((p) => (
                     <div
                       key={p.id}
-                      className="group rounded-2xl bg-[#141E38] border border-slate-700/80 hover:border-sky-400 overflow-hidden transition shadow-lg flex flex-col justify-between"
+                      className="group dc-saved-project-card rounded-2xl bg-[#171717] border border-[#2c2c2c] hover:border-[#438c6f] overflow-hidden transition shadow-lg flex flex-col justify-between"
                     >
                       {/* Thumbnail Preview */}
-                      <div
+                      <button
+                        type="button"
                         onClick={() => onOpenProject(p)}
-                        className="relative aspect-[4/3] bg-[#070D1E] bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:14px_14px] cursor-pointer overflow-hidden flex items-center justify-center border-b border-slate-800"
+                        aria-label={`${t.continueEditing}: ${p.title}`}
+                        className="relative aspect-[4/3] w-full bg-[#101010] bg-[radial-gradient(#262626_1px,transparent_1px)] [background-size:14px_14px] cursor-pointer overflow-hidden flex items-center justify-center border-b border-[#2c2c2c]"
                       >
                         {p.thumbnail ? (
                           <img
                             src={p.thumbnail}
-                            alt={p.title}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-contain p-3 group-hover:scale-105 transition duration-300"
                           />
                         ) : (
@@ -1279,22 +1483,22 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                         )}
 
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center backdrop-blur-xs">
-                          <span className="px-4 py-2 bg-sky-500 text-white text-xs font-bold rounded-xl shadow-lg transform group-hover:scale-105 transition">
+                          <span className="px-4 py-2 bg-[#24795e] text-white text-xs font-bold rounded-xl shadow-lg transform group-hover:scale-105 transition">
                             {t.continueEditing}
                           </span>
                         </div>
-                      </div>
+                      </button>
 
                       {/* Metadata & Actions */}
                       <div className="p-3.5 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <h4
                             onClick={() => onOpenProject(p)}
-                            className="text-xs sm:text-sm font-bold text-white truncate cursor-pointer hover:text-sky-300 transition flex-1"
+                            className="text-xs sm:text-sm font-bold text-white truncate cursor-pointer hover:text-[#85ccac] transition flex-1"
                           >
                             {p.title}
                           </h4>
-                          <span className="text-[10px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20 shrink-0">
+                          <span className="text-[10px] font-mono text-[#85ccac] bg-[#24795e]/15 px-2 py-0.5 rounded border border-[#438c6f]/40 shrink-0">
                             {p.packaging
                               ? `${p.packaging.size.width}×${p.packaging.size.height}×${p.packaging.size.depth} mm`
                               : p.pages && p.pages.length > 1
@@ -1303,7 +1507,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-slate-700/60">
+                        <div className="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-[#2c2c2c]">
                           <span>{new Date(p.updatedAt || p.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')}</span>
 
                           <div className="flex items-center gap-1.5">
@@ -1311,7 +1515,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                               type="button"
                               onClick={() => handleDuplicateProject(p)}
                               title={t.duplicateProject}
-                              className="p-1.5 text-slate-400 hover:text-sky-300 hover:bg-slate-800 rounded-lg transition"
+                              className="p-1.5 text-slate-400 hover:text-[#85ccac] hover:bg-[#2a2a2a] rounded-lg transition"
                             >
                               <Copy className="w-3.5 h-3.5" />
                             </button>
@@ -1319,7 +1523,7 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                               type="button"
                               onClick={() => handleDeleteProject(p.id)}
                               title={t.deleteProject}
-                              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition"
+                              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-[#2a2a2a] rounded-lg transition"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1328,6 +1532,18 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+              {displayedProjects.length < filteredProjects.length && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setProjectDisplayLimit((limit) => limit + 24)}
+                    className="dc-show-more-projects"
+                  >
+                    {lang === 'ar' ? 'عرض المزيد من المشاريع' : 'Show more designs'}
+                    <span dir="ltr">{displayedProjects.length} / {filteredProjects.length}</span>
+                  </button>
                 </div>
               )}
             </div>

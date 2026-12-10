@@ -17,6 +17,13 @@ const types = new Set([
   "image",
   "group",
 ]);
+const googlePlayAssetTypes = new Set([
+  "app-icon",
+  "feature-graphic",
+  "phone-screenshot",
+  "tablet-7-screenshot",
+  "tablet-10-screenshot",
+]);
 export function parseProjectFile(raw: unknown): ProjectItem {
   const file = raw as any;
   if (!file || file.format !== "unitool-designcraft" || file.version !== 1)
@@ -135,6 +142,9 @@ export function parseProjectFile(raw: unknown): ProjectItem {
         x: Number.isFinite(pg.x) ? pg.x : 0,
         y: Number.isFinite(pg.y) ? pg.y : 0,
         canvasData: pg.canvasData,
+        ...(googlePlayAssetTypes.has(pg.googlePlayAssetType)
+          ? { googlePlayAssetType: pg.googlePlayAssetType }
+          : {}),
       };
     });
   }
@@ -253,6 +263,7 @@ export async function portableProject(
           x: pg.x,
           y: pg.y,
           canvasData: data,
+          googlePlayAssetType: pg.googlePlayAssetType,
         });
       } else {
         const clonedData = JSON.parse(JSON.stringify(pg.canvasData || { background: "#FFFFFF", objects: [] }));
@@ -267,6 +278,7 @@ export async function portableProject(
           x: pg.x,
           y: pg.y,
           canvasData: clonedData,
+          googlePlayAssetType: pg.googlePlayAssetType,
         });
       }
     }

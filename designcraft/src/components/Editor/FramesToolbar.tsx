@@ -103,7 +103,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
       ref={rootRef}
       id="floating-frames-bar"
       dir={isAr ? 'rtl' : 'ltr'}
-      className="dc-frames-bar absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-[#141E38]/95 border border-slate-700/80 rounded-xl px-1.5 py-1 shadow-xl backdrop-blur-md max-w-[calc(100%-16px)] whitespace-nowrap"
+      className="dc-frames-bar absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-[#2c2c2c]/95 border border-[#3e3e3e] rounded-xl px-1.5 py-1 shadow-xl backdrop-blur-md max-w-[calc(100%-16px)] whitespace-nowrap"
       role="region"
       aria-label={isAr ? 'إدارة التصاميم داخل مساحة الرسم' : 'Canvas frames manager'}
     >
@@ -116,16 +116,16 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
             setAddMenuOpen(false);
             setListMenuOpen((v) => !v);
           }}
-          className="h-7 px-2 inline-flex items-center gap-1.5 rounded-lg text-[11px] font-semibold text-slate-200 hover:bg-slate-800/80 transition max-w-[155px] sm:max-w-[210px]"
+          className="h-7 px-2 inline-flex items-center gap-1.5 rounded-lg text-[11px] font-semibold text-slate-200 hover:bg-[#383838] transition max-w-[155px] sm:max-w-[210px]"
           title={isAr ? 'التبديل بين التصاميم' : 'Switch between frames'}
           aria-expanded={listMenuOpen}
         >
-          <Hash className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+          <Hash className="w-3.5 h-3.5 text-[#85ccac] shrink-0" />
           <span className="truncate">{activeFrame?.title || (isAr ? 'تصميم 1' : 'Frame 1')}</span>
           <span
             dir="ltr"
             data-testid="frames-count-badge"
-            className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 shrink-0"
+            className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-[#24795e]/20 text-[#85ccac] shrink-0"
           >
             {activeIndex + 1}/{frames.length}
           </span>
@@ -135,7 +135,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
         {listMenuOpen && (
           <div
             data-testid="frames-dropdown"
-            className="dc-frames-popover absolute top-full mt-2 start-0 w-64 max-w-[88vw] max-h-72 overflow-y-auto rounded-xl bg-[#0F1730] border border-slate-700 shadow-2xl p-1.5 space-y-1 z-30"
+            className="dc-frames-popover absolute top-full mt-2 start-0 w-64 max-w-[88vw] max-h-72 overflow-y-auto rounded-xl bg-[#2c2c2c] border border-[#3e3e3e] shadow-2xl p-1.5 space-y-1 z-30"
           >
             <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold text-slate-400">
               <span>{isAr ? `التصاميم في اللوحة (${frames.length})` : `Frames on board (${frames.length})`}</span>
@@ -155,8 +155,8 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                   key={frame.id}
                   className={`flex items-center gap-1 rounded-lg p-1 border transition ${
                     active
-                      ? 'bg-sky-500/15 border-sky-400/70 text-white'
-                      : 'border-transparent hover:bg-slate-800/80 text-slate-300'
+                      ? 'bg-[#24795e]/20 border-[#438c6f] text-white'
+                      : 'border-transparent hover:bg-[#383838] text-slate-300'
                   }`}
                 >
                   <button
@@ -167,7 +167,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                     }}
                     className="flex-1 min-w-0 flex items-center gap-1.5 text-start px-1 py-0.5 text-xs"
                   >
-                    <Hash className={`w-3 h-3 shrink-0 ${active ? 'text-sky-400' : 'text-slate-500'}`} />
+                    <Hash className={`w-3 h-3 shrink-0 ${active ? 'text-[#85ccac]' : 'text-slate-500'}`} />
                     <span className="truncate font-semibold">{frame.title}</span>
                     <span dir="ltr" className="text-[9px] font-mono text-slate-400 shrink-0 ms-auto">
                       {Math.round(frame.width)}×{Math.round(frame.height)}
@@ -207,8 +207,8 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
           type="button"
           data-testid="add-frame-btn"
           onClick={handleOpenAdd}
-          className="h-7 px-2.5 inline-flex items-center gap-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition shadow-sm"
-          title={isAr ? 'إضافة تصميم جديد في مساحة الرسم (Frame)' : 'Add new frame to canvas'}
+          className="h-7 px-2.5 inline-flex items-center gap-1 rounded-lg bg-[#24795e] hover:bg-[#1d634b] text-white text-[11px] font-bold transition shadow-sm"
+          title={isAr ? 'إضافة تصميم جديد في مساحة الرسم' : 'Add new frame to canvas'}
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{isAr ? 'إضافة تصميم' : 'Add Frame'}</span>
@@ -217,11 +217,11 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
         {addMenuOpen && (
           <div
             data-testid="add-frame-popover"
-            className="dc-frames-popover absolute top-full mt-2 start-0 sm:start-auto sm:end-0 w-80 max-w-[92vw] max-h-[75dvh] overflow-y-auto rounded-2xl bg-[#0F1730] border border-slate-700 shadow-2xl p-3 space-y-3 z-30"
+            className="dc-frames-popover absolute top-full mt-2 start-0 sm:start-auto sm:end-0 w-80 max-w-[92vw] max-h-[75dvh] overflow-y-auto rounded-2xl bg-[#2c2c2c] border border-[#3e3e3e] shadow-2xl p-3 space-y-3 z-30"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="flex items-center justify-between border-b border-[#3e3e3e] pb-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-                <Hash className="w-3.5 h-3.5 text-sky-400" />
+                <Hash className="w-3.5 h-3.5 text-[#85ccac]" />
                 <span>{isAr ? 'إضافة تصميم إلى مساحة الرسم' : 'Add Frame to Canvas'}</span>
               </div>
               <button
@@ -247,12 +247,12 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                   });
                   setAddMenuOpen(false);
                 }}
-                className="p-2 rounded-xl border border-slate-700/80 bg-[#141E38] hover:border-sky-400 text-start transition"
+                className="p-2 rounded-xl border border-[#3e3e3e] bg-[#383838] hover:border-[#438c6f] text-start transition"
               >
                 <div className="text-[11px] font-bold text-white">
                   {isAr ? 'نفس المقاس الحالي' : 'Same Size Frame'}
                 </div>
-                <div dir="ltr" className="text-[10px] font-mono text-sky-400">
+                <div dir="ltr" className="text-[10px] font-mono text-[#85ccac]">
                   {Math.round(activeFrame?.width || 1080)} × {Math.round(activeFrame?.height || 1080)} px
                 </div>
               </button>
@@ -264,7 +264,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                   if (activeFrame) onDuplicateFrame(activeFrame.id);
                   setAddMenuOpen(false);
                 }}
-                className="p-2 rounded-xl border border-slate-700/80 bg-[#141E38] hover:border-sky-400 text-start transition"
+                className="p-2 rounded-xl border border-[#3e3e3e] bg-[#383838] hover:border-[#438c6f] text-start transition"
               >
                 <div className="text-[11px] font-bold text-white">
                   {isAr ? 'تكرار التصميم الحالي' : 'Duplicate Current'}
@@ -281,7 +281,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                 setAddMenuOpen(false);
                 onOpenTemplatesToAdd();
               }}
-              className="w-full p-2 rounded-xl border border-dashed border-sky-500/50 bg-sky-950/25 hover:bg-sky-950/50 text-sky-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
+              className="w-full p-2 rounded-xl border border-dashed border-[#438c6f]/60 bg-[#24795e]/15 hover:bg-[#24795e]/30 text-[#85ccac] text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
             >
               <LayoutTemplate className="w-3.5 h-3.5" />
               <span>{isAr ? 'إضافة تصميم من القوالب الجاهزة' : 'Add Frame from Templates'}</span>
@@ -306,7 +306,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                       });
                       setAddMenuOpen(false);
                     }}
-                    className="px-2 py-1.5 rounded-lg border border-slate-800 bg-[#141E38]/80 hover:border-sky-400 text-start transition"
+                    className="px-2 py-1.5 rounded-lg border border-[#3e3e3e] bg-[#383838]/80 hover:border-[#438c6f] text-start transition"
                   >
                     <div className="text-[10px] font-bold text-slate-100 truncate">
                       {isAr ? preset.titleAr : preset.titleEn}
@@ -320,7 +320,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
             </div>
 
             {/* Custom Size Form */}
-            <form onSubmit={handleCreateCustom} className="space-y-2 pt-2 border-t border-slate-800">
+            <form onSubmit={handleCreateCustom} className="space-y-2 pt-2 border-t border-[#3e3e3e]">
               <div className="text-[10px] font-bold text-slate-400">
                 {isAr ? 'مقاس مخصص' : 'Custom Size'}
               </div>
@@ -330,7 +330,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                 onChange={(e) => setCustomTitle(e.target.value)}
                 placeholder={isAr ? 'اسم التصميم (اختياري)' : 'Frame title (optional)'}
                 aria-label={isAr ? 'اسم التصميم الجديد' : 'New frame title'}
-                className="w-full rounded-lg border border-slate-700 bg-[#141E38] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
+                className="w-full rounded-lg border border-[#3e3e3e] bg-[#383838] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#438c6f]"
               />
               <div className="grid grid-cols-3 gap-1.5 items-end">
                 <div>
@@ -342,7 +342,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                     aria-label={isAr ? 'عرض التصميم الجديد' : 'New frame width'}
                     value={customW}
                     onChange={(e) => setCustomW(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-[#141E38] px-2 py-1 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-lg border border-[#3e3e3e] bg-[#383838] px-2 py-1 text-xs text-white font-mono focus:outline-none focus:border-[#438c6f]"
                   />
                 </div>
                 <div>
@@ -354,7 +354,7 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                     aria-label={isAr ? 'ارتفاع التصميم الجديد' : 'New frame height'}
                     value={customH}
                     onChange={(e) => setCustomH(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-[#141E38] px-2 py-1 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-lg border border-[#3e3e3e] bg-[#383838] px-2 py-1 text-xs text-white font-mono focus:outline-none focus:border-[#438c6f]"
                   />
                 </div>
                 <div>
@@ -364,14 +364,14 @@ export const FramesToolbar: React.FC<FramesToolbarProps> = ({
                     aria-label={isAr ? 'لون خلفية التصميم الجديد' : 'New frame background'}
                     value={customBg}
                     onChange={(e) => setCustomBg(e.target.value)}
-                    className="w-full h-7 rounded-lg border border-slate-700 bg-[#141E38] cursor-pointer p-0.5"
+                    className="w-full h-7 rounded-lg border border-[#3e3e3e] bg-[#383838] cursor-pointer p-0.5"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 data-testid="create-custom-frame-submit"
-                className="w-full py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition"
+                className="w-full py-1.5 rounded-xl bg-[#24795e] hover:bg-[#1d634b] text-white text-xs font-bold transition"
               >
                 {isAr ? 'إنشاء وإضافة للوحة' : 'Create & Add Frame'}
               </button>

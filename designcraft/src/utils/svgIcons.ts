@@ -146,7 +146,7 @@ export const SVG_ICON_STRINGS: Record<string, string> = {
 };
 
 // Fallback vector SVG generator for any Lucide icon name
-export const getFallbackSvgForIcon = (iconName: string, color: string = '#38BDF8'): string => {
+export const getFallbackSvgForIcon = (iconName: string, color: string = '#24795E'): string => {
   if (SVG_ICON_STRINGS[iconName]) {
     return SVG_ICON_STRINGS[iconName].replace(/currentColor/g, color);
   }

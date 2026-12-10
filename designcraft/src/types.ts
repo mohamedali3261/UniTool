@@ -1,3 +1,10 @@
+export type GooglePlayAssetType =
+  | 'app-icon'
+  | 'feature-graphic'
+  | 'phone-screenshot'
+  | 'tablet-7-screenshot'
+  | 'tablet-10-screenshot';
+
 export type DimensionPresetCategory = 'google-play' | 'social' | 'covers' | 'video' | 'ads' | 'custom';
 
 export interface DimensionPreset {
@@ -22,6 +29,8 @@ export interface CanvasPage {
   y: number;
   canvasData?: any;
   thumbnail?: string;
+  /** Semantic Play Store asset type assigned by its source template. */
+  googlePlayAssetType?: GooglePlayAssetType;
 }
 
 export interface ProjectItem {
@@ -49,6 +58,7 @@ export type SidebarTabType =
   | 'images' 
   | 'ornaments' 
   | 'layers'
+  | 'design'
   | 'templates'
   | 'media'
   | 'background';

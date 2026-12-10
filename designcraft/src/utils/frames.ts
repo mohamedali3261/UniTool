@@ -1,5 +1,6 @@
 import type { CanvasPage, ProjectItem } from '../types';
 import type { DesignTemplate, TemplateObjectDef } from '../data/templates/types';
+import { fitTextBoxWidthToContent } from './textBoxBounds';
 
 export const FRAME_DEFAULT_GAP = 140;
 export const MAX_PROJECT_FRAMES = 50;
@@ -72,6 +73,7 @@ export function createInitialFrames(project: ProjectItem): CanvasPage[] {
           ? page.canvasData
           : fallbackData,
         thumbnail: page.thumbnail,
+        googlePlayAssetType: page.googlePlayAssetType,
       };
     });
   }
@@ -279,13 +281,13 @@ export function buildTemplateCanvasData(
   const scale = Math.min(cW / tpl.baseW, cH / tpl.baseH);
 
   const makeFill = (o: TemplateObjectDef, w: number, h: number) => {
-    if (!o.fill2) return o.fill || '#0284C7';
+    if (!o.fill2) return o.fill || '#24795E';
     return {
       type: 'linear',
       gradientUnits: 'pixels',
       coords: { x1: 0, y1: 0, x2: w, y2: h },
       colorStops: [
-        { offset: 0, color: o.fill || '#0284C7' },
+        { offset: 0, color: o.fill || '#24795E' },
         { offset: 1, color: o.fill2 },
       ],
     };
@@ -347,18 +349,28 @@ export function buildTemplateCanvasData(
 
     const fontSize = Math.max(10, (o.size ?? 0.06) * tpl.baseW * scale);
     const textWidth = Math.min(cW * 0.92, fontSize * 14);
-    const boxWidth = o.w ? Math.min(cW * 0.96, o.w * cW) : textWidth;
+    const maxTextWidth = o.w ? Math.min(cW * 0.96, o.w * cW) : textWidth;
+    const text = o.text || ' ';
+    const fontFamily = o.fontFamily || 'Cairo';
+    const fontWeight = o.fontWeight ?? 700;
+    const boxWidth = fitTextBoxWidthToContent({
+      text,
+      fontFamily,
+      fontWeight,
+      fontSize,
+      maxWidth: maxTextWidth,
+    });
     return {
       type: 'textbox',
       id,
-      text: o.text || ' ',
+      text,
       left,
       top,
       originX: 'center',
       originY: 'center',
-      fontFamily: o.fontFamily || 'Cairo',
+      fontFamily,
       fontSize,
-      fontWeight: o.fontWeight ?? 700,
+      fontWeight,
       fill: makeFill(o, boxWidth, fontSize * 1.35),
       textAlign: 'center',
       lineHeight: 1.3,
@@ -405,7 +417,8 @@ export function syncFramesToProject(
     !project.pages?.length &&
     frames[0].x === 0 &&
     frames[0].y === 0 &&
-    frames[0].title === project.title;
+    frames[0].title === project.title &&
+    !frames[0].googlePlayAssetType;
 
   return {
     ...project,

@@ -35,7 +35,7 @@ test('createInitialFrames builds single frame for legacy project and honors page
     ...legacy,
     id: 'p2',
     pages: [
-      { id: 'f1', title: 'Story', width: 1080, height: 1920, x: 0, y: 0, canvasData: { background: '#111111', objects: [] } },
+      { id: 'f1', title: 'Story', width: 1080, height: 1920, x: 0, y: 0, canvasData: { background: '#111111', objects: [] }, googlePlayAssetType: 'phone-screenshot' },
       { id: 'f2', title: 'Post', width: 1080, height: 1080, x: 1160, y: 0, canvasData: { background: '#222222', objects: [] } },
     ],
   };
@@ -43,6 +43,7 @@ test('createInitialFrames builds single frame for legacy project and honors page
   assert.equal(multiFrames.length, 2);
   assert.equal(multiFrames[1].title, 'Post');
   assert.equal(multiFrames[1].x, 1160);
+  assert.equal(multiFrames[0].googlePlayAssetType, 'phone-screenshot');
 
   // Packaging projects stay single-sheet even if pages exists
   const carton: ProjectItem = {
@@ -110,6 +111,12 @@ test('syncFramesToProject keeps legacy single-frame clean and persists multi-fra
   const single = createInitialFrames(base);
   const syncedSingle = syncFramesToProject(base, single, single[0].id);
   assert.equal(syncedSingle.pages, undefined);
+  const taggedSingle = syncFramesToProject(
+    base,
+    [{ ...single[0], width: 1080, height: 1920, googlePlayAssetType: 'phone-screenshot' }],
+    single[0].id,
+  );
+  assert.equal(taggedSingle.pages?.[0].googlePlayAssetType, 'phone-screenshot');
 
   const two: CanvasPage[] = [
     ...single,
@@ -132,7 +139,7 @@ test('parseProjectFile validates multi-frame pages and rejects unsafe URLs or ov
       canvasData: { background: '#ffffff', objects: [] },
       pages: [
         { id: 'f1', title: 'Post', width: 1080, height: 1080, x: 0, y: 0, canvasData: { background: '#ffffff', objects: [] } },
-        { id: 'f2', title: 'Story', width: 1080, height: 1920, x: 1160, y: 0, canvasData: { background: '#0f172a', objects: [{ type: 'rect', left: 20, top: 20, width: 100, height: 100 }] } },
+        { id: 'f2', title: 'Story', width: 1080, height: 1920, x: 1160, y: 0, canvasData: { background: '#0f172a', objects: [{ type: 'rect', left: 20, top: 20, width: 100, height: 100 }] }, googlePlayAssetType: 'phone-screenshot' },
       ],
     },
   });
@@ -140,6 +147,7 @@ test('parseProjectFile validates multi-frame pages and rejects unsafe URLs or ov
   assert.equal(parsed.pages?.length, 2);
   assert.equal(parsed.pages?.[1].width, 1080);
   assert.equal(parsed.pages?.[1].height, 1920);
+  assert.equal(parsed.pages?.[1].googlePlayAssetType, 'phone-screenshot');
 
   const unsafePage = JSON.stringify({
     format: 'unitool-designcraft',

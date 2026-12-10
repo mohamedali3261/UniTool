@@ -32,11 +32,11 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div
         id="shortcuts-modal"
-        className="relative w-full max-w-md bg-[#1C2541] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-md bg-[#171717] border border-[#383838] rounded-3xl shadow-2xl overflow-hidden flex flex-col"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/60 bg-[#0B132B]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#2e2e2e] bg-[#202020]">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-sky-500/10 text-sky-400">
+            <div className="p-2 rounded-xl bg-[#24795e]/20 text-[#85ccac]">
               <Keyboard className="w-5 h-5" />
             </div>
             <h2 className="text-sm font-bold text-white">{t.scTitle}</h2>
@@ -46,7 +46,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             onClick={onClose}
             aria-label={t.close}
             title={t.close}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#2c2c2c] transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -56,10 +56,10 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           {shortcuts.map((sc, i) => (
             <div
               key={i}
-              className="flex items-center justify-between p-2.5 rounded-xl bg-[#0B132B] border border-slate-800/80 text-xs"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-[#202020] border border-[#2e2e2e] text-xs"
             >
               <span className="text-slate-300">{sc.desc}</span>
-              <kbd className="px-2.5 py-1 bg-slate-800 border border-slate-700 rounded-lg text-[11px] font-mono text-sky-300 font-bold shadow-xs">
+              <kbd className="px-2.5 py-1 bg-[#2c2c2c] border border-[#383838] rounded-lg text-[11px] font-mono text-[#85ccac] font-bold shadow-xs">
                 {sc.key}
               </kbd>
             </div>

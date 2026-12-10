@@ -120,4 +120,5 @@ export const EXTRA_PROPS = [
   "fadeRight",
   "fadeRadial",
   "_originalSrc",
+  "responsiveConstraints",
 ];

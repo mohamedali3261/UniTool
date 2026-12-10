@@ -56,7 +56,7 @@ export function BrandSection({ canvas, ar, run }: Props) {
       <button
         disabled={brand.colors.length >= 8}
         onClick={() =>
-          setBrand({ ...brand, colors: [...brand.colors, "#0284c7"] })
+          setBrand({ ...brand, colors: [...brand.colors, "#24795e"] })
         }
       >
         {t(ar, "إضافة لون", "Add color")}
@@ -109,7 +109,7 @@ export function BrandSection({ canvas, ar, run }: Props) {
               localStorage.removeItem(BRAND_KEY);
               setBrand({
                 name: "My brand",
-                colors: ["#0284c7"],
+                colors: ["#24795e"],
                 font: "Cairo",
               });
             }, false)

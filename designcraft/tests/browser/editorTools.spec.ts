@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs/promises";
+import JSZip from "jszip";
 import { saveAndWait, storedProject, storedProjects } from "./helpers/storage";
 const base = process.env.DESIGN_QA_URL || "http://localhost:3000";
 test.beforeEach(async ({ page }) => {
@@ -414,3 +415,286 @@ test("shapes section offers 60+ patterned backgrounds, compact desktop modal, an
   await expect(page.locator("#editor-layout")).toBeVisible();
 });
 
+test("multiline template text selection bounds fit the rendered lines", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, []);
+  await page.getByRole("button", { name: "قوالب", exact: true }).first().click();
+
+  const template = page.locator('#dc-sidebar-drawer [data-template-id="quote-neon-dream"]');
+  await expect(template).toBeVisible();
+  await expect(template.locator('.dc-template-preview-art')).toBeVisible();
+  expect(await template.locator('.dc-template-preview-art > .absolute').count()).toBeGreaterThan(0);
+  await expect(template.locator('.dc-template-card__description')).toBeVisible();
+  await expect(template.locator('.dc-template-card__details')).toContainText('×');
+  await template.locator("button.group").click();
+  await saveAndWait(page, true);
+
+  const project = await storedProject(page, "Tools QA");
+  const quote = project.canvasData.objects.find(
+    (object: any) => object.type === "textbox" && object.text === "اصنع واقعًا\nلا يشبه\nغيرك",
+  );
+  expect(quote).toBeTruthy();
+  expect(quote.width).toBeLessThan(440);
+});
+
+test("increasing font size refits an older wide textbox around the text", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    {
+      type: "textbox",
+      text: "NŪRA",
+      left: 400,
+      top: 200,
+      width: 650,
+      fontSize: 61,
+      fontFamily: "Cairo",
+      fontWeight: 700,
+      textAlign: "center",
+      originX: "center",
+      originY: "center",
+      fill: "#831843",
+      styles: {},
+    },
+  ]);
+
+  const canvas = page.locator("canvas.upper-canvas");
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  const bounds = (await canvas.boundingBox())!;
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 3);
+  await page.locator("#editor-properties-panel").getByRole("button", { name: "120", exact: true }).click();
+  await saveAndWait(page, true);
+
+  const project = await storedProject(page, "Tools QA");
+  const text = project.canvasData.objects[0];
+  expect(text.fontSize).toBe(120);
+  expect(text.width).toBeLessThan(500);
+});
+test("corner scaling tightens an oversized legacy text selection", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    {
+      type: "textbox",
+      text: "NŪRA",
+      left: 400,
+      top: 200,
+      width: 650,
+      fontSize: 61,
+      fontFamily: "Cairo",
+      fontWeight: 700,
+      textAlign: "center",
+      originX: "center",
+      originY: "center",
+      fill: "#831843",
+      styles: {},
+    },
+  ]);
+
+  const canvas = page.locator("canvas.upper-canvas");
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  const bounds = (await canvas.boundingBox())!;
+  const zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 400 * zoom, bounds.y + 200 * zoom);
+
+  // Drag the bottom-right scale handle slightly outward; it should enlarge the
+  // letters without preserving the old 650px invisible text column.
+  const corner = {
+    x: bounds.x + (400 + 650 / 2) * zoom,
+    y: bounds.y + (200 + 36) * zoom,
+  };
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 40, corner.y + 20, { steps: 8 });
+  await page.mouse.up();
+
+  const project = await saved(page);
+  expect(project.canvasData.objects[0].width).toBeLessThan(400);
+});
+test("single-line text stays tight after widening its textbox handle", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    {
+      type: "textbox",
+      text: "NŪRA",
+      left: 400,
+      top: 200,
+      width: 650,
+      fontSize: 61,
+      fontFamily: "Cairo",
+      fontWeight: 700,
+      textAlign: "center",
+      originX: "center",
+      originY: "center",
+      fill: "#831843",
+      styles: {},
+    },
+  ]);
+
+  const canvas = page.locator("canvas.upper-canvas");
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  const bounds = (await canvas.boundingBox())!;
+  const zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 400 * zoom, bounds.y + 200 * zoom);
+  const middleRight = { x: bounds.x + (400 + 325) * zoom, y: bounds.y + 200 * zoom };
+  await page.mouse.move(middleRight.x, middleRight.y);
+  await page.mouse.down();
+  await page.mouse.move(middleRight.x + 40, middleRight.y, { steps: 8 });
+  await page.mouse.up();
+
+  const project = await saved(page);
+  expect(project.canvasData.objects[0].width).toBeLessThan(400);
+});
+
+test('selected objects distribute evenly and honor a fixed spacing value', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    { type: 'rect', left: 90, top: 100, width: 40, height: 30, fill: '#ef4444', strokeWidth: 0 },
+    { type: 'rect', left: 250, top: 260, width: 60, height: 40, fill: '#22c55e', strokeWidth: 0 },
+    { type: 'rect', left: 540, top: 440, width: 50, height: 20, fill: '#3b82f6', strokeWidth: 0 },
+  ]);
+
+  const canvas = page.locator('canvas.upper-canvas');
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  const bounds = (await canvas.boundingBox())!;
+  const zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 110 * zoom, bounds.y + 115 * zoom);
+  await page.keyboard.down('Shift');
+  await page.mouse.click(bounds.x + 280 * zoom, bounds.y + 280 * zoom);
+  await page.mouse.click(bounds.x + 565 * zoom, bounds.y + 450 * zoom);
+  await page.keyboard.up('Shift');
+
+  const horizontal = page.getByTestId('distribute-horizontal');
+  await expect(horizontal).toBeEnabled();
+  await horizontal.click();
+  let project = await saved(page);
+  expect(project.canvasData.objects.map((object: any) => object.left)).toEqual([90, 305, 540]);
+
+  await page.getByTestId('distribution-spacing-input').fill('24');
+  await page.getByTestId('distribute-vertical').click();
+  project = await saved(page);
+  expect(project.canvasData.objects.map((object: any) => object.top)).toEqual([100, 154, 218]);
+});
+
+test('template cards show the full artwork preview on desktop and mobile layouts', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await load(page, []);
+    await page.getByRole('button', { name: 'قوالب', exact: true }).filter({ visible: true }).first().click();
+
+    const panel = viewport.width < 768 ? page.locator('#mobile-sidebar-dock') : page.locator('#dc-sidebar-drawer');
+    for (const id of ['gp-phone-chat', 'youtube-neon-gaming']) {
+      const card = panel.locator(`[data-template-id="${id}"]`);
+      await expect(card).toBeVisible();
+      await expect(card.locator('.dc-template-card__description')).toBeVisible();
+      const stage = (await card.locator('.dc-template-preview-stage').boundingBox())!;
+      const art = (await card.locator('[data-theme-art]').boundingBox())!;
+      expect(art.x).toBeGreaterThanOrEqual(stage.x - 0.5);
+      expect(art.y).toBeGreaterThanOrEqual(stage.y - 0.5);
+      expect(art.x + art.width).toBeLessThanOrEqual(stage.x + stage.width + 0.5);
+      expect(art.y + art.height).toBeLessThanOrEqual(stage.y + stage.height + 0.5);
+    }
+  }
+});
+
+test('general design tools copy appearance across objects and persist reusable components', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    { type: 'rect', name: 'Source shape', left: 120, top: 120, width: 90, height: 60, fill: '#ef4444', stroke: '#111111', strokeWidth: 2 },
+    { type: 'circle', name: 'Target shape', left: 320, top: 120, width: 60, height: 60, fill: '#22c55e', stroke: '#ffffff', strokeWidth: 0 },
+  ]);
+  const canvas = page.locator('canvas.upper-canvas');
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  let bounds = (await canvas.boundingBox())!;
+  let zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 150 * zoom, bounds.y + 150 * zoom);
+  await page.getByRole('button', { name: 'تصميم', exact: true }).click();
+  const tools = page.getByTestId('design-tools-tab');
+  await expect(tools.getByTestId('copy-object-style')).toBeEnabled();
+  await expect(tools.getByTestId('auto-layout-selection')).toBeVisible();
+  await expect(tools.getByTestId('set-responsive-constraints')).toBeVisible();
+  await expect(tools.getByTestId('save-reusable-component')).toBeVisible();
+  await tools.getByTestId('copy-object-style').click();
+
+  bounds = (await canvas.boundingBox())!;
+  zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 350 * zoom, bounds.y + 150 * zoom);
+  await page.keyboard.press('Control+Shift+V');
+  let project = await saved(page);
+  expect(project.canvasData.objects[1].fill).toBe('#ef4444');
+  expect(project.canvasData.objects[1].left).toBe(320);
+  expect(project.canvasData.objects[1].width).toBe(60);
+
+  await tools.getByLabel('اسم المكون').fill('Reusable badge');
+  await tools.getByTestId('save-reusable-component').click();
+  const component = await page.evaluate(() => JSON.parse(localStorage.getItem('designcraft_components_v1') || '[]')[0]);
+  expect(component.name).toBe('Reusable badge');
+  expect(component.objects).toHaveLength(1);
+  await tools.getByTestId(`insert-component-${component.id}`).click();
+  project = await saved(page);
+  expect(project.canvasData.objects).toHaveLength(3);
+});
+
+test('selected vector elements export independently in a ZIP archive', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    { type: 'rect', name: 'Red badge', left: 140, top: 130, width: 110, height: 70, fill: '#ef4444', strokeWidth: 0 },
+    { type: 'circle', name: 'Blue dot', left: 360, top: 240, width: 70, height: 70, fill: '#3b82f6', strokeWidth: 0 },
+  ]);
+  const canvas = page.locator('canvas.upper-canvas');
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  const bounds = (await canvas.boundingBox())!;
+  const zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 195 * zoom, bounds.y + 165 * zoom);
+  await page.getByRole('button', { name: 'استيراد / تصدير', exact: true }).click();
+  await page.getByRole('button', { name: 'تصدير', exact: true }).first().click();
+  await expect(page.getByTestId('export-scope-selection')).toContainText('1');
+  await page.getByTestId('export-scope-selection').click();
+  await page.getByRole('button', { name: /SVG Vector/ }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'تحميل الصورة الآن', exact: true }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe('Tools-QA-elements.zip');
+  const archive = await JSZip.loadAsync(await fs.readFile((await download.path())!));
+  const files = Object.keys(archive.files).filter((name) => !archive.files[name].dir);
+  expect(files).toHaveLength(1);
+  expect(files[0]).toMatch(/Red-badge\.svg$/);
+  expect(await archive.file(files[0])!.async('string')).toContain('<svg');
+});
+
+test('design-wide color replacement and saved anchors respond to canvas resizing without drift', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await load(page, [
+    { type: 'rect', name: 'Responsive card', left: 700, top: 100, width: 50, height: 40, fill: '#ef4444', strokeWidth: 0 },
+  ]);
+  const canvas = page.locator('canvas.upper-canvas');
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBe(720);
+  const bounds = (await canvas.boundingBox())!;
+  const zoom = bounds.width / 800;
+  await page.mouse.click(bounds.x + 725 * zoom, bounds.y + 120 * zoom);
+  await page.getByRole('button', { name: 'تصميم', exact: true }).click();
+  const tools = page.getByTestId('design-tools-tab');
+  for (const [label, color] of [['اللون الأصلي', '#ef4444'], ['اللون البديل', '#123456']] as const) {
+    await tools.getByLabel(label).evaluate((element, nextColor) => {
+      const input = element as HTMLInputElement;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, nextColor);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, color);
+  }
+  await tools.getByTestId('replace-design-color').click();
+  await tools.getByLabel('أفقي').selectOption('right');
+  await tools.getByLabel('رأسي').selectOption('center');
+  await tools.getByTestId('set-responsive-constraints').click();
+  await page.locator('#editor-properties-panel').getByLabel('العرض').fill('1000');
+
+  let project = await saved(page);
+  expect(project.width).toBe(1000);
+  expect(project.canvasData.objects[0].fill).toBe('#123456');
+  expect(project.canvasData.objects[0].left).toBe(900);
+  expect(project.canvasData.objects[0].responsiveConstraints.x).toBe('right');
+  expect(project.canvasData.objects[0].responsiveConstraints.y).toBe('center');
+
+  await page.locator('#editor-properties-panel').getByLabel('العرض').fill('900');
+  project = await saved(page);
+  expect(project.width).toBe(900);
+  expect(project.canvasData.objects[0].left).toBe(800);
+});

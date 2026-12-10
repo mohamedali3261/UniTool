@@ -20,7 +20,7 @@ export const IconsModal: React.FC<IconsModalProps> = ({
   const isAr = lang === 'ar';
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
-  const [selectedColor, setSelectedColor] = useState('#38BDF8');
+  const [selectedColor, setSelectedColor] = useState('#24795E');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -55,17 +55,17 @@ export const IconsModal: React.FC<IconsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#1C2541] border border-sky-500/30 rounded-3xl w-full max-w-4xl h-[90vh] max-h-[720px] flex flex-col overflow-hidden shadow-2xl">
+      <div className="bg-[#171717] border border-[#383838] rounded-3xl w-full max-w-4xl h-[90vh] max-h-[720px] flex flex-col overflow-hidden shadow-2xl">
         {/* Modal Header */}
-        <div className="px-4 py-3 bg-[#0B132B] border-b border-slate-700/80 flex items-center justify-between shrink-0">
+        <div className="px-4 py-3 bg-[#202020] border-b border-[#2e2e2e] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30">
+            <div className="p-2 rounded-xl bg-[#24795e]/20 text-[#85ccac] border border-[#438c6f]/40">
               <SmilePlus className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
                 <span>{t.icTitle}</span>
-                <span className="text-[10px] bg-sky-500/20 text-sky-300 font-mono px-2 py-0.5 rounded-full border border-sky-500/30">
+                <span className="text-[10px] bg-[#24795e]/20 text-[#85ccac] font-mono px-2 py-0.5 rounded-full border border-[#438c6f]/40">
                   +{allIcons.length}
                 </span>
               </h2>
@@ -76,14 +76,14 @@ export const IconsModal: React.FC<IconsModalProps> = ({
             onClick={onClose}
             aria-label={t.close}
             title={t.close}
-            className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition"
+            className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-[#2c2c2c] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Search & Palette Bar */}
-        <div className="p-4 bg-[#0B132B]/60 border-b border-slate-800 space-y-3 shrink-0">
+        <div className="p-4 bg-[#1c1c1c] border-b border-[#2e2e2e] space-y-3 shrink-0">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
             {/* Search Input */}
             <div className="relative flex-1">
@@ -93,13 +93,13 @@ export const IconsModal: React.FC<IconsModalProps> = ({
                 placeholder={t.icSearchPlaceholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#0B132B] border border-slate-700/80 rounded-xl pr-10 pl-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full bg-[#202020] border border-[#383838] rounded-xl pr-10 pl-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f]"
               />
             </div>
 
             {/* Color Selector */}
-            <div className="flex items-center gap-2 bg-[#0B132B] p-1.5 rounded-xl border border-slate-800">
-              <Palette className="w-4 h-4 text-sky-400 shrink-0" />
+            <div className="flex items-center gap-2 bg-[#202020] p-1.5 rounded-xl border border-[#383838]">
+              <Palette className="w-4 h-4 text-[#85ccac] shrink-0" />
               <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                 {COLOR_PALETTES.solids.slice(0, 10).map((c) => (
                   <button
@@ -137,8 +137,8 @@ export const IconsModal: React.FC<IconsModalProps> = ({
               onClick={() => setActiveCategory('all')}
               className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition font-medium ${
                 activeCategory === 'all'
-                  ? 'bg-sky-500 text-white font-bold shadow-sm'
-                  : 'bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800'
+                  ? 'bg-[#24795e] text-white font-bold shadow-sm'
+                  : 'bg-[#202020] text-slate-400 hover:text-white border border-[#383838]'
               }`}
             >
               {t.icAll} ({allIcons.length})
@@ -150,8 +150,8 @@ export const IconsModal: React.FC<IconsModalProps> = ({
                 onClick={() => setActiveCategory(cat.category)}
                 className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition font-medium ${
                   activeCategory === cat.category
-                    ? 'bg-sky-500 text-white font-bold shadow-sm'
-                    : 'bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-[#24795e] text-white font-bold shadow-sm'
+                    : 'bg-[#202020] text-slate-400 hover:text-white border border-[#383838]'
                 }`}
               >
                 {isAr ? cat.categoryAr : cat.category} ({cat.icons.length})
@@ -180,7 +180,7 @@ export const IconsModal: React.FC<IconsModalProps> = ({
                 }}
                 title={ic.label}
                 aria-label={ic.label}
-                className="group aspect-square rounded-2xl bg-[#0B132B] hover:bg-[#131d38] border border-slate-800 hover:border-sky-400 transition flex flex-col items-center justify-center p-2 hover:scale-105 active:scale-95 shadow-sm"
+                className="group aspect-square rounded-2xl bg-[#202020] hover:bg-[#2a2a2a] border border-[#2e2e2e] hover:border-[#438c6f] transition flex flex-col items-center justify-center p-2 hover:scale-105 active:scale-95 shadow-sm"
               >
                 <div style={{ color: selectedColor }}>
                   <IconComponent className="w-6 h-6 transition-transform group-hover:scale-110" />

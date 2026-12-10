@@ -5,14 +5,14 @@ export const gpTab10Shopping: DesignTemplate = {
   cat: 'gp-tablet10',
   nameAr: 'تابلت 10 — تسوق',
   nameEn: '10" Tablet — Shopping',
-  descAr: 'لقطة 1600×2560 لمتجر بأربعة أعمدة منتجات وفئات',
-  descEn: '1600×2560 store screenshot with four product columns and categories',
+  descAr: 'لقطة تابلت 1080×1920 (9:16) لمتجر بأربعة أعمدة منتجات وفئات',
+  descEn: '1080×1920 portrait (9:16) store screenshot with four product columns and categories',
   isNew: true,
   exactSize: true,
   bg: '#1C1917',
   bg2: '#7C2D12',
-  baseW: 1600,
-  baseH: 2560,
+  baseW: 1080,
+  baseH: 1920,
   objects: [
     { type: 'circle', x: 0.5, y: 0.1, size: 1, fill: '#F97316', opacity: 0.14 },
 

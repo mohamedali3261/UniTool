@@ -31,7 +31,7 @@ export function loadBrand(): BrandKit {
   } catch {
     return {
       name: "My brand",
-      colors: ["#0284c7", "#0f172a", "#ffffff"],
+      colors: ["#24795e", "#171717", "#ffffff"],
       font: "Cairo",
     };
   }

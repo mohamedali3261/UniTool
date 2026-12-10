@@ -9,7 +9,12 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, useMe
 import { useDcLang } from '../../hooks/useDcLang';
 import { fabric } from 'fabric';
 import { ActiveObjectProperties, CanvasPage, SidebarTabType } from '../../types';
-import { initFabricDefaults } from '../../utils/fabricHelpers';
+import {
+  applyObjectSelectionMetrics,
+  applySelectionControlMetrics,
+  initFabricDefaults,
+} from '../../utils/fabricHelpers';
+import { fitTextboxObjectToContent } from '../../utils/textBoxBounds';
 import { computeBoardBounds, snapFramePosition } from '../../utils/frames';
 import {
   ZoomIn,
@@ -401,6 +406,9 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       backgroundColor: backgroundColor || '#FFFFFF',
       preserveObjectStacking: true,
       selection: true,
+      selectionColor: 'rgba(36, 121, 94, 0.14)',
+      selectionBorderColor: '#24795E',
+      selectionLineWidth: 1.5,
       targetFindTolerance: 2,
       stopContextMenu: true,
       fireRightClick: true,
@@ -437,6 +445,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         return;
       }
 
+      applyObjectSelectionMetrics(active, (canvas as any).__selectionUiScale || 1);
       setHasSelection(true);
       const rawType = active.type || 'object';
       setSelectedType(rawType);
@@ -513,13 +522,30 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       setHasSelection(false);
       onSelectionChange(null);
     });
-    canvas.on('object:modified', () => {
+    canvas.on('object:modified', (event: any) => {
+      const target = event?.target;
+      const corner = event?.transform?.corner;
+      const isSingleUnwrappedText =
+        target?.type === 'textbox' &&
+        !/[\r\n]/.test(String(target.text || '')) &&
+        Array.isArray(target._textLines) &&
+        target._textLines.length === 1;
+      if (
+        target?.type === 'textbox' &&
+        (['tl', 'tr', 'bl', 'br'].includes(corner) || isSingleUnwrappedText) &&
+        fitTextboxObjectToContent(target)
+      ) {
+        applyObjectSelectionMetrics(target, (canvas as any).__selectionUiScale || 1);
+        canvas.requestRenderAll();
+      }
       updateSelection();
       onLayersUpdate();
       onRecordHistory();
     });
     canvas.on('object:added', (event) => {
-      if (event.target) event.target.padding = 0;
+      if (event.target) {
+        applyObjectSelectionMetrics(event.target, (canvas as any).__selectionUiScale || 1);
+      }
       if (event.target?.type === 'image') event.target.perPixelTargetFind = true;
       if (!(canvas as any).__studioInitializing) onLayersUpdate();
     });
@@ -705,7 +731,9 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       artboardWrapperRef.current.style.height = `${cssH}px`;
     }
     (canvas as any).__displayZoom = zoom;
+    const uiScale = Math.max(1, renderZoom / Math.max(0.05, zoom));
     canvas.setZoom(renderZoom);
+    applySelectionControlMetrics(canvas, uiScale);
 
     const commitAnchor = pendingCommitAnchorRef.current;
     pendingCommitAnchorRef.current = null;
@@ -1350,10 +1378,10 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
               : 'h-[18px] px-1'
         } ${
           isActive
-            ? 'is-active-frame-header text-sky-300 bg-[#0d192e]/90 border border-sky-500/40'
+            ? 'is-active-frame-header text-[#85ccac] bg-[#172821]/90 border border-[#438c6f]/45'
             : collidesAbove
-              ? 'text-slate-200 bg-slate-900/75 border border-white/15'
-              : 'text-slate-400 hover:text-slate-100 bg-transparent border border-transparent hover:bg-[#121826]/75'
+              ? 'text-slate-200 bg-[#262626]/85 border border-white/15'
+              : 'text-slate-400 hover:text-slate-100 bg-transparent border border-transparent hover:bg-[#2a2a2a]/80'
         }`}
         title={`${frame.title} (${formatCanvasDimension(frame.width)}×${formatCanvasDimension(frame.height)}) — ${
           lang === 'ar' ? 'اسحب لتحريك اللوحة، انقر للتحديد، انقر مرتين لإعادة التسمية' : 'Drag to move frame, click to select, double-click to rename'
@@ -1373,7 +1401,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
               if (e.key === 'Escape') setEditingFrameId(null);
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            className="bg-slate-950/90 text-white border border-sky-400 rounded px-1 py-0 text-[10px] min-w-0 flex-1 outline-none"
+            className="bg-[#1e1e1e] text-white border border-[#438c6f] rounded px-1 py-0 text-[10px] min-w-0 flex-1 outline-none"
           />
         ) : (
           <span
@@ -1460,7 +1488,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       onMouseDownCapture={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      className={`dc-canvas-workspace flex-1 h-full overflow-auto bg-[#070D1E] flex items-start justify-start ${
+      className={`dc-canvas-workspace flex-1 h-full overflow-auto bg-[#1e1e1e] flex items-start justify-start ${
         isMultiFrame ? 'p-10 pt-24 sm:p-12 sm:pt-24 pb-28 md:pb-20' : 'p-3 sm:p-8 pb-20 md:pb-8'
       } relative select-none ${
         isPanMode || isSpacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : ''
@@ -1513,7 +1541,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
                 className={`dc-inactive-frame rounded-md overflow-hidden shadow-[0_18px_40px_-15px_rgba(0,0,0,0.65)] ring-1 transition-shadow cursor-pointer ${
                   dropHighlightFrameId === frame.id
                     ? 'ring-2 ring-emerald-400 shadow-[0_0_0_4px_rgba(16,185,129,0.28)]'
-                    : 'ring-white/15 hover:ring-sky-400/70'
+                    : 'ring-white/15 hover:ring-[#438c6f]/70'
                 }`}
               >
                 {previewSrc ? (
@@ -1559,7 +1587,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
             backgroundColor: backgroundColor || '#FFFFFF',
           }}
           className={`relative shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.15)] rounded-md overflow-hidden transition-shadow touch-none ${
-            isMultiFrame ? 'is-multi-active ring-2 ring-[#0d99ff]' : 'ring-1 ring-black/10'
+            isMultiFrame ? 'is-multi-active ring-2 ring-[#24795e]' : 'ring-1 ring-black/10'
           }`}
         >
           <canvas ref={canvasRef} />

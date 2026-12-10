@@ -61,19 +61,19 @@ export const PresetSilhouette: React.FC<PresetSilhouetteProps> = ({
         }
         if (icon === 'Facebook') {
           return {
-            wrapperBorder: 'group-hover:border-blue-400/60',
-            frameBg: 'bg-blue-950/30',
-            frameBorder: 'border-blue-500/50',
-            iconColor: 'text-blue-400',
-            glow: 'shadow-blue-500/10'
+            wrapperBorder: 'group-hover:border-emerald-400/60',
+            frameBg: 'bg-emerald-950/30',
+            frameBorder: 'border-emerald-500/50',
+            iconColor: 'text-emerald-400',
+            glow: 'shadow-emerald-500/10'
           };
         }
         return {
-          wrapperBorder: 'group-hover:border-sky-400/60',
-          frameBg: 'bg-sky-950/30',
-          frameBorder: 'border-sky-500/50',
-          iconColor: 'text-sky-400',
-          glow: 'shadow-sky-500/10'
+          wrapperBorder: 'group-hover:border-[#438c6f]',
+          frameBg: 'bg-[#24795e]/15',
+          frameBorder: 'border-[#438c6f]/60',
+          iconColor: 'text-[#85ccac]',
+          glow: 'shadow-black/10'
         };
       case 'video':
         return {
@@ -85,11 +85,11 @@ export const PresetSilhouette: React.FC<PresetSilhouetteProps> = ({
         };
       default:
         return {
-          wrapperBorder: 'group-hover:border-sky-400/60',
-          frameBg: 'bg-slate-900/60',
-          frameBorder: 'border-sky-500/40',
-          iconColor: 'text-sky-400',
-          glow: 'shadow-sky-500/10'
+          wrapperBorder: 'group-hover:border-[#438c6f]',
+          frameBg: 'bg-[#202020]',
+          frameBorder: 'border-[#438c6f]/50',
+          iconColor: 'text-[#85ccac]',
+          glow: 'shadow-black/10'
         };
     }
   };
@@ -155,7 +155,7 @@ export const PresetSilhouette: React.FC<PresetSilhouetteProps> = ({
     if (isSquare) {
       return (
         <div className="w-full h-full flex flex-col items-center justify-center p-1">
-          <div className="w-full h-full rounded-sm border border-dashed border-sky-400/40 flex items-center justify-center">
+          <div className="w-full h-full rounded-sm border border-dashed border-[#438c6f]/60 flex items-center justify-center">
             <Sparkles className={`w-3 h-3 ${theme.iconColor}`} />
           </div>
         </div>
@@ -187,10 +187,10 @@ export const PresetSilhouette: React.FC<PresetSilhouetteProps> = ({
 
   return (
     <div
-      className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#070D1E] border border-slate-800 p-1.5 flex items-center justify-center relative overflow-hidden shrink-0 shadow-inner transition-colors duration-200 ${theme.wrapperBorder} ${className}`}
+      className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#101010] border border-[#2c2c2c] p-1.5 flex items-center justify-center relative overflow-hidden shrink-0 shadow-inner transition-colors duration-200 ${theme.wrapperBorder} ${className}`}
     >
       {/* Subtle blueprint grid background */}
-      <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:6px_6px] opacity-50 pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(#2c2c2c_1px,transparent_1px)] [background-size:6px_6px] opacity-50 pointer-events-none" />
 
       {/* Miniature Canvas Frame matching actual Aspect Ratio */}
       <div

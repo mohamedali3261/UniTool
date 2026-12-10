@@ -89,7 +89,20 @@ test.describe('Mobile In-Flow Sidebar Dock, TopBar Cleanup, Mobile Preview Sizin
     //    keeping the canvas visible & uncovered above the dock
     const bottomNav = page.locator('#mobile-bottom-nav');
     for (const tabLabel of ['مكتبة', 'قوالب', 'النصوص', 'الأشكال', 'الخلفية', 'الطبقات']) {
-      await bottomNav.getByRole('button', { name: tabLabel, exact: true }).click();
+      if (tabLabel === 'الخلفية') {
+        const moreButton = bottomNav.getByRole('button', { name: 'المزيد', exact: true });
+        await moreButton.click();
+        await expect(moreButton).toHaveAttribute('aria-expanded', 'true');
+        const moreMenu = page.locator('#mobile-nav-more-menu');
+        await expect(moreMenu).toBeVisible();
+        const menuBounds = (await moreMenu.boundingBox())!;
+        expect(menuBounds.x).toBeGreaterThanOrEqual(0);
+        expect(menuBounds.x + menuBounds.width).toBeLessThanOrEqual(390);
+        await moreMenu.getByRole('button', { name: tabLabel, exact: true }).click();
+        await expect(moreButton).toHaveAttribute('aria-expanded', 'false');
+      } else {
+        await bottomNav.getByRole('button', { name: tabLabel, exact: true }).click();
+      }
       const dock = page.locator('#mobile-sidebar-dock');
       await expect(dock).toBeVisible();
 
@@ -207,8 +220,20 @@ test.describe('Mobile In-Flow Sidebar Dock, TopBar Cleanup, Mobile Preview Sizin
     await modal.getByRole('button', { name: 'لامع' }).click();
     await expect(modal.getByRole('button', { name: 'مطفي' })).toBeVisible();
 
-    // Phone frame mode also fits cleanly inside mobile PreviewModal without overflowing
+    // Phone frame mode matches the inset-screen dark device reference and stays in bounds.
     await modal.getByTestId('preview-mode-mobile').click();
+    const phoneDevice = modal.getByTestId('preview-mobile-device');
+    const phoneScreen = modal.getByTestId('preview-mobile-screen');
+    await expect(phoneDevice).toBeVisible();
+    await expect(phoneScreen).toBeVisible();
+    await expect(modal.getByTestId('preview-mobile-camera')).toBeVisible();
+    const deviceBounds = (await phoneDevice.boundingBox())!;
+    const screenBounds = (await phoneScreen.boundingBox())!;
+    expect(screenBounds.x).toBeGreaterThan(deviceBounds.x);
+    expect(screenBounds.y).toBeGreaterThan(deviceBounds.y);
+    expect(screenBounds.x + screenBounds.width).toBeLessThan(deviceBounds.x + deviceBounds.width);
+    expect(screenBounds.y + screenBounds.height).toBeLessThan(deviceBounds.y + deviceBounds.height);
+
     const bodyOverflow = await modal.locator('.dc-preview-modal__body > div').evaluate((el) => ({
       scrollH: el.scrollHeight,
       clientH: el.clientHeight,

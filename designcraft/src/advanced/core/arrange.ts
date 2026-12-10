@@ -2,14 +2,22 @@ import { fabric } from "fabric";
 import { isCartonGuide } from "../../packaging/boundary";
 export type Alignment =
   "left" | "center" | "right" | "top" | "middle" | "bottom";
+export type DistributionAxis = "horizontal" | "vertical";
 export interface Rect {
   left: number;
   top: number;
   width: number;
   height: number;
 }
-export function distributePositions(boxes: Rect[], axis: "x" | "y") {
+export function distributePositions(
+  boxes: Rect[],
+  axis: "x" | "y",
+  requestedGap?: number,
+) {
   if (boxes.length < 3) throw Error("Select at least three objects");
+  if (requestedGap !== undefined && (!Number.isFinite(requestedGap) || requestedGap < 0)) {
+    throw Error("Spacing must be a non-negative finite number");
+  }
   const p = axis === "x" ? "left" : "top",
     dim = axis === "x" ? "width" : "height";
   const sorted = boxes
@@ -17,7 +25,7 @@ export function distributePositions(boxes: Rect[], axis: "x" | "y") {
     .sort((a, b) => a[p] - b[p]);
   const first = sorted[0],
     last = sorted.at(-1)!;
-  const gap =
+  const gap = requestedGap ??
     (last[p] + last[dim] - first[p] - sorted.reduce((n, b) => n + b[dim], 0)) /
     (sorted.length - 1);
   let cursor = first[p];
@@ -55,6 +63,7 @@ export function arrange(
   canvas: fabric.Canvas,
   action: Alignment | "distributeX" | "distributeY",
   relative: "canvas" | "selection",
+  requestedGap?: number,
 ) {
   const objects = selection(canvas, action.startsWith("distribute") ? 3 : 1);
   canvas.discardActiveObject();
@@ -62,7 +71,7 @@ export function arrange(
     const boxes = objects.map((o) => o.getBoundingRect(true, true));
     if (action.startsWith("distribute")) {
       const axis = action === "distributeX" ? "x" : "y";
-      for (const change of distributePositions(boxes, axis)) {
+      for (const change of distributePositions(boxes, axis, requestedGap)) {
         const o = objects[change.index];
         o.set(
           axis === "x" ? "left" : "top",

@@ -163,7 +163,7 @@ export function CartonResizeDialog({
             </h2>
             <p>
               {ar
-                ? "اكتب المقاسات بالـ سم (cm) أو الـ مم (mm): تتكيف الخلفيات والأوجه تلقائياً مع الحفاظ على النصوص والصور."
+                ? "اكتب المقاسات بالسنتيمتر أو المليمتر: تتكيف الخلفيات والأوجه تلقائياً مع الحفاظ على النصوص والصور."
                 : "Enter dimensions in cm or mm: backgrounds adapt to the new faces while text and images stay proportional."}
             </p>
           </div>

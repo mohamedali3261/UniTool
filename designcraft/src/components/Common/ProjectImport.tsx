@@ -29,7 +29,7 @@ export function ProjectImport({
         type="button"
         disabled={busy}
         onClick={() => ref.current?.click()}
-        className="px-3 py-2 text-xs text-white rounded-lg border border-sky-700 bg-slate-900"
+        className="px-3 py-2 text-xs text-white rounded-lg border border-[#438c6f] bg-[#171717]"
       >
         {busy
           ? ar

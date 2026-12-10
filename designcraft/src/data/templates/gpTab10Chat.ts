@@ -5,14 +5,14 @@ export const gpTab10Chat: DesignTemplate = {
   cat: 'gp-tablet10',
   nameAr: 'تابلت 10 — محادثات',
   nameEn: '10" Tablet — Chat',
-  descAr: 'لقطة 1600×2560 لمحادثات بشاشة مقسومة وقائمة واسعة',
-  descEn: '1600×2560 split-view chat screenshot with a wide inbox list',
+  descAr: 'لقطة تابلت 1080×1920 (9:16) لمحادثات بشاشة مقسومة وقائمة واسعة',
+  descEn: '1080×1920 portrait (9:16) split-view chat screenshot with a wide inbox list',
   isNew: true,
   exactSize: true,
   bg: '#0F172A',
   bg2: '#1E1B4B',
-  baseW: 1600,
-  baseH: 2560,
+  baseW: 1080,
+  baseH: 1920,
   objects: [
     { type: 'circle', x: 0.5, y: 0.1, size: 1, fill: '#38BDF8', opacity: 0.12 },
 

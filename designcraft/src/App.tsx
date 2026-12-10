@@ -38,8 +38,8 @@ export default function App() {
     document.documentElement.dir = dir;
     document.title =
       lang === 'ar'
-        ? 'DesignCraft - مصمم الجرافيك'
-        : 'DesignCraft - Graphic Designer | UniTool';
+        ? 'استوديو التصميم — UniTool'
+        : 'Design Studio — UniTool';
   }, [lang, dir]);
 
   // Keep the open-tab list across reloads; the full project data stays in storage.
@@ -240,7 +240,7 @@ export default function App() {
   };
 
   return (
-    <main dir={dir} className={`dc-studio-root min-h-screen bg-[#070D1E] text-slate-100 font-sans antialiased selection:bg-sky-500 selection:text-white ${theme==='light'?'packaging-daylight':''}`} >
+    <main dir={dir} className={`dc-studio-root min-h-screen bg-[#101010] text-slate-100 font-sans antialiased selection:bg-[#24795e] selection:text-white ${theme==='light'?'packaging-daylight':''}`} >
       {currentView === 'dashboard' && (
         <NewDesignScreen
           onSelectPreset={handleSelectPreset}

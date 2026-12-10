@@ -4,6 +4,7 @@ import { deviceRasterBudget, rasterWithinBudget } from './rasterBudget';
 import { fabric } from 'fabric';
 import { SVG_ICON_STRINGS, getFallbackSvgForIcon } from './svgIcons';
 import { ProjectItem } from '../types';
+import { fitTextBoxWidthToContent } from './textBoxBounds';
 
 let styleHandlersInstalled = false;
 let clearContextGuardInstalled = false;
@@ -31,23 +32,79 @@ function installClearContextGuard() {
 }
 
 
+export const BASE_SELECTION_CORNER_SIZE = 11;
+export const BASE_SELECTION_TOUCH_CORNER_SIZE = 24;
+export const BASE_SELECTION_BORDER_SCALE = 1.75;
+export const BASE_SELECTION_MTR_OFFSET_Y = -28;
+export const SELECTION_ACCENT_COLOR = '#24795E';
+export const SELECTION_BORDER_COLOR = '#2D8A6B';
+
+/**
+ * Keep Fabric selection outlines, corner handles, touch hitboxes, and rotation
+ * stem visually constant in CSS pixels even when the canvas backstore is scaled
+ * above CSS dimensions (enableRetinaScaling = false with high-res renderZoom).
+ */
+export function applyObjectSelectionMetrics(obj: fabric.Object | null | undefined, uiScale: number) {
+  if (!obj) return;
+  const s = Math.max(1, Number.isFinite(uiScale) ? uiScale : 1);
+  obj.cornerColor = SELECTION_ACCENT_COLOR;
+  obj.cornerStrokeColor = '#FFFFFF';
+  obj.borderColor = SELECTION_BORDER_COLOR;
+  obj.cornerStyle = 'circle';
+  obj.transparentCorners = false;
+  obj.padding = 0;
+  obj.cornerSize = Math.round(BASE_SELECTION_CORNER_SIZE * s);
+  obj.touchCornerSize = Math.round(BASE_SELECTION_TOUCH_CORNER_SIZE * s);
+  obj.borderScaleFactor = +(BASE_SELECTION_BORDER_SCALE * s).toFixed(2);
+  obj.borderDashArray = [+(4.5 * s).toFixed(1), +(3.5 * s).toFixed(1)];
+  if ((obj as any).controls?.mtr) {
+    (obj as any).controls.mtr.offsetY = -Math.round(Math.abs(BASE_SELECTION_MTR_OFFSET_Y) * s);
+  }
+  if (typeof obj.setCoords === 'function') {
+    obj.setCoords();
+  }
+}
+
+export function applySelectionControlMetrics(canvas: fabric.Canvas | null | undefined, uiScale: number) {
+  const s = Math.max(1, Number.isFinite(uiScale) ? uiScale : 1);
+  fabric.Object.prototype.transparentCorners = false;
+  fabric.Object.prototype.cornerColor = SELECTION_ACCENT_COLOR;
+  fabric.Object.prototype.cornerStrokeColor = '#FFFFFF';
+  fabric.Object.prototype.borderColor = SELECTION_BORDER_COLOR;
+  fabric.Object.prototype.cornerStyle = 'circle';
+  fabric.Object.prototype.padding = 0;
+  fabric.Object.prototype.cornerSize = Math.round(BASE_SELECTION_CORNER_SIZE * s);
+  fabric.Object.prototype.touchCornerSize = Math.round(BASE_SELECTION_TOUCH_CORNER_SIZE * s);
+  fabric.Object.prototype.borderScaleFactor = +(BASE_SELECTION_BORDER_SCALE * s).toFixed(2);
+  fabric.Object.prototype.borderDashArray = [+(4.5 * s).toFixed(1), +(3.5 * s).toFixed(1)];
+  if ((fabric.Object.prototype as any).controls?.mtr) {
+    (fabric.Object.prototype as any).controls.mtr.offsetY = -Math.round(Math.abs(BASE_SELECTION_MTR_OFFSET_Y) * s);
+  }
+  if (!canvas) return;
+  (canvas as any).__selectionUiScale = s;
+  canvas.selectionColor = 'rgba(36, 121, 94, 0.14)';
+  canvas.selectionBorderColor = SELECTION_ACCENT_COLOR;
+  canvas.selectionLineWidth = +(1.5 * s).toFixed(2);
+  canvas.targetFindTolerance = Math.round(4 * s);
+  const objects = typeof canvas.getObjects === 'function' ? canvas.getObjects() : [];
+  for (const obj of objects) {
+    applyObjectSelectionMetrics(obj, s);
+  }
+  const active = typeof canvas.getActiveObject === 'function' ? canvas.getActiveObject() : null;
+  if (active) {
+    applyObjectSelectionMetrics(active, s);
+  }
+}
+
 // Configure Fabric default control styling and safe text style handlers
 export const initFabricDefaults = () => {
   installClearContextGuard();
   const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
   (fabric as any).perfLimitSizeTotal = isNarrow ? 4194304 : 16777216;
   (fabric as any).maxCacheSideLimit = 4096;
-  fabric.Object.prototype.transparentCorners = false;
-  fabric.Object.prototype.cornerColor = '#0284C7';
-  fabric.Object.prototype.cornerStrokeColor = '#FFFFFF';
-  fabric.Object.prototype.borderColor = '#38BDF8';
-  fabric.Object.prototype.cornerSize = 12;
-  fabric.Object.prototype.cornerStyle = 'circle';
-  fabric.Object.prototype.borderScaleFactor = 2;
-  fabric.Object.prototype.borderDashArray = [4, 4];
-  fabric.Object.prototype.padding = 0;
   fabric.Object.prototype.hasBorders = true;
   fabric.Object.prototype.hasControls = true;
+  applySelectionControlMetrics(null, 1);
 
   // Safe prototype default for styles
   if (fabric.Text) {
@@ -127,14 +184,14 @@ export const addRectangleToCanvas = (
 ) => {
   const { width: cWidth, height: cHeight, centerLeft, centerTop } = getDesignMetrics(canvas);
 
-  const fill = typeof options === 'string' ? options : options.fill || '#0284C7';
+  const fill = typeof options === 'string' ? options : options.fill || '#24795E';
   const rx =
     typeof options === 'object' && options.rx !== undefined
       ? options.rx
       : typeof options === 'object' && options.rounded
       ? 24
       : 0;
-  const stroke = typeof options === 'object' && options.stroke ? options.stroke : '#38BDF8';
+  const stroke = typeof options === 'object' && options.stroke ? options.stroke : '#438C6F';
 
   const w = Math.min(Math.round(cWidth * 0.4), 320);
   const h = Math.min(Math.round(cHeight * 0.3), 220);
@@ -161,13 +218,13 @@ export const addRectangleToCanvas = (
 
   canvas.add(rect);
   canvas.setActiveObject(rect);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return rect;
 };
 
 export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: string } | string = {}) => {
   const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
-  const fill = typeof options === 'string' ? options : options.fill || '#0077B6';
+  const fill = typeof options === 'string' ? options : options.fill || '#24795E';
   const radius = Math.min(Math.round(cWidth * 0.18), 120);
 
   const circle = new fabric.Circle({
@@ -177,7 +234,7 @@ export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: strin
     originY: 'center',
     radius,
     fill,
-    stroke: '#48CAE4',
+    stroke: '#438C6F',
     strokeWidth: 2,
     shadow: new fabric.Shadow({
       color: 'rgba(0, 0, 0, 0.15)',
@@ -189,13 +246,13 @@ export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: strin
 
   canvas.add(circle);
   canvas.setActiveObject(circle);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return circle;
 };
 
 export const addTriangleToCanvas = (canvas: fabric.Canvas, options: { fill?: string } | string = {}) => {
   const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
-  const fill = typeof options === 'string' ? options : options.fill || '#4F46E5';
+  const fill = typeof options === 'string' ? options : options.fill || '#24795E';
   const w = Math.min(Math.round(cWidth * 0.3), 200);
 
   const triangle = new fabric.Triangle({
@@ -206,13 +263,13 @@ export const addTriangleToCanvas = (canvas: fabric.Canvas, options: { fill?: str
     width: w,
     height: Math.round(w * 0.9),
     fill,
-    stroke: '#818CF8',
+    stroke: '#85CCAC',
     strokeWidth: 2
   });
 
   canvas.add(triangle);
   canvas.setActiveObject(triangle);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return triangle;
 };
 
@@ -246,16 +303,16 @@ export const addStarToCanvas = (canvas: fabric.Canvas, options: { fill?: string 
 
   canvas.add(star);
   canvas.setActiveObject(star);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return star;
 };
 
-export const addLineToCanvas = (canvas: fabric.Canvas, stroke: string = '#0284C7') => {
+export const addLineToCanvas = (canvas: fabric.Canvas, stroke: string = '#24795E') => {
   const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
   const lineLen = Math.min(Math.round(cWidth * 0.4), 260);
 
   const line = new fabric.Line([centerLeft - lineLen / 2, centerTop, centerLeft + lineLen / 2, centerTop], {
-    stroke: typeof stroke === 'string' ? stroke : '#0284C7',
+    stroke: typeof stroke === 'string' ? stroke : '#24795E',
     strokeWidth: 4,
     strokeLineCap: 'round',
     originX: 'center',
@@ -264,18 +321,18 @@ export const addLineToCanvas = (canvas: fabric.Canvas, stroke: string = '#0284C7
 
   canvas.add(line);
   canvas.setActiveObject(line);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return line;
 };
 
-export const addArrowToCanvas = (canvas: fabric.Canvas, stroke: string = '#0284C7') => {
+export const addArrowToCanvas = (canvas: fabric.Canvas, stroke: string = '#24795E') => {
   const { centerLeft, centerTop } = getDesignMetrics(canvas);
   const path = new fabric.Path('M 0 10 L 140 10 M 120 0 L 140 10 L 120 20', {
     left: centerLeft,
     top: centerTop,
     originX: 'center',
     originY: 'center',
-    stroke: typeof stroke === 'string' ? stroke : '#0284C7',
+    stroke: typeof stroke === 'string' ? stroke : '#24795E',
     strokeWidth: 5,
     fill: '',
     strokeLineCap: 'round',
@@ -286,7 +343,7 @@ export const addArrowToCanvas = (canvas: fabric.Canvas, stroke: string = '#0284C
 
   canvas.add(path);
   canvas.setActiveObject(path);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return path;
 };
 
@@ -319,7 +376,7 @@ export const addBadgeToCanvas = (canvas: fabric.Canvas, options: { fill?: string
 
   canvas.add(badge);
   canvas.setActiveObject(badge);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return badge;
 };
 
@@ -343,7 +400,7 @@ export const addHeartToCanvas = (canvas: fabric.Canvas, options: { fill?: string
 
   canvas.add(heart);
   canvas.setActiveObject(heart);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return heart;
 };
 
@@ -397,24 +454,36 @@ export const addTextToCanvas = (
   }
 
   const fontSize = opts.fontSize || Math.min(Math.round(cWidth * 0.05), 48);
+  const fontFamily = opts.fontFamily || 'Cairo';
+  const fontWeight = opts.fontWeight ?? 400;
+  const fontStyle = opts.fontStyle || 'normal';
+  const maxTextWidth = Math.min(cWidth * 0.8, 600);
+  const textboxWidth = fitTextBoxWidthToContent({
+    text: textString,
+    fontFamily,
+    fontSize,
+    fontWeight,
+    fontStyle,
+    maxWidth: maxTextWidth,
+  });
 
   const textbox = new fabric.Textbox(textString, {
     left: centerLeft,
     top: centerTop,
     originX: 'center',
     originY: 'center',
-    fontFamily: opts.fontFamily || 'Cairo',
+    fontFamily,
     fontSize,
-    fontWeight: opts.fontWeight ?? 400,
+    fontWeight,
     fill: textColor,
     textAlign: 'center',
     lineHeight: 1.2,
     styles: {},
-    fontStyle: opts.fontStyle || 'normal',
+    fontStyle,
     underline: false, overline: false, linethrough: false, stroke: null, strokeWidth: 0, shadow: null, charSpacing: 0,
     textBackgroundColor: opts.backgroundColor || '',
     splitByGrapheme: false,
-    width: Math.min(cWidth * 0.8, 600)
+    width: textboxWidth
   });
 
   if (opts.shadow) {
@@ -424,7 +493,7 @@ export const addTextToCanvas = (
 
   canvas.add(textbox);
   canvas.setActiveObject(textbox);
-  canvas.renderAll();
+  canvas.requestRenderAll();
   return textbox;
 };
 
@@ -449,7 +518,7 @@ const parseCssShadow = (css: string): fabric.Shadow | null => {
 export const addIconToCanvas = (
   canvas: fabric.Canvas,
   iconName: string,
-  color: string = '#0284C7'
+  color: string = '#24795E'
 ) => {
   if (!canvas || !iconName) return;
   const svgStr = SVG_ICON_STRINGS[iconName] || getFallbackSvgForIcon(iconName, color);
@@ -496,7 +565,7 @@ export const addIconToCanvas = (
 
         canvas.add(loadedObject);
         canvas.setActiveObject(loadedObject);
-        canvas.renderAll();
+        canvas.requestRenderAll();
       } catch (err) {
         console.error('Error grouping SVG icon elements:', err);
       }
@@ -549,8 +618,8 @@ export const addImageToCanvas = (
         originY: 'center',
         scaleX: scale,
         scaleY: scale,
-        cornerColor: '#0284C7',
-        borderColor: '#38BDF8',
+        cornerColor: SELECTION_ACCENT_COLOR,
+        borderColor: SELECTION_BORDER_COLOR,
         shadow: new fabric.Shadow({
           color: 'rgba(0,0,0,0.2)',
           blur: 14,
@@ -562,7 +631,7 @@ export const addImageToCanvas = (
 
       canvas.add(fabricImage);
       canvas.setActiveObject(fabricImage);
-      canvas.renderAll();
+      canvas.requestRenderAll();
     } catch (err) {
       console.error('Error adding image to canvas:', err);
     }
@@ -602,7 +671,7 @@ export const addImageToCanvas = (
       });
       canvas.add(group);
       canvas.setActiveObject(group);
-      canvas.renderAll();
+      canvas.requestRenderAll();
     } catch (e) {
       console.error('Error adding image fallback:', e);
     }
@@ -616,7 +685,7 @@ export const bringForward = (canvas: fabric.Canvas) => {
   const active = canvas.getActiveObject();
   if (active) {
     canvas.bringForward(active);
-    canvas.renderAll();
+    canvas.requestRenderAll();
   }
 };
 
@@ -624,7 +693,7 @@ export const sendBackwards = (canvas: fabric.Canvas) => {
   const active = canvas.getActiveObject();
   if (active) {
     canvas.sendBackwards(active);
-    canvas.renderAll();
+    canvas.requestRenderAll();
   }
 };
 
@@ -632,7 +701,7 @@ export const bringToFront = (canvas: fabric.Canvas) => {
   const active = canvas.getActiveObject();
   if (active) {
     canvas.bringToFront(active);
-    canvas.renderAll();
+    canvas.requestRenderAll();
   }
 };
 
@@ -640,7 +709,7 @@ export const sendToBack = (canvas: fabric.Canvas) => {
   const active = canvas.getActiveObject();
   if (active) {
     canvas.sendToBack(active);
-    canvas.renderAll();
+    canvas.requestRenderAll();
   }
 };
 
@@ -676,7 +745,7 @@ export const alignObject = (
       break;
   }
   active.setCoords();
-  canvas.renderAll();
+  canvas.requestRenderAll();
 };
 
 // Duplicate Active Object
@@ -702,7 +771,7 @@ export const duplicateActiveObject = (canvas: fabric.Canvas) => {
       canvas.add(cloned);
     }
     canvas.setActiveObject(cloned);
-    canvas.renderAll();
+    canvas.requestRenderAll();
   });
 };
 
@@ -721,7 +790,7 @@ export const deleteActiveObject = (canvas: fabric.Canvas) => {
     if (!canRemove(active)) return;
     canvas.remove(active);
   }
-  canvas.renderAll();
+  canvas.requestRenderAll();
 };
 
 // Apply custom selective corner clipping and edge masking to an Image
@@ -1187,7 +1256,7 @@ export const addSvgShapeToCanvas = (
   canvas: fabric.Canvas,
   svgPath: string,
   viewBox: string = '0 0 200 200',
-  fillColor: string = '#0284C7',
+  fillColor: string = '#24795E',
   strokeColor: string = '',
   strokeWidth: number = 0
 ) => {
@@ -1199,7 +1268,7 @@ export const addSvgShapeToCanvas = (
   const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
   const targetScale = Math.max(0.5, Math.min(cWidth / 500, 2.2));
 
-  const fillVal = fillColor === 'none' ? 'none' : (fillColor || '#0284C7');
+  const fillVal = fillColor === 'none' ? 'none' : (fillColor || '#24795E');
   const strokeVal = strokeColor || 'none';
   const strokeW = strokeWidth || 0;
 
@@ -1222,7 +1291,7 @@ export const addSvgShapeToCanvas = (
           });
           canvas.add(pathObj);
           canvas.setActiveObject(pathObj);
-          canvas.renderAll();
+          canvas.requestRenderAll();
         } catch (pathErr) {
           console.error('Failed to create fabric.Path fallback:', pathErr);
         }
@@ -1244,7 +1313,7 @@ export const addSvgShapeToCanvas = (
 
         canvas.add(loadedObject);
         canvas.setActiveObject(loadedObject);
-        canvas.renderAll();
+        canvas.requestRenderAll();
       } catch (err) {
         console.error('Error grouping SVG shape elements:', err);
       }
@@ -1290,7 +1359,6 @@ export const setCanvasPatternBackground = (
         } as any);
         canvas.backgroundImage = undefined;
         canvas.setBackgroundColor(pattern as any, () => {
-          canvas.renderAll();
           canvas.requestRenderAll();
           if (onComplete) onComplete();
         });
@@ -1338,7 +1406,7 @@ export const setCanvasWallpaperBackground = (
         canvas.setBackgroundImage(
           img,
           () => {
-            canvas.renderAll();
+            canvas.requestRenderAll();
             if (onComplete) onComplete();
           },
           {
@@ -1359,20 +1427,25 @@ export const setCanvasWallpaperBackground = (
   }
 };
 
-// Add interactive Mobile Phone Frame Mockup to canvas
+// Add a dark titanium phone mockup with a clean image drop-zone to the canvas.
 export const addMobilePhoneMockupToCanvas = (
   canvas: fabric.Canvas,
-  screenImageUrl?: string
+  screenImageUrl?: string,
+  placeholderText = 'Drop image'
 ) => {
   if (!canvas) return;
 
-  const { centerLeft, centerTop } = getDesignMetrics(canvas);
-  const phoneWidth = 320;
-  const phoneHeight = 640;
-  const screenW = 296;
-  const screenH = 616;
+  const { width: designWidth, height: designHeight, centerLeft, centerTop } = getDesignMetrics(canvas);
+  const baseWidth = 320;
+  const baseHeight = 640;
+  const scale = Math.max(0.1, Math.min(1, (designWidth * 0.82) / baseWidth, (designHeight * 0.82) / baseHeight));
+  const phoneWidth = baseWidth * scale;
+  const phoneHeight = baseHeight * scale;
+  const screenWidth = phoneWidth * 0.93;
+  const screenHeight = phoneHeight * 0.96;
+  const screenRadiusX = screenWidth * 0.055;
+  const screenRadiusY = screenHeight * 0.026;
 
-  // Outer phone chassis / bezel
   const chassis = new fabric.Rect({
     left: centerLeft,
     top: centerTop,
@@ -1380,100 +1453,171 @@ export const addMobilePhoneMockupToCanvas = (
     originY: 'center',
     width: phoneWidth,
     height: phoneHeight,
-    fill: '#090D16',
-    stroke: '#38BDF8',
-    strokeWidth: 4,
-    rx: 48,
-    ry: 48,
+    fill: new fabric.Gradient({
+      type: 'linear',
+      gradientUnits: 'pixels',
+      coords: {
+        x1: phoneWidth * 0.85,
+        y1: 0,
+        x2: phoneWidth * 0.15,
+        y2: phoneHeight,
+      },
+      colorStops: [
+        { offset: 0, color: '#2a2a2e' },
+        { offset: 1, color: '#18181b' },
+      ],
+    }),
+    stroke: 'rgba(255, 255, 255, 0.08)',
+    strokeWidth: Math.max(0.8, scale),
+    rx: phoneWidth * 0.08,
+    ry: phoneHeight * 0.04,
     shadow: new fabric.Shadow({
-      color: 'rgba(0, 0, 0, 0.45)',
-      blur: 24,
+      color: 'rgba(0, 0, 0, 0.55)',
+      blur: 28 * scale,
       offsetX: 0,
-      offsetY: 12
-    })
+      offsetY: 8 * scale,
+    }),
   });
 
-  // Dynamic island / Camera notch
-  const island = new fabric.Rect({
+  const screen = new fabric.Rect({
     left: centerLeft,
-    top: centerTop - (phoneHeight / 2) + 24,
+    top: centerTop,
     originX: 'center',
     originY: 'center',
-    width: 90,
-    height: 24,
-    fill: '#000000',
-    rx: 12,
-    ry: 12
+    width: screenWidth,
+    height: screenHeight,
+    fill: '#111111',
+    stroke: '#000000',
+    strokeWidth: Math.max(1, scale),
+    rx: screenRadiusX,
+    ry: screenRadiusY,
+    selectable: false,
+    evented: false,
   });
 
-  const defaultImg = screenImageUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80';
+  const camera = new fabric.Ellipse({
+    left: centerLeft,
+    top: centerTop - phoneHeight / 2 + phoneHeight * 0.015 + phoneHeight * 0.014 / 2,
+    originX: 'center',
+    originY: 'center',
+    width: phoneWidth * 0.03,
+    height: phoneHeight * 0.014,
+    fill: '#0d0d0f',
+    stroke: 'rgba(255, 255, 255, 0.06)',
+    strokeWidth: Math.max(0.6, scale),
+    selectable: false,
+    evented: false,
+  });
 
-  const imgEl = new Image();
-  imgEl.crossOrigin = 'anonymous';
-  imgEl.onload = () => {
+  const makeDropZone = (): fabric.Object[] => {
+    const iconSize = screenWidth * 0.09;
+    const gap = screenWidth * 0.025;
+    const fontSize = screenWidth * 0.048;
+    const label = new fabric.Text(placeholderText, {
+      left: centerLeft,
+      top: 0,
+      originX: 'center',
+      originY: 'top',
+      fontFamily: 'Cairo',
+      fontSize,
+      fontWeight: 500,
+      fill: 'rgba(255, 255, 255, 0.5)',
+      charSpacing: -10,
+      textAlign: 'center',
+      selectable: false,
+      evented: false,
+    });
+    const contentHeight = iconSize + gap + (label.height || fontSize * 1.3);
+    const iconTop = centerTop - contentHeight / 2;
+    label.set({ top: iconTop + iconSize + gap });
+
+    const imageOutline = new fabric.Path(
+      'M16.329 12.658l-4.273-5.812c-.4-.543-1.212-.543-1.611 0l-3.319 4.514-1.444-1.964c-.4-.544-1.212-.544-1.611 0l-2.398 3.262c-.486.66-.014 1.592.806 1.592H15.523c.82 0 1.291-.932.806-1.592Z',
+      {
+        left: centerLeft,
+        top: iconTop + iconSize / 2,
+        originX: 'center',
+        originY: 'center',
+        scaleX: iconSize / 18,
+        scaleY: iconSize / 18,
+        fill: 'rgba(0, 0, 0, 0)',
+        stroke: 'rgba(255, 255, 255, 0.42)',
+        strokeWidth: 1.5 * scale,
+        strokeLineCap: 'round',
+        strokeLineJoin: 'round',
+        selectable: false,
+        evented: false,
+      },
+    );
+    const imageDot = new fabric.Circle({
+      left: centerLeft - iconSize / 2 + iconSize * (5.5 / 18),
+      top: iconTop + iconSize * (4 / 18),
+      originX: 'center',
+      originY: 'center',
+      radius: iconSize * (1.75 / 18),
+      fill: 'rgba(0, 0, 0, 0)',
+      stroke: 'rgba(255, 255, 255, 0.42)',
+      strokeWidth: 1.5 * scale,
+      selectable: false,
+      evented: false,
+    });
+    return [imageOutline, imageDot, label];
+  };
+
+  const addMockup = (screenContents: fabric.Object[]) => {
+    const mockup = new fabric.Group([chassis, screen, ...screenContents, camera], {
+      objectCaching: true,
+      subTargetCheck: false,
+    });
+    canvas.add(mockup);
+    canvas.setActiveObject(mockup);
+    canvas.requestRenderAll();
+    return mockup;
+  };
+
+  if (!screenImageUrl) {
+    addMockup(makeDropZone());
+    return;
+  }
+
+  const imageElement = new Image();
+  if (screenImageUrl.startsWith('http://') || screenImageUrl.startsWith('https://')) {
+    imageElement.crossOrigin = 'anonymous';
+  }
+  imageElement.onload = () => {
     try {
-      const screenImg = new fabric.Image(imgEl, {
+      if (!canvas.contextContainer) return;
+      const screenImage = new fabric.Image(imageElement, {
         left: centerLeft,
         top: centerTop,
         originX: 'center',
         originY: 'center',
-        cornerColor: '#0284C7',
-        borderColor: '#38BDF8'
+        cornerColor: SELECTION_ACCENT_COLOR,
+        borderColor: SELECTION_BORDER_COLOR,
+        selectable: false,
+        evented: false,
       });
-
-      // Scale image to fit inside screen dimensions
-      const scale = Math.max(screenW / (screenImg.width || 300), screenH / (screenImg.height || 600));
-      screenImg.scale(scale);
-
-      // Clip image with rounded screen corners
-      applyImageClipPathAndEdges(screenImg, {
-        clipCornerTL: 38,
-        clipCornerTR: 38,
-        clipCornerBR: 38,
-        clipCornerBL: 38
+      const imageScale = Math.max(
+        screenWidth / (screenImage.width || 1),
+        screenHeight / (screenImage.height || 1),
+      );
+      screenImage.scale(imageScale);
+      screenImage.clipPath = new fabric.Rect({
+        width: screenWidth / imageScale,
+        height: screenHeight / imageScale,
+        rx: screenRadiusX / imageScale,
+        ry: screenRadiusY / imageScale,
+        originX: 'center',
+        originY: 'center',
       });
-
-      // Add chassis, screen image, dynamic island
-      canvas.add(chassis);
-      canvas.add(screenImg);
-      canvas.add(island);
-      canvas.setActiveObject(screenImg);
-      canvas.renderAll();
+      addMockup([screenImage]);
     } catch (err) {
       console.error('Failed to assemble phone mockup screen:', err);
+      addMockup(makeDropZone());
     }
   };
-
-  imgEl.onerror = () => {
-    const screenRect = new fabric.Rect({
-      left: centerLeft,
-      top: centerTop,
-      originX: 'center',
-      originY: 'center',
-      width: screenW,
-      height: screenH,
-      fill: '#1E293B',
-      rx: 38,
-      ry: 38
-    });
-    const label = new fabric.Text('📱 شاشة الهاتف\nاضغط هنا لاستبدال الصورة', {
-      left: centerLeft,
-      top: centerTop,
-      originX: 'center',
-      originY: 'center',
-      fontSize: 18,
-      fill: '#94A3B8',
-      fontFamily: 'Cairo',
-      textAlign: 'center'
-    });
-    canvas.add(chassis);
-    canvas.add(screenRect);
-    canvas.add(label);
-    canvas.add(island);
-    canvas.renderAll();
-  };
-
-  imgEl.src = defaultImg;
+  imageElement.onerror = () => addMockup(makeDropZone());
+  imageElement.src = screenImageUrl;
 };
 
 

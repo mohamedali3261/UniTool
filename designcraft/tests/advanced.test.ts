@@ -43,6 +43,20 @@ test("vertical distribution permits overlap without corrupting endpoints", () =>
   assert.ok(p[0].gap < 0);
   assert.deepEqual(union(b), { left: 0, top: 0, width: 10, height: 140 });
 });
+test("a requested spacing anchors the first object and rejects invalid gaps", () => {
+  const boxes = [
+    { left: 20, top: 0, width: 10, height: 10 },
+    { left: 80, top: 0, width: 30, height: 10 },
+    { left: 170, top: 0, width: 20, height: 10 },
+  ];
+  const changes = distributePositions(boxes, "x", 24);
+  const positions = boxes.map((box, index) =>
+    box.left + changes.find((change) => change.index === index)!.delta,
+  );
+  assert.deepEqual(positions, [20, 54, 108]);
+  assert.throws(() => distributePositions(boxes, "x", -1), /non-negative/);
+  assert.throws(() => distributePositions(boxes, "x", Number.NaN), /non-negative/);
+});
 test("six carton faces use the actual shared cut geometry", () => {
   const f = faces(DEFAULT_CARTON),
     g = cartonGeometry(DEFAULT_CARTON);

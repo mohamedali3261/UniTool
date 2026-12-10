@@ -182,13 +182,13 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
     const cartonIssue = cartonError(nextCarton);
 
     return (
-      <div className="space-y-5 select-none" data-testid="packaging-properties-panel">
+      <div className="space-y-4 select-none" data-testid="packaging-properties-panel">
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-            <Box className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-xs font-bold text-[var(--fg-ink,#ffffff)] flex items-center gap-1.5">
+            <Box className="w-3.5 h-3.5 text-[var(--fg-accent-ink,#85ccac)]" strokeWidth={1.5} />
             <span>{isAr ? 'خصائص العلبة والخامة' : 'Carton & Board Properties'}</span>
           </h3>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[10.5px] text-[var(--fg-muted,#b3b3b3)]">
             {isAr
               ? 'عدّل مقاس العلبة بالسنتيمتر (سم) أو الملليمتر، واختر لون وخامة ورق التغليف.'
               : 'Edit carton dimensions in cm or mm and customize paperboard stock.'}
@@ -196,10 +196,10 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
         </div>
 
         {/* Carton cm / mm Live Dimensions */}
-        <div className="p-4 bg-[#0B132B] rounded-2xl border border-slate-800 space-y-3">
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-300">
+        <div className="pb-3 border-b border-[var(--fg-border,#3e3e3e)] space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--fg-ink,#ffffff)]">
             <span className="flex items-center gap-1">
-              <Sliders className="w-3.5 h-3.5 text-emerald-400" />
+              <Sliders className="w-3.5 h-3.5 text-[var(--fg-muted,#b3b3b3)]" strokeWidth={1.5} />
               {isAr ? 'مقاسات العلبة' : 'Box Dimensions'}
             </span>
             <div
@@ -221,7 +221,7 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {(
               [
                 ['height', hinged ? (isAr ? 'الارتفاع' : 'Height') : isAr ? 'الطول' : 'Length', hinged ? 20 : 30, hinged ? 150 : 500],
@@ -230,7 +230,7 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
               ] as const
             ).map(([k, label, minMm, maxMm]) => (
               <div key={k} className="space-y-1">
-                <label className="text-[10px] text-slate-400">
+                <label className="text-[10px] text-[var(--fg-muted,#b3b3b3)]">
                   {label} ({unitShortLabel(boxUnit, isAr)})
                 </label>
                 <input
@@ -243,18 +243,18 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                   onChange={(e) =>
                     setBoxDraft((prev) => ({ ...prev, [k]: e.target.value }))
                   }
-                  className="w-full bg-[#1C2541] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] rounded-md px-2 py-1 text-xs text-[var(--fg-ink,#ffffff)] font-mono focus:outline-none focus:border-[#438c6f]"
                 />
               </div>
             ))}
           </div>
 
-          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+          <div className="flex items-center justify-between text-[10px] text-[var(--fg-muted,#b3b3b3)] pt-0.5">
             <span>{isAr ? 'مساحة المفرود بالبيكسل:' : 'Sheet pixels:'}</span>
             <span
               dir="ltr"
               data-testid="properties-canvas-dimensions"
-              className="font-mono text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded-md border border-emerald-800/50 whitespace-nowrap"
+              className="font-mono text-[var(--fg-accent-ink,#85ccac)] bg-[#24795e]/15 px-2 py-0.5 rounded border border-[#438c6f]/40 whitespace-nowrap"
             >
               {roundedW} × {roundedH} px
             </span>
@@ -285,9 +285,9 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
         </div>
 
         {/* Paperboard Stock & Background */}
-        <div className="p-4 bg-[#0B132B] rounded-2xl border border-slate-800 space-y-3.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-            <Palette className="w-4 h-4 text-emerald-400" />
+        <div className="pb-3 border-b border-[var(--fg-border,#3e3e3e)] space-y-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--fg-ink,#ffffff)]">
+            <Palette className="w-3.5 h-3.5 text-[var(--fg-muted,#b3b3b3)]" strokeWidth={1.5} />
             <span>{isAr ? 'خامة ولون كرتون العلبة' : 'Paperboard Stock & Color'}</span>
           </div>
 
@@ -344,25 +344,25 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
   }
 
   return (
-    <div className="space-y-3.5 select-none">
+    <div className="space-y-3 select-none">
       {/* Canvas Dimensions (Figma Layout W / H grid) */}
-      <div className="p-3 bg-[#0B132B] rounded-xl border border-slate-800 space-y-2.5">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+      <section className="dc-inspector-section pb-3 border-b border-[var(--fg-border,#3e3e3e)] space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--fg-ink,#ffffff)]">
           <span className="flex items-center gap-1.5">
-            <Maximize2 className="w-3.5 h-3.5 text-sky-400" /> {t.cpDimensions}
+            <Maximize2 className="w-3.5 h-3.5 text-[var(--fg-muted,#b3b3b3)]" strokeWidth={1.5} /> {t.cpDimensions}
           </span>
           <span
             dir="ltr"
             data-testid="properties-canvas-dimensions"
-            className="font-mono text-[10px] text-sky-400 bg-sky-950/60 px-1.5 py-0.5 rounded border border-sky-800/50 whitespace-nowrap shrink-0"
+            className="font-mono text-[10px] text-[var(--fg-accent-ink,#85ccac)] bg-[#24795e]/15 px-1.5 py-0.5 rounded border border-[#438c6f]/40 whitespace-nowrap shrink-0"
           >
             {roundedW} × {roundedH}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2" dir="ltr">
-          <label className="dc-figma-field relative flex items-center bg-[#1C2541] border border-slate-700 rounded-md px-2 py-1 focus-within:border-sky-500">
-            <span className="text-[10px] font-mono text-slate-400 me-1.5 select-none">W</span>
+        <div className="grid grid-cols-2 gap-1.5" dir="ltr">
+          <label className="dc-figma-field relative flex items-center bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] rounded-md px-2 py-1 focus-within:border-[#438c6f]">
+            <span className="text-[10px] font-mono text-[var(--fg-muted,#b3b3b3)] me-1.5 select-none">W</span>
             <input
               type="number"
               min="200"
@@ -376,12 +376,12 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                 const val = Math.round(Number(e.target.value));
                 if (Number.isFinite(val) && val > 0) onResizeCanvas(val, height);
               }}
-              className="dc-bare-input w-full bg-transparent border-0 p-0 text-xs text-white font-mono focus:outline-none"
+              className="dc-bare-input w-full bg-transparent border-0 p-0 text-xs text-[var(--fg-ink,#ffffff)] font-mono focus:outline-none"
             />
           </label>
 
-          <label className="dc-figma-field relative flex items-center bg-[#1C2541] border border-slate-700 rounded-md px-2 py-1 focus-within:border-sky-500">
-            <span className="text-[10px] font-mono text-slate-400 me-1.5 select-none">H</span>
+          <label className="dc-figma-field relative flex items-center bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] rounded-md px-2 py-1 focus-within:border-[#438c6f]">
+            <span className="text-[10px] font-mono text-[var(--fg-muted,#b3b3b3)] me-1.5 select-none">H</span>
             <input
               type="number"
               min="200"
@@ -395,16 +395,16 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                 const val = Math.round(Number(e.target.value));
                 if (Number.isFinite(val) && val > 0) onResizeCanvas(width, val);
               }}
-              className="dc-bare-input w-full bg-transparent border-0 p-0 text-xs text-white font-mono focus:outline-none"
+              className="dc-bare-input w-full bg-transparent border-0 p-0 text-xs text-[var(--fg-ink,#ffffff)] font-mono focus:outline-none"
             />
           </label>
         </div>
-      </div>
+      </section>
 
       {/* Background Color Picker & Palettes */}
-      <div className="p-4 bg-[#0B132B] rounded-2xl border border-slate-800 space-y-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-          <Palette className="w-4 h-4 text-sky-400" />
+      <section className="dc-inspector-section pb-3 border-b border-[var(--fg-border,#3e3e3e)] space-y-2.5">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--fg-ink,#ffffff)]">
+          <Palette className="w-3.5 h-3.5 text-[var(--fg-muted,#b3b3b3)]" strokeWidth={1.5} />
           <span>{t.cpBgColor}</span>
         </div>
 
@@ -417,9 +417,9 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
         />
 
         {/* Quick Solid Palette */}
-        <div className="space-y-1 pt-1">
-          <div className="text-[10px] font-semibold text-slate-400">{t.cpSolidColors}</div>
-          <div className="grid grid-cols-8 gap-1.5">
+        <div className="space-y-1 pt-0.5">
+          <div className="text-[10px] font-medium text-[var(--fg-muted,#b3b3b3)]">{t.cpSolidColors}</div>
+          <div className="grid grid-cols-8 gap-1">
             {COLOR_PALETTES.solids.slice(0, 16).map((c) => (
               <button
                 key={c}
@@ -427,10 +427,10 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                 title={c}
                 aria-label={c}
                 onClick={() => onSetBackgroundColor(c)}
-                className={`w-5 h-5 rounded-md transition border hover:scale-110 ${
+                className={`w-5 h-5 rounded transition border hover:scale-110 ${
                   backgroundColor?.toLowerCase() === c.toLowerCase()
-                    ? 'border-white ring-2 ring-sky-400 scale-105'
-                    : 'border-slate-700'
+                    ? 'border-white ring-2 ring-[#438c6f] scale-105'
+                    : 'border-[var(--fg-border,#3e3e3e)]'
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -439,18 +439,18 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
         </div>
 
         {/* Quick Gradients */}
-        <div className="space-y-1.5 pt-2 border-t border-slate-800">
-          <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-sky-400" />
+        <div className="space-y-1.5 pt-2 border-t border-[var(--fg-border,#3e3e3e)]">
+          <div className="text-[10.5px] font-medium text-[var(--fg-muted,#b3b3b3)] flex items-center gap-1">
+            <Sparkles className="w-3 h-3" strokeWidth={1.5} />
             <span>{t.cpGradients}</span>
           </div>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-1">
             {COLOR_PALETTES.gradients.map((g) => (
               <button
                 key={g.name}
                 type="button"
                 onClick={() => onSetBackgroundGradient(g.stops)}
-                className="h-8 px-1 rounded-xl border border-white/10 hover:scale-105 transition shadow-xs flex items-center justify-center text-[9px] font-bold text-white drop-shadow-md"
+                className="h-7 px-1 rounded-md border border-white/10 hover:scale-105 transition shadow-xs flex items-center justify-center text-[9px] font-bold text-white drop-shadow-md"
                 style={{ background: g.gradient }}
                 title={isAr ? g.nameAr : g.name}
                 aria-label={isAr ? g.nameAr : g.name}
@@ -460,21 +460,21 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Quick Dimension Presets switcher */}
-      <div className="space-y-2 pt-2 border-t border-slate-800">
-        <div className="text-xs font-semibold text-slate-300">{t.cpSocialSizes}</div>
+      <section className="dc-inspector-section space-y-2 pt-0.5">
+        <div className="text-[11px] font-semibold text-[var(--fg-ink,#ffffff)]">{t.cpSocialSizes}</div>
         <div className="grid grid-cols-1 gap-1.5 text-xs">
           {DIMENSION_PRESETS.filter((p) => p.id !== 'custom').map((preset) => (
             <button
               key={preset.id}
               type="button"
               onClick={() => onResizeCanvas(preset.width, preset.height)}
-              className={`p-2 rounded-xl border text-right transition flex items-center gap-2.5 ${
+              className={`p-1.5 rounded-lg border text-right transition flex items-center gap-2 ${
                 width === preset.width && height === preset.height
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-300 ring-1 ring-sky-400/50'
-                  : 'bg-[#0B132B] hover:bg-slate-800 border-slate-800 text-slate-200'
+                  ? 'bg-[#24795e]/18 border-[#438c6f] text-[var(--fg-accent-ink,#85ccac)]'
+                  : 'bg-[var(--fg-subtle,#383838)] hover:bg-[var(--fg-hover,#424242)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-ink,#ffffff)]'
               }`}
             >
               <PresetSilhouette
@@ -482,20 +482,20 @@ export const CanvasProperties: React.FC<CanvasPropertiesProps> = ({
                 height={preset.height}
                 category={preset.category}
                 icon={preset.icon}
-                className="w-10 h-10"
+                className="w-8 h-8"
               />
               <div className="flex-1 min-w-0">
-                <div className="font-bold truncate text-[11px]">
+                <div className="font-semibold truncate text-[10.5px]">
                   {isAr ? preset.titleAr : preset.title}
                 </div>
-                <div className="text-[10px] text-sky-400 font-mono mt-0.5">
+                <div className="text-[9.5px] text-[var(--fg-accent-ink,#85ccac)] font-mono">
                   {preset.width} × {preset.height} px
                 </div>
               </div>
             </button>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

@@ -58,8 +58,8 @@ export function CanvasOverlays({
                 y={face.y}
                 width={face.width}
                 height={face.height}
-                fill={selected === i ? "#38bdf822" : "none"}
-                stroke="#38bdf8"
+                fill={selected === i ? "#24795e22" : "none"}
+                stroke="#438c6f"
                 strokeWidth=".3"
                 strokeDasharray="2 1"
               />
@@ -80,7 +80,7 @@ export function CanvasOverlays({
                   y={face.y + 5}
                   textAnchor="middle"
                   fontSize="3.2"
-                  fill="#0ea5e9"
+                  fill="#24795e"
                 >
                   {ar ? face.ar : face.en}
                 </text>

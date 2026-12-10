@@ -30,6 +30,7 @@ let connection: Promise<IDBDatabase> | undefined;
 let ready: Promise<void> | undefined;
 let writeQueue: Promise<unknown> = Promise.resolve();
 const pending = new Set<Promise<boolean>>();
+const projectByteCache = new WeakMap<ProjectItem, number>();
 let epoch = 0;
 
 function openDb(): Promise<IDBDatabase> {
@@ -121,7 +122,8 @@ async function load(): Promise<void> {
       idbValue<unknown>('meta', 'readonly', (s) => s.get('seeded')),
     ]);
     engine = 'indexeddb';
-    const merged = new Map(stored.map((p) => [p.id, p]));
+    const storedById = new Map(stored.map((p) => [p.id, p]));
+    const merged = new Map(storedById);
     // Prefer the newer record if a previous fallback write only reached localStorage.
     for (const p of legacy || []) {
       const current = merged.get(p.id);
@@ -132,7 +134,10 @@ async function load(): Promise<void> {
     }
     cache = [...merged.values()].sort(byNewest);
     try {
-      if (!seeded || cache.some((p) => !stored.some((s) => s.id === p.id && s.updatedAt === p.updatedAt))) await idbBulk(cache);
+      if (!seeded || cache.some((p) => {
+        const previous = storedById.get(p.id);
+        return !previous || previous.updatedAt !== p.updatedAt;
+      })) await idbBulk(cache);
       // Never discard the legacy archive until its migration has committed.
       localStorage.removeItem(LEGACY_PROJECTS_KEY);
     } catch { /* Keep the legacy backup and the readable IndexedDB records. */ }
@@ -239,7 +244,12 @@ export function getStorageEngine(): StorageEngine {
 }
 
 export function projectBytes(project: ProjectItem): number {
-  try { return new Blob([JSON.stringify(project)]).size; } catch { return 0; }
+  const cached = projectByteCache.get(project);
+  if (cached !== undefined) return cached;
+  let bytes = 0;
+  try { bytes = new Blob([JSON.stringify(project)]).size; } catch { /* Broken records should not block the storage screen. */ }
+  projectByteCache.set(project, bytes);
+  return bytes;
 }
 
 export function projectsBytes(): number {

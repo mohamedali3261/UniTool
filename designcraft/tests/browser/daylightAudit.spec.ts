@@ -69,11 +69,22 @@ for (const mobile of [false, true])
       "الطبقات",
       "مكتبة",
     ]) {
-      await page
-        .getByRole("button", { name: tab, exact: true })
-        .filter({ visible: true })
-        .first()
-        .click();
+      if (mobile && tab === "الخلفية") {
+        await page
+          .locator("#mobile-bottom-nav")
+          .getByRole("button", { name: "المزيد", exact: true })
+          .click();
+        await page
+          .locator("#mobile-nav-more-menu")
+          .getByRole("button", { name: tab, exact: true })
+          .click();
+      } else {
+        await page
+          .getByRole("button", { name: tab, exact: true })
+          .filter({ visible: true })
+          .first()
+          .click();
+      }
       await audit(tab);
       if (tab === "الأشكال") {
         await page
