@@ -38,7 +38,7 @@ interface ExportModalProps {
   onExportAllPdf?: (title: string) => Promise<void>;
   onExportCompositeBlob?: (format: 'png' | 'jpeg' | 'webp', quality: number, multiplier: number) => Promise<Blob>;
   googlePlayFrames?: GooglePlayAssetFrame[];
-  onExportGooglePlayZip?: (format: GooglePlayRasterFormat, title: string, reusePhoneForTablets: boolean) => Promise<void>;
+  onExportGooglePlayZip?: (format: GooglePlayRasterFormat, title: string) => Promise<void>;
   onAddGooglePlayStarterSet?: () => void;
   selectedCount?: number;
   onExportSelectionZip?: (format: 'png' | 'svg', multiplier: number, title: string) => Promise<void>;
@@ -90,10 +90,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [isCopied, setIsCopied] = useState(false);
   const [exporting,setExporting]=useState(false);
   const [googlePlayFormat, setGooglePlayFormat] = useState<GooglePlayRasterFormat>('png');
-  const [reusePhoneForTablets, setReusePhoneForTablets] = useState(true);
   const googlePlayInspection = useMemo(
-    () => inspectGooglePlayAssets(googlePlayFrames, reusePhoneForTablets),
-    [googlePlayFrames, reusePhoneForTablets],
+    () => inspectGooglePlayAssets(googlePlayFrames),
+    [googlePlayFrames],
   );
 
   useEffect(() => {
@@ -101,7 +100,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       setFileName(defaultTitle || 'design');
       setScope('active');
       setGooglePlayFormat('png');
-      setReusePhoneForTablets(true);
     }
   }, [isOpen, defaultTitle, hasMultipleFrames]);
 
@@ -217,7 +215,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setExporting(true);
     const safeName = fileName.trim() || 'design';
     try {
-      await onExportGooglePlayZip(googlePlayFormat, safeName, reusePhoneForTablets);
+      await onExportGooglePlayZip(googlePlayFormat, safeName);
       onShowToast(
         t.exSuccess,
         `${t.exSuccessFile} ${safeName}-google-play-assets.zip`,
@@ -231,7 +229,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         ? (isAr ? 'الأيقونة تتجاوز 1 ميجابايت؛ جرّب JPEG أو خفّف تفاصيل الصورة.' : 'The app icon exceeds 1 MB. Try JPEG or simplify the artwork.')
         : code.includes('GOOGLE_PLAY_FILE_TOO_LARGE:feature-graphic')
           ? (isAr ? 'الصورة الترويجية تتجاوز 15 ميجابايت؛ جرّب JPEG أو خفّف تفاصيلها.' : 'The feature graphic exceeds 15 MB. Try JPEG or simplify the artwork.')
-          : code === 'RASTER_SIZE_LIMIT'
+          : code.includes('GOOGLE_PLAY_FILE_TOO_LARGE:phone-screenshot') || code.includes('GOOGLE_PLAY_FILE_TOO_LARGE:foldable-screenshot')
+            ? (isAr ? 'إحدى لقطات الشاشة تتجاوز 8 ميجابايت؛ جرّب JPEG أو خفّف تفاصيل الصورة.' : 'A screenshot exceeds 8 MB. Try JPEG or simplify the image.')
+            : code === 'RASTER_SIZE_LIMIT'
             ? (isAr ? 'إحدى اللوحات كبيرة جدًا للتصدير على هذا الجهاز.' : 'A frame is too large to render on this device.')
             : code === 'RASTER_ENCODING_FAILED'
               ? (isAr ? 'تعذر إنشاء الصورة. تحقق من الصور المستخدمة ثم حاول مجددًا.' : 'Image encoding failed. Check the placed images and try again.')
@@ -311,7 +311,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-bold text-white">{isAr ? 'حزمة أصول Google Play' : 'Google Play asset bundle'}</h3>
                   <p className="mt-0.5 text-[10px] leading-relaxed text-slate-300">
-                    {isAr ? 'تحقق من كل اللوحات ثم صدّر الأيقونة والبانر ولقطات الأجهزة في ZIP واحد.' : 'Validate your frames, then export the icon, feature graphic and device screenshots as one ZIP.'}
+                    {isAr ? 'تحقق من خانات الأيقونة والصورة الترويجية ولقطات الهاتف والأجهزة القابلة للطي ثم صدّرها في ZIP واحد.' : 'Validate the icon, feature graphic, phone, and foldable slots, then export them in one ZIP.'}
                   </p>
                 </div>
                 {googlePlayInspection.ready
@@ -323,16 +323,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 {googlePlayInspection.groups.map((group) => {
                   const Icon = group.type === 'phone-screenshot'
                     ? Smartphone
-                    : group.type === 'tablet-7-screenshot' || group.type === 'tablet-10-screenshot'
+                    : group.type === 'foldable-screenshot'
                       ? Tablet
                       : ImageIcon;
                   const countLabel = group.screenshot
-                    ? `${group.exportFrames.length} / ${group.minCount}–${group.maxCount}`
+                    ? `${group.validFrameCount} / ${group.minCount}–${group.maxCount}`
                     : `${group.validFrameCount} / ${group.minCount}`;
-                  const spec = group.width && group.height
-                    ? `${group.width} × ${group.height} px · PNG/JPEG · ≤${group.maxBytes === 1_048_576 ? '1 MB' : '15 MB'}`
-                    : `${group.minCount}–${group.maxCount} · 9:16 / 16:9 · ≥320 px`;
-                  const issueCodes = [...new Set(group.issues.map((issue) => issue.code))];
+                  const spec = isAr ? group.specAr : group.specEn;
+                  const uniqueIssues = [...new Map(
+                    group.issues.map((issue) => [`${issue.code}:${issue.aspectRatio || ''}`, issue]),
+                  ).values()];
                   return (
                     <div
                       key={group.type}
@@ -347,16 +347,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                             <span className={`shrink-0 text-[9px] font-mono ${group.issues.length ? 'text-amber-200' : 'text-emerald-200'}`}>{countLabel}</span>
                           </div>
                           <div className="text-[9px] text-slate-400">{spec}</div>
-                          {group.reusedCount > 0 && (
-                            <div className="text-[9px] text-sky-200">
-                              {isAr ? `يتضمن ${group.reusedCount} من لقطات الهاتف المعاد استخدامها` : `Includes ${group.reusedCount} reused phone screenshot${group.reusedCount === 1 ? '' : 's'}`}
-                            </div>
-                          )}
-                          {issueCodes.map((code) => (
-                            <div key={code} className="text-[9px] leading-relaxed text-amber-200">
-                              {code === 'too-many'
+                          {uniqueIssues.map((issue) => (
+                            <div key={`${issue.code}:${issue.aspectRatio || ''}`} className="text-[9px] leading-relaxed text-amber-200">
+                              {issue.code === 'too-many'
                                 ? (isAr ? `الحد الأقصى ${group.maxCount} صورة.` : `Maximum ${group.maxCount} image${group.maxCount === 1 ? '' : 's'}.`)
-                                : googlePlayAssetIssueMessage(code, isAr)}
+                                : googlePlayAssetIssueMessage(issue.code, isAr, issue.aspectRatio)}
                             </div>
                           ))}
                         </div>
@@ -366,19 +361,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 })}
               </div>
 
-              <label className="flex items-start gap-2 text-[10px] leading-relaxed text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={reusePhoneForTablets}
-                  onChange={(event) => setReusePhoneForTablets(event.target.checked)}
-                  className="mt-0.5 accent-[#4caf7d]"
-                  data-testid="google-play-reuse-phone"
-                />
-                <span>{isAr ? 'أعد استخدام لقطات الهاتف الصالحة لإكمال مجموعتي التابلت عند نقص الصور المخصصة.' : 'Reuse valid phone screenshots to fill either tablet set when dedicated tablet frames are missing.'}</span>
-              </label>
-
               <p className="text-[9px] leading-relaxed text-slate-400">
-                {isAr ? 'تبقى اللوحات قابلة للتحرير. أضف صورة أو اسحبها إلى التصميم، ثم استخدم أدوات القص والخصائص قبل التصدير.' : 'Frames stay editable. Add or drop an image onto a design, then use the crop and properties tools before exporting.'}
+                {isAr
+                  ? 'إنشاء مجموعة واحدة مرتبة: أيقونة، بانر، لقطتا هاتف (رأسي وأفقي)، وثلاث لقطات قابلة للطي بالنسب المطلوبة. كل لوحة مستقلة وقابلة للتحرير.'
+                  : 'Create one organized editable board: an icon, feature graphic, two phone orientations, and the three required foldable ratios.'}
               </p>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -414,7 +400,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   data-testid="google-play-add-starters"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {isAr ? 'إضافة مجموعة قوالب قابلة للتحرير' : 'Add editable starter templates'}
+                  {isAr ? 'إنشاء لوحة واحدة لكل أحجام Google Play' : 'Create one editable Google Play board'}
                 </button>
               )}
             </section>

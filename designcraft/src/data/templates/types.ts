@@ -21,10 +21,12 @@ export type TemplateCategory =
   | 'gp-icon'
   | 'gp-feature'
   | 'gp-phone'
+  | 'gp-foldable'
+  /** Legacy template categories retained so saved projects continue to load. */
   | 'gp-tablet7'
   | 'gp-tablet10';
 
-export const GOOGLE_PLAY_CATEGORIES: TemplateCategory[] = ['gp-icon', 'gp-feature', 'gp-phone', 'gp-tablet7', 'gp-tablet10'];
+export const GOOGLE_PLAY_CATEGORIES: TemplateCategory[] = ['gp-icon', 'gp-feature', 'gp-phone', 'gp-foldable'];
 
 export interface TemplateObjectShadow {
   color: string;
@@ -82,9 +84,8 @@ export const TEMPLATE_CATEGORIES: { id: 'all' | TemplateCategory; nameAr: string
   { id: 'quote', nameAr: 'اقتباسات', nameEn: 'Quotes' },
   { id: 'youtube', nameAr: 'يوتيوب', nameEn: 'YouTube' },
   { id: 'event', nameAr: 'مناسبات وبنرات', nameEn: 'Events & Banners' },
-  { id: 'gp-icon', nameAr: 'أيقونة التطبيق 512', nameEn: 'App Icon 512' },
-  { id: 'gp-feature', nameAr: 'بنر المتجر 1024×500', nameEn: 'Store Banner 1024×500' },
-  { id: 'gp-phone', nameAr: 'لقطة هاتف 1080×1920', nameEn: 'Phone 1080×1920' },
-  { id: 'gp-tablet7', nameAr: 'تابلت 7 بوصة', nameEn: '7" Tablet' },
-  { id: 'gp-tablet10', nameAr: 'تابلت 10 بوصة', nameEn: '10" Tablet' }
+  { id: 'gp-icon', nameAr: 'أيقونة التطبيق 512×512', nameEn: 'App Icon 512×512' },
+  { id: 'gp-feature', nameAr: 'الصورة الترويجية 1024×500', nameEn: 'Feature Graphic 1024×500' },
+  { id: 'gp-phone', nameAr: 'لقطات الهاتف 9:16 و16:9', nameEn: 'Phone screenshots 9:16 & 16:9' },
+  { id: 'gp-foldable', nameAr: 'الشاشات القابلة للطي', nameEn: 'Foldable screenshots' }
 ];

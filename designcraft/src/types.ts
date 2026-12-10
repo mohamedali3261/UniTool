@@ -2,6 +2,8 @@ export type GooglePlayAssetType =
   | 'app-icon'
   | 'feature-graphic'
   | 'phone-screenshot'
+  | 'foldable-screenshot'
+  /** Legacy project metadata; these frames are validated as foldable screenshots. */
   | 'tablet-7-screenshot'
   | 'tablet-10-screenshot';
 

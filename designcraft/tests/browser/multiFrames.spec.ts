@@ -11,6 +11,53 @@ test.describe('DesignCraft Figma-style Multi-Frame Workspace', () => {
     });
   });
 
+  test('creates one editable Google Play board with all four asset groups arranged side by side', async ({ page }) => {
+    await page.goto(`${base}/designcraft.html`);
+    await page.locator('#designer-project-input').setInputFiles({
+      name: 'google-play.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({
+        format: 'unitool-designcraft',
+        version: 1,
+        project: {
+          title: 'Google Play Board QA',
+          width: 800,
+          height: 800,
+          canvasData: { background: '#ffffff', objects: [] },
+        },
+      })),
+    });
+
+    await expect(page.locator('canvas.upper-canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Templates', exact: true }).click();
+    await expect(page.getByTestId('google-play-starter-board')).toBeVisible();
+    await page.getByTestId('google-play-create-board').click();
+    await expect(page.getByTestId('frames-count-badge')).toHaveText('8/8');
+
+    await saveAndWait(page, false);
+    const saved = await storedProject(page, 'Google Play Board QA');
+    const assets = saved.pages.filter((frame: any) => frame.googlePlayAssetType);
+    expect(assets).toHaveLength(7);
+    expect(assets.every((frame: any) => frame.canvasData.objects.length > 0)).toBe(true);
+    expect(assets.filter((frame: any) => frame.googlePlayAssetType === 'app-icon')).toHaveLength(1);
+    expect(assets.filter((frame: any) => frame.googlePlayAssetType === 'feature-graphic')).toHaveLength(1);
+    expect(assets.filter((frame: any) => frame.googlePlayAssetType === 'phone-screenshot')).toHaveLength(2);
+    expect(assets.filter((frame: any) => frame.googlePlayAssetType === 'foldable-screenshot')).toHaveLength(3);
+
+    const boundsFor = (type: string) => {
+      const group = assets.filter((frame: any) => frame.googlePlayAssetType === type);
+      return {
+        minX: Math.min(...group.map((frame: any) => frame.x)),
+        maxX: Math.max(...group.map((frame: any) => frame.x + frame.width)),
+      };
+    };
+    expect(boundsFor('app-icon').maxX).toBeLessThan(boundsFor('feature-graphic').minX);
+    expect(boundsFor('feature-graphic').maxX).toBeLessThan(boundsFor('phone-screenshot').minX);
+    expect(boundsFor('phone-screenshot').maxX).toBeLessThan(boundsFor('foldable-screenshot').minX);
+    expect(assets.filter((frame: any) => frame.googlePlayAssetType === 'foldable-screenshot')
+      .map((frame: any) => [frame.width, frame.height])).toEqual([[1200, 1200], [1280, 960], [1200, 1920]]);
+  });
+
   test('supports adding frames, template as new frame, switching, hierarchical layers, drag move, persistence and multi-frame export', async ({ page }) => {
     await page.goto(`${base}/designcraft.html`);
 

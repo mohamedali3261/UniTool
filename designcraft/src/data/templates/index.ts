@@ -25,34 +25,12 @@ import { eventNeonFestival } from './eventNeonFestival';
 import { eventWeddingElegance } from './eventWeddingElegance';
 
 import { gpIconGradientA } from './gpIconGradientA';
-import { gpIconChat } from './gpIconChat';
-import { gpIconCamera } from './gpIconCamera';
-import { gpIconFitness } from './gpIconFitness';
-import { gpIconWallet } from './gpIconWallet';
-
 import { gpFeatureNeonLaunch } from './gpFeatureNeonLaunch';
-import { gpFeatureCleanLight } from './gpFeatureCleanLight';
-import { gpFeatureGaming } from './gpFeatureGaming';
-import { gpFeatureFinance } from './gpFeatureFinance';
-import { gpFeaturePhoto } from './gpFeaturePhoto';
-
 import { gpPhoneDashboard } from './gpPhoneDashboard';
-import { gpPhoneChat } from './gpPhoneChat';
-import { gpPhoneFitness } from './gpPhoneFitness';
-import { gpPhoneShopping } from './gpPhoneShopping';
-import { gpPhoneOnboarding } from './gpPhoneOnboarding';
-
-import { gpTab7Dashboard } from './gpTab7Dashboard';
-import { gpTab7Chat } from './gpTab7Chat';
-import { gpTab7Fitness } from './gpTab7Fitness';
-import { gpTab7Shopping } from './gpTab7Shopping';
-import { gpTab7Feature } from './gpTab7Feature';
-
-import { gpTab10Dashboard } from './gpTab10Dashboard';
-import { gpTab10Chat } from './gpTab10Chat';
-import { gpTab10Fitness } from './gpTab10Fitness';
-import { gpTab10Shopping } from './gpTab10Shopping';
-import { gpTab10Feature } from './gpTab10Feature';
+import { gpPhoneLandscape } from './gpPhoneLandscape';
+import { gpFoldableSquare } from './gpFoldableSquare';
+import { gpFoldableLandscape43 } from './gpFoldableLandscape43';
+import { gpFoldableOuter1016 } from './gpFoldableOuter1016';
 
 export * from './types';
 
@@ -81,33 +59,12 @@ export const TEMPLATE_CATALOG: DesignTemplate[] = [
   eventNeonFestival,
   eventWeddingElegance,
 
+  // One clean, editable starter per required Google Play dimension/aspect ratio.
   gpIconGradientA,
-  gpIconChat,
-  gpIconCamera,
-  gpIconFitness,
-  gpIconWallet,
-
   gpFeatureNeonLaunch,
-  gpFeatureCleanLight,
-  gpFeatureGaming,
-  gpFeatureFinance,
-  gpFeaturePhoto,
-
   gpPhoneDashboard,
-  gpPhoneChat,
-  gpPhoneFitness,
-  gpPhoneShopping,
-  gpPhoneOnboarding,
-
-  gpTab7Dashboard,
-  gpTab7Chat,
-  gpTab7Fitness,
-  gpTab7Shopping,
-  gpTab7Feature,
-
-  gpTab10Dashboard,
-  gpTab10Chat,
-  gpTab10Fitness,
-  gpTab10Shopping,
-  gpTab10Feature
+  gpPhoneLandscape,
+  gpFoldableSquare,
+  gpFoldableLandscape43,
+  gpFoldableOuter1016
 ];
