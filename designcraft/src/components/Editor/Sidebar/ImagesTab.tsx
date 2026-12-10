@@ -48,11 +48,11 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full space-y-4 overflow-y-auto pr-0.5">
+    <div className="dc-scrollbar-right flex h-full min-h-0 flex-col space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5">
       {/* Header */}
       <div className="space-y-1">
         <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-          <ImageIcon className="w-4 h-4 text-sky-400" />
+          <ImageIcon className="w-4 h-4 text-[#85ccac]" />
           <span>{t.imagesLibrary}</span>
         </h3>
         <p className="text-[11px] text-slate-400">
@@ -65,17 +65,17 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
         <button
           type="button"
           onClick={onOpenPexelsModal}
-          className="group w-full p-4 rounded-2xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white font-bold shadow-lg hover:shadow-sky-500/20 transition flex flex-col items-center justify-center gap-2 text-center border border-sky-400/30"
+          className="group w-full p-4 rounded-2xl bg-[#24795e] hover:bg-[#1d634b] text-white font-bold shadow-lg hover:shadow-black/20 transition flex flex-col items-center justify-center gap-2 text-center border border-[#438c6f]"
         >
           <div className="w-10 h-10 rounded-xl bg-white/10 group-hover:bg-white/20 flex items-center justify-center transition">
-            <Search className="w-5 h-5 text-sky-200" />
+            <Search className="w-5 h-5 text-white" />
           </div>
           <div>
             <div className="text-xs sm:text-sm font-black flex items-center justify-center gap-1.5">
               <span>{t.imagesLibrary}</span>
               <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
             </div>
-            <div className="text-[10px] text-sky-200 font-normal mt-0.5">
+            <div className="text-[10px] text-white/85 font-normal mt-0.5">
               {t.imagesClickToAdd}
             </div>
           </div>
@@ -87,9 +87,9 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
         <button
           type="button"
           onClick={onAddMobileMockup}
-          className="w-full p-3 rounded-xl bg-[#0B132B] hover:bg-[#152042] border border-slate-700 hover:border-sky-500 text-slate-200 hover:text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm"
+          className="w-full p-3 rounded-xl bg-[#202020] hover:bg-[#2a2a2a] border border-[#383838] hover:border-[#438c6f] text-slate-200 hover:text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm"
         >
-          <Smartphone className="w-4 h-4 text-sky-400" />
+          <Smartphone className="w-4 h-4 text-[#85ccac]" />
           <span>{t.imagesPhoneMockup}</span>
         </button>
       )}
@@ -116,10 +116,10 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
           setIsDragging(false);
           addFiles(e.dataTransfer.files);
         }}
-        className={`p-3.5 rounded-2xl border-2 border-dashed cursor-pointer transition text-center space-y-1.5 group shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+        className={`p-3.5 rounded-2xl border-2 border-dashed cursor-pointer transition text-center space-y-1.5 group shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#438c6f] ${
           isDragging
-            ? 'border-sky-400 bg-sky-500/10 scale-[1.02]'
-            : 'border-sky-500/30 hover:border-sky-400 bg-[#0B132B] hover:bg-[#151e36]'
+            ? 'border-[#438c6f] bg-[#24795e]/15 scale-[1.02]'
+            : 'border-[#438c6f]/45 hover:border-[#438c6f] bg-[#202020] hover:bg-[#262626]'
         }`}
       >
         <input
@@ -130,11 +130,11 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
           onChange={handleFileUpload}
           className="hidden"
         />
-        <div className="w-8 h-8 rounded-xl bg-sky-500/10 group-hover:bg-sky-500/20 text-sky-400 flex items-center justify-center mx-auto transition">
+        <div className="w-8 h-8 rounded-xl bg-[#24795e]/15 group-hover:bg-[#24795e]/25 text-[#85ccac] flex items-center justify-center mx-auto transition">
           <UploadCloud className="w-4 h-4" />
         </div>
         <div>
-          <div className="text-xs font-bold text-white group-hover:text-sky-300">
+          <div className="text-xs font-bold text-white group-hover:text-[#85ccac]">
             {t.imagesUpload}
           </div>
           <div className="text-[10px] text-slate-400">PNG, JPG, WebP, SVG</div>
@@ -143,7 +143,7 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
 
       {/* 4. Uploaded Images Section */}
       {uploadedImages.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-slate-800">
+        <div className="space-y-2 pt-2 border-t border-[#383838]">
           <div className="flex items-center justify-between text-xs font-bold text-slate-300">
             <span>{t.imagesUploaded} ({uploadedImages.length})</span>
             <button
@@ -167,11 +167,11 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({
                     onAddImage(imgUrl);
                   }
                 }}
-                className="group relative aspect-square rounded-xl overflow-hidden bg-slate-900 border border-slate-700 hover:border-sky-400 cursor-pointer transition shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="group relative aspect-square rounded-xl overflow-hidden bg-[#171717] border border-[#383838] hover:border-[#438c6f] cursor-pointer transition shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#438c6f]"
               >
                 <img src={imgUrl} alt={t.imagesUploaded} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                  <span className="text-[10px] font-bold text-white bg-sky-600 px-2 py-1 rounded-md">
+                  <span className="text-[10px] font-bold text-white bg-[#24795e] px-2 py-1 rounded-md">
                     {t.imagesAddMore}
                   </span>
                 </div>

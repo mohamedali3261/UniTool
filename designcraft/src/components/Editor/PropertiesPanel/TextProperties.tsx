@@ -27,24 +27,27 @@ interface TextPropertiesProps {
   onResetFormatting?: () => void;
 }
 
-/* Shared card wrapper with colored icon-chip header */
+/* Flat Figma-style inspector section with thin divider & monochrome icon */
 const PropCard: React.FC<{
   icon: React.ReactNode;
-  iconBg: string;
   title: string;
   trailing?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ icon, iconBg, title, trailing, children }) => (
-  <div className="rounded-2xl bg-[#0B132B]/80 border border-slate-800 shadow-xs overflow-hidden">
-    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-slate-800/80 bg-white/[0.02]">
+}> = ({ icon, title, trailing, children }) => (
+  <section className="dc-inspector-section space-y-2 pb-2.5 border-b border-[var(--fg-border,#3e3e3e)]">
+    <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-1.5 min-w-0">
-        <span className={`shrink-0 p-1 rounded-lg ${iconBg} flex items-center justify-center`}>{icon}</span>
-        <h4 className="text-[10px] font-bold text-slate-200 truncate">{title}</h4>
+        <span className="shrink-0 text-[var(--fg-muted,#b3b3b3)] flex items-center justify-center">
+          {icon}
+        </span>
+        <h4 className="text-[11px] font-semibold text-[var(--fg-ink,#ffffff)] truncate">
+          {title}
+        </h4>
       </div>
       {trailing}
     </div>
-    <div className="p-2.5 space-y-2">{children}</div>
-  </div>
+    <div className="space-y-2">{children}</div>
+  </section>
 );
 
 const SliderRow: React.FC<{
@@ -57,9 +60,9 @@ const SliderRow: React.FC<{
   onChange: (v: number) => void;
 }> = ({ label, value, min, max, step, value_, onChange }) => (
   <div className="space-y-1">
-    <div className="flex items-center justify-between text-[11px] text-slate-300 font-medium">
+    <div className="flex items-center justify-between text-[10.5px] text-[var(--fg-muted,#b3b3b3)] font-medium">
       <span>{label}</span>
-      <span className="font-mono text-sky-400">{value}</span>
+      <span className="font-mono text-[var(--fg-accent-ink,#85ccac)]">{value}</span>
     </div>
     <input
       type="range"
@@ -68,7 +71,7 @@ const SliderRow: React.FC<{
       step={step}
       value={value_}
       onChange={(e) => onChange(parseFloat(e.target.value))}
-      className="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+      className="w-full accent-[#24795e] cursor-pointer h-1.5 bg-[var(--fg-subtle,#383838)] rounded-lg"
     />
   </div>
 );
@@ -87,7 +90,7 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
 
   const GRADIENTS = [
     { label: t.tpGold, stops: ['#FDE68A', '#F59E0B', '#D97706'] },
-    { label: t.tpNeon, stops: ['#38BDF8', '#818CF8', '#C084FC'] },
+    { label: t.tpNeon, stops: ['#85CCAC', '#438C6F', '#24795E'] },
     { label: t.tpSunset, stops: ['#F87171', '#FB923C', '#FBBF24'] },
     { label: t.tpEmerald, stops: ['#34D399', '#10B981', '#047857'] },
     { label: t.tpSilver, stops: ['#FFFFFF', '#CBD5E1', '#64748B'] },
@@ -96,22 +99,43 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
 
   return (
     <div className="space-y-2.5">
-      <label className="block text-xs text-slate-200">
-        {lang === 'ar' ? 'محتوى النص' : 'Text content'}
-        <textarea aria-label={lang === 'ar' ? 'محتوى النص' : 'Text content'} value={properties.text ?? ''} onChange={e => onUpdate('text', e.target.value)} rows={3} dir="auto" className="mt-1 w-full resize-y rounded-lg border border-slate-600 bg-slate-900 p-2 text-sm text-white" />
-      </label>
-      <p className="text-xs leading-relaxed text-slate-400">{lang === 'ar' ? 'اكتب داخل الصندوق أو انقر النص مرتين على اللوحة. حذف المحتوى لا يضيف نصًا افتراضيًا.' : 'Type in this box or double-click text on the canvas. Clearing content does not insert placeholder text.'}</p>
-      {onResetFormatting && <button type="button" onClick={onResetFormatting} className="w-full rounded-lg border border-sky-700 bg-sky-950/50 px-3 py-2 text-xs font-medium text-sky-200">{lang === 'ar' ? 'إزالة التنسيق مع الاحتفاظ بالنص' : 'Clear formatting, keep text'}</button>}
+      <div className="space-y-1.5 pb-2.5 border-b border-[var(--fg-border,#3e3e3e)]">
+        <label className="block text-[11px] font-semibold text-[var(--fg-ink,#ffffff)]">
+          {lang === 'ar' ? 'محتوى النص' : 'Text content'}
+          <textarea
+            aria-label={lang === 'ar' ? 'محتوى النص' : 'Text content'}
+            value={properties.text ?? ''}
+            onChange={(e) => onUpdate('text', e.target.value)}
+            rows={2}
+            dir="auto"
+            className="mt-1 w-full resize-y rounded-md border border-[var(--fg-border,#3e3e3e)] bg-[var(--fg-subtle,#383838)] p-1.5 text-xs text-[var(--fg-ink,#ffffff)]"
+          />
+        </label>
+        <p className="text-[10px] leading-relaxed text-[var(--fg-muted,#b3b3b3)]">
+          {lang === 'ar'
+            ? 'اكتب داخل الصندوق أو انقر النص مرتين على اللوحة. حذف المحتوى لا يضيف نصًا افتراضيًا.'
+            : 'Type in this box or double-click text on the canvas. Clearing content does not insert placeholder text.'}
+        </p>
+        {onResetFormatting && (
+          <button
+            type="button"
+            onClick={onResetFormatting}
+            className="w-full rounded-md border border-[#438c6f]/50 bg-[#24795e]/15 hover:bg-[#24795e]/25 px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-accent-ink,#85ccac)] transition"
+          >
+            {lang === 'ar' ? 'إزالة التنسيق مع الاحتفاظ بالنص' : 'Clear formatting, keep text'}
+          </button>
+        )}
+      </div>
+
       {/* 1. Font family */}
       <PropCard
         title={t.tpFontFamily}
-        icon={<Type className="w-3 h-3 text-sky-300" />}
-        iconBg="bg-sky-500/15"
+        icon={<Type className="w-3.5 h-3.5" strokeWidth={1.5} />}
       >
         <select
           value={properties.fontFamily || 'Cairo'}
           onChange={(e) => onUpdate('fontFamily', e.target.value)}
-          className="w-full bg-[#1C2541] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500 cursor-pointer font-medium transition hover:border-slate-600"
+          className="w-full bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] rounded-md px-2 py-1.5 text-[11px] text-[var(--fg-ink,#ffffff)] focus:outline-none focus:border-[#438c6f] cursor-pointer font-medium transition"
         >
           {POPULAR_FONTS.map((font) => (
             <option key={font.name} value={font.name}>
@@ -120,12 +144,12 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
           ))}
         </select>
 
-        <div className="pt-1 border-t border-slate-800/80 space-y-1">
-          <label className="text-[11px] font-semibold text-slate-300">{t.tpWeight}</label>
+        <div className="pt-0.5 space-y-1">
+          <label className="text-[10px] font-medium text-[var(--fg-muted,#b3b3b3)]">{t.tpWeight}</label>
           <select
             value={properties.fontWeight || 'normal'}
             onChange={(e) => onUpdate('fontWeight', e.target.value)}
-            className="w-full bg-[#1C2541] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500 cursor-pointer transition hover:border-slate-600"
+            className="w-full bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] rounded-md px-2 py-1 text-[11px] text-[var(--fg-ink,#ffffff)] focus:outline-none focus:border-[#438c6f] cursor-pointer transition"
           >
             <option value="300">{t.tpLight}</option>
             <option value="normal">{t.tpRegular}</option>
@@ -139,8 +163,7 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
       {/* 2. Font size */}
       <PropCard
         title={t.tpFontSize}
-        icon={<span className="text-[10px] font-mono font-bold text-sky-300 px-0.5">{Math.round(currentFontSize)}</span>}
-        iconBg="bg-sky-500/15"
+        icon={<span className="text-[10px] font-mono font-bold text-[var(--fg-accent-ink,#85ccac)]">{Math.round(currentFontSize)}</span>}
       >
         <input
           type="range"
@@ -149,33 +172,33 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
           step="1"
           value={Math.round(currentFontSize)}
           onChange={(e) => onUpdate('fontSize', parseInt(e.target.value) || 12)}
-          className="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+          className="w-full accent-[#24795e] cursor-pointer h-1.5 bg-[var(--fg-subtle,#383838)] rounded-lg"
         />
 
         {/* Stepper + quick sizes */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center bg-[#1C2541] border border-slate-700 rounded-xl p-0.5 shrink-0">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] rounded-md p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => onUpdate('fontSize', Math.max(8, currentFontSize - 2))}
-              className="p-1 text-slate-400 hover:text-white rounded-lg transition"
+              className="p-1 text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)] rounded transition"
               title={t.tpSizeDown}
             >
-              <Minus className="w-3.5 h-3.5" />
+              <Minus className="w-3 h-3" strokeWidth={1.6} />
             </button>
             <input
               type="number"
               value={Math.round(currentFontSize)}
               onChange={(e) => onUpdate('fontSize', parseInt(e.target.value) || 12)}
-              className="w-10 bg-transparent text-center text-xs text-white font-mono focus:outline-none"
+              className="dc-bare-input w-9 bg-transparent text-center text-[11px] text-[var(--fg-ink,#ffffff)] font-mono focus:outline-none"
             />
             <button
               type="button"
               onClick={() => onUpdate('fontSize', currentFontSize + 2)}
-              className="p-1 text-slate-400 hover:text-white rounded-lg transition"
+              className="p-1 text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)] rounded transition"
               title={t.tpSizeUp}
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3 h-3" strokeWidth={1.6} />
             </button>
           </div>
 
@@ -185,10 +208,10 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
                 key={size}
                 type="button"
                 onClick={() => onUpdate('fontSize', size)}
-                className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono transition border shrink-0 ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition border shrink-0 ${
                   Math.round(currentFontSize) === size
-                    ? 'bg-sky-500 text-white border-sky-400'
-                    : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-[#24795e] text-white border-[#24795e]'
+                    : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
                 }`}
               >
                 {size}
@@ -198,95 +221,110 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
         </div>
       </PropCard>
 
-      {/* 3. Formatting: style + align in one card */}
+      {/* 3. Formatting: style + align in one section */}
       <PropCard
         title={t.tpFormatting}
-        icon={<Blend className="w-3 h-3 text-violet-300" />}
-        iconBg="bg-violet-500/15"
+        icon={<Blend className="w-3.5 h-3.5" strokeWidth={1.5} />}
       >
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => onUpdate('fontWeight', isBold ? 'normal' : 'bold')}
-            className={`flex-1 p-1.5 rounded-lg transition ${
-              isBold ? 'bg-sky-500 text-white shadow-xs' : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`flex-1 p-1.5 rounded-md transition border ${
+              isBold
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpBoldTitle}
           >
-            <Bold className="w-3.5 h-3.5 mx-auto" />
+            <Bold className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={() => onUpdate('fontStyle', isItalic ? 'normal' : 'italic')}
-            className={`flex-1 p-1.5 rounded-lg transition ${
-              isItalic ? 'bg-sky-500 text-white shadow-xs' : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`flex-1 p-1.5 rounded-md transition border ${
+              isItalic
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpItalicTitle}
           >
-            <Italic className="w-3.5 h-3.5 mx-auto" />
+            <Italic className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={() => onUpdate('underline', !isUnderline)}
-            className={`flex-1 p-1.5 rounded-lg transition ${
-              isUnderline ? 'bg-sky-500 text-white shadow-xs' : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`flex-1 p-1.5 rounded-md transition border ${
+              isUnderline
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpUnderline}
           >
-            <Underline className="w-3.5 h-3.5 mx-auto" />
+            <Underline className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={() => onUpdate('linethrough', !isLinethrough)}
-            className={`flex-1 p-1.5 rounded-lg transition ${
-              isLinethrough ? 'bg-sky-500 text-white shadow-xs' : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`flex-1 p-1.5 rounded-md transition border ${
+              isLinethrough
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpStrikethrough}
           >
-            <Strikethrough className="w-3.5 h-3.5 mx-auto" />
+            <Strikethrough className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1 pt-0.5 border-t border-slate-800/80">
+        <div className="grid grid-cols-4 gap-1">
           <button
             type="button"
             onClick={() => onUpdate('textAlign', 'right')}
-            className={`p-1.5 rounded-lg transition ${
-              properties.textAlign === 'right' ? 'bg-sky-500 text-white shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`p-1.5 rounded-md transition border ${
+              properties.textAlign === 'right'
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpAlignRight}
           >
-            <AlignRight className="w-3.5 h-3.5 mx-auto" />
+            <AlignRight className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={() => onUpdate('textAlign', 'center')}
-            className={`p-1.5 rounded-lg transition ${
-              properties.textAlign === 'center' ? 'bg-sky-500 text-white shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`p-1.5 rounded-md transition border ${
+              properties.textAlign === 'center'
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpAlignCenter}
           >
-            <AlignCenter className="w-3.5 h-3.5 mx-auto" />
+            <AlignCenter className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={() => onUpdate('textAlign', 'left')}
-            className={`p-1.5 rounded-lg transition ${
-              properties.textAlign === 'left' ? 'bg-sky-500 text-white shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`p-1.5 rounded-md transition border ${
+              properties.textAlign === 'left'
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpAlignLeft}
           >
-            <AlignLeft className="w-3.5 h-3.5 mx-auto" />
+            <AlignLeft className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={() => onUpdate('textAlign', 'justify')}
-            className={`p-1.5 rounded-lg transition ${
-              properties.textAlign === 'justify' ? 'bg-sky-500 text-white shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            className={`p-1.5 rounded-md transition border ${
+              properties.textAlign === 'justify'
+                ? 'bg-[#24795e] border-[#24795e] text-white'
+                : 'bg-[var(--fg-subtle,#383838)] border-[var(--fg-border,#3e3e3e)] text-[var(--fg-muted,#b3b3b3)] hover:text-[var(--fg-ink,#ffffff)]'
             }`}
             title={t.tpAlignJustify}
           >
-            <AlignJustify className="w-3.5 h-3.5 mx-auto" />
+            <AlignJustify className="w-3.5 h-3.5 mx-auto" strokeWidth={1.6} />
           </button>
         </div>
       </PropCard>
@@ -294,9 +332,8 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
       {/* 4. Colors: fill, gradients, highlight */}
       <PropCard
         title={t.tpTextColors}
-        icon={<Palette className="w-3 h-3 text-emerald-300" />}
-        iconBg="bg-emerald-500/15"
-        trailing={<span className="text-[9px] text-emerald-400 font-normal shrink-0">{t.tpLuxury}</span>}
+        icon={<Palette className="w-3.5 h-3.5" strokeWidth={1.5} />}
+        trailing={<span className="text-[9px] text-[var(--fg-accent-ink,#85ccac)] font-normal shrink-0">{t.tpLuxury}</span>}
       >
         <ColorPickerPopover
           label={t.tpColor}
@@ -305,13 +342,13 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
           onApplyGradient={(stops) => onUpdate('textGradient', stops)}
         />
 
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1">
           {GRADIENTS.map((g, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => onUpdate('textGradient', g.stops)}
-              className="px-1 py-1.5 rounded-lg border border-slate-700 hover:border-sky-400 text-[10px] font-bold text-white flex items-center justify-center transition hover:scale-105 shadow-xs"
+              className="px-1 py-1 rounded-md border border-white/15 hover:border-[#438c6f] text-[9.5px] font-bold text-white flex items-center justify-center transition shadow-xs"
               style={{ background: `linear-gradient(135deg, ${g.stops.join(', ')})` }}
             >
               <span className="drop-shadow-md text-white truncate">{g.label}</span>
@@ -330,9 +367,8 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
       {/* 5. Curve text */}
       <PropCard
         title={t.tpCurve}
-        icon={<Shuffle className="w-3 h-3 text-amber-300" />}
-        iconBg="bg-amber-500/15"
-        trailing={<span className="text-[10px] font-mono text-amber-300 font-bold shrink-0">{properties.curve || 0}°</span>}
+        icon={<Shuffle className="w-3.5 h-3.5" strokeWidth={1.5} />}
+        trailing={<span className="text-[10px] font-mono text-[var(--fg-accent-ink,#85ccac)] font-bold shrink-0">{properties.curve || 0}°</span>}
       >
         <input
           type="range"
@@ -341,14 +377,14 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
           step="5"
           value={properties.curve || 0}
           onChange={(e) => onUpdate('curve', parseInt(e.target.value) || 0)}
-          className="w-full accent-amber-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+          className="w-full accent-[#24795e] cursor-pointer h-1.5 bg-[var(--fg-subtle,#383838)] rounded-lg"
         />
-        <div className="flex justify-between items-center text-[10px] text-slate-500 px-0.5">
+        <div className="flex justify-between items-center text-[10px] text-[var(--fg-muted,#b3b3b3)] px-0.5">
           <span>{t.tpCurveDown}</span>
           <button
             type="button"
             onClick={() => onUpdate('curve', 0)}
-            className="text-amber-400 hover:underline font-semibold"
+            className="text-[var(--fg-accent-ink,#85ccac)] hover:underline font-semibold"
           >
             {t.tpCurveStraight}
           </button>
@@ -359,8 +395,7 @@ export const TextProperties: React.FC<TextPropertiesProps> = ({ properties, onUp
       {/* 6. Fine tuning: spacing + opacity */}
       <PropCard
         title={t.tpFineTune}
-        icon={<MoreHorizontal className="w-3 h-3 text-rose-300" />}
-        iconBg="bg-rose-500/15"
+        icon={<MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />}
       >
         <SliderRow
           label={t.tpLineHeight}

@@ -5,14 +5,14 @@ export const gpTab10Dashboard: DesignTemplate = {
   cat: 'gp-tablet10',
   nameAr: 'تابلت 10 — لوحة تحكم',
   nameEn: '10" Tablet — Dashboard',
-  descAr: 'لقطة 1600×2560 لوحة تحكم واسعة بجانبية وأربع مؤشرات',
-  descEn: '1600×2560 wide dashboard with a sidebar and four KPI cards',
+  descAr: 'لقطة تابلت 1080×1920 (9:16) لوحة تحكم واسعة بجانبية وأربع مؤشرات',
+  descEn: '1080×1920 portrait (9:16) wide dashboard with a sidebar and four KPI cards',
   isNew: true,
   exactSize: true,
   bg: '#0B1020',
   bg2: '#111C3A',
-  baseW: 1600,
-  baseH: 2560,
+  baseW: 1080,
+  baseH: 1920,
   objects: [
     { type: 'circle', x: 0.5, y: 0.1, size: 1, fill: '#6366F1', opacity: 0.15 },
 

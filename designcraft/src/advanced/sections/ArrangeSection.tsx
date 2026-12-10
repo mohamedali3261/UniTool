@@ -12,6 +12,7 @@ export function ArrangeSection({ canvas, project, ar, run, revision }: Props) {
   const [relative, setRelative] = useState<"canvas" | "selection">("selection"),
     [unit, setUnit] = useState("px"),
     [ratio, setRatio] = useState(true),
+    [gap, setGap] = useState(""),
     [v, setV] = useState({ x: 0, y: 0, width: 100, height: 100, angle: 0 });
   const factor = unit === "mm" ? MM_TO_PX : 1;
   useEffect(() => {
@@ -66,14 +67,26 @@ export function ArrangeSection({ canvas, project, ar, run, revision }: Props) {
           </button>
         ))}
       </div>
+      <Field label={t(ar, "المسافة الثابتة بين العناصر (px)", "Fixed gap between objects (px)")}>
+        <input
+          aria-label={t(ar, "المسافة الثابتة بين العناصر", "Fixed gap between objects")}
+          type="number"
+          min="0"
+          step="1"
+          inputMode="decimal"
+          value={gap}
+          onChange={(event) => setGap(event.target.value)}
+          placeholder={t(ar, "تلقائي", "Automatic")}
+        />
+      </Field>
       <div className="adv-grid">
         <button
-          onClick={() => run(() => arrange(canvas, "distributeX", relative))}
+          onClick={() => run(() => arrange(canvas, "distributeX", relative, gap.trim() === "" ? undefined : Number(gap)))}
         >
           {t(ar, "توزيع أفقي متساوٍ", "Equal horizontal gaps")}
         </button>
         <button
-          onClick={() => run(() => arrange(canvas, "distributeY", relative))}
+          onClick={() => run(() => arrange(canvas, "distributeY", relative, gap.trim() === "" ? undefined : Number(gap)))}
         >
           {t(ar, "توزيع رأسي متساوٍ", "Equal vertical gaps")}
         </button>

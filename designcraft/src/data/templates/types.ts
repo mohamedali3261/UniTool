@@ -45,7 +45,7 @@ export interface TemplateObjectDef {
   stroke?: string;
   strokeWidth?: number;
   size?: number; // text: fontSize as fraction of base width; circle: diameter fraction of base width
-  w?: number; // rect: width fraction of canvas width; text: wrap width fraction
+  w?: number; // rect: width fraction of canvas width; text: maximum wrap width before fitting bounds to its lines
   h?: number; // rect: height fraction of canvas height
   rx?: number; // rect corner radius fraction of canvas width
   opacity?: number;

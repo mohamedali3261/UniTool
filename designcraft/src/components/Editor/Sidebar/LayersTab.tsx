@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronRight,
   Plus,
+  MoreHorizontal,
 } from 'lucide-react';
 import { useDcLang } from '../../../hooks/useDcLang';
 import type { CanvasPage } from '../../../types';
@@ -245,13 +246,16 @@ export const LayersTab: React.FC<LayersTabProps> = ({
       {icon}
     </button>
   );
-  const iconClass = 'h-3.5 w-3.5';
+  const iconClass = 'h-3 w-3';
+
+  const reorderableLayers = layers.filter((layer) => !layer.protected);
+  const reorderIndexById = new Map(reorderableLayers.map((layer, index) => [layer.id, index]));
 
   const renderLayerCard = (layer: LayerItem) => {
-    const reorderable = layers.filter((l) => !l.protected);
-    const index = reorderable.indexOf(layer);
+    const index = reorderIndexById.get(layer.id) ?? -1;
     const selected = activeLayerId === layer.id;
     const disabled = layer.locked || layer.protected;
+    const isDragTarget = drag?.target === layer.id && drag.source !== layer.id;
     const Icon = ['text', 'textbox', 'i-text'].includes(layer.type)
       ? Type
       : layer.type === 'image'
@@ -262,7 +266,13 @@ export const LayersTab: React.FC<LayersTabProps> = ({
         key={layer.id}
         data-layer-id={layer.id}
         data-protected={!!layer.protected}
-        className={`dc-layer-card min-w-0 rounded-lg border p-0.5 ${drag?.target === layer.id && drag.source !== layer.id ? 'border-amber-400 ring-2 ring-amber-400/50' : selected ? 'border-sky-400 bg-sky-950/40' : 'border-slate-700 bg-slate-950/60'} ${drag?.source === layer.id ? 'opacity-60' : ''}`}
+        className={`dc-layer-card min-w-0 rounded-md border p-0.5 ${
+          isDragTarget
+            ? 'is-drag-target border-amber-400 ring-2 ring-amber-400/50'
+            : selected
+              ? 'is-selected border-[#438c6f] bg-[#24795e]/18'
+              : 'border-[#3e3e3e] bg-[#2c2c2c]'
+        } ${drag?.source === layer.id ? 'opacity-60' : ''}`}
       >
         <div className="flex min-w-0 items-center gap-1">
           <button
@@ -318,7 +328,7 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                   setEditing(null);
                 }
               }}
-              className="min-w-0 flex-1 rounded border border-sky-500 bg-slate-900 p-1 text-xs text-white"
+              className="min-w-0 flex-1 rounded border border-[#438c6f] bg-[#1e1e1e] p-1 text-xs text-white"
             />
           ) : (
             <button
@@ -332,81 +342,83 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                   setName(layer.name);
                 }
               }}
-              className="flex min-w-0 flex-1 items-center gap-2 p-1 text-start text-xs text-slate-100"
+              className="flex min-w-0 flex-1 items-center gap-1.5 px-1 py-0.5 text-start text-[11px] text-slate-100"
             >
-              <Icon className={iconClass + ' shrink-0 text-sky-300'} />
+              <Icon className={iconClass + ` shrink-0 ${selected ? 'text-[#85ccac]' : 'text-[#b3b3b3]'}`} />
               <span className="truncate">{layer.name}</span>
             </button>
           )}
           {action(
-            ar ? 'تغيير اسم الطبقة' : 'Rename layer',
-            <Pencil className={iconClass} />,
-            () => {
-              setEditing(layer.id);
-              setName(layer.name);
-            },
-            !!layer.protected,
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-0.5">
-          {action(
             layer.visible
-              ? ar
-                ? 'إخفاء الطبقة'
-                : 'Hide layer'
-              : ar
-                ? 'إظهار الطبقة'
-                : 'Show layer',
-            layer.visible ? (
-              <Eye className={iconClass} />
-            ) : (
-              <EyeOff className={iconClass} />
-            ),
+              ? ar ? 'إخفاء الطبقة' : 'Hide layer'
+              : ar ? 'إظهار الطبقة' : 'Show layer',
+            layer.visible ? <Eye className={iconClass} /> : <EyeOff className={iconClass} />,
             () => onToggleVisibility(layer.id),
             false,
             layer.visible,
           )}
           {action(
             layer.locked
-              ? ar
-                ? 'إلغاء قفل الطبقة'
-                : 'Unlock layer'
-              : ar
-                ? 'قفل الطبقة'
-                : 'Lock layer',
-            layer.locked ? (
-              <Lock className={iconClass} />
-            ) : (
-              <Unlock className={iconClass} />
-            ),
+              ? ar ? 'إلغاء قفل الطبقة' : 'Unlock layer'
+              : ar ? 'قفل الطبقة' : 'Lock layer',
+            layer.locked ? <Lock className={iconClass} /> : <Unlock className={iconClass} />,
             () => onToggleLock(layer.id),
             !!layer.protected,
             layer.locked,
           )}
-          {action(
-            ar ? 'رفع الطبقة' : 'Move layer up',
-            <ArrowUp className={iconClass} />,
-            () => onMoveLayerUp(layer.id),
-            !!disabled || index === 0,
-          )}
-          {action(
-            ar ? 'خفض الطبقة' : 'Move layer down',
-            <ArrowDown className={iconClass} />,
-            () => onMoveLayerDown(layer.id),
-            !!disabled || index === reorderable.length - 1,
-          )}
-          {action(
-            ar ? 'تكرار الطبقة' : 'Duplicate layer',
-            <Copy className={iconClass} />,
-            () => onDuplicate(layer.id),
-            !!disabled,
-          )}
-          {action(
-            ar ? 'حذف الطبقة' : 'Delete layer',
-            <Trash2 className={iconClass} />,
-            () => onDeleteLayer(layer.id),
-            !!disabled,
-          )}
+          <details className="dc-layer-more">
+            <summary
+              aria-label={ar ? `المزيد من إجراءات ${layer.name}` : `More actions for ${layer.name}`}
+              title={ar ? 'إجراءات الطبقة' : 'Layer actions'}
+              className="dc-layer-action dc-layer-more__trigger rounded-md p-1 text-slate-300 hover:bg-slate-700 hover:text-white"
+            >
+              <MoreHorizontal className={iconClass} />
+            </summary>
+            <div
+              className="dc-layer-more__menu"
+              role="group"
+              aria-label={ar ? 'إجراءات الطبقة' : 'Layer actions'}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('button')) {
+                  (event.currentTarget.parentElement as HTMLDetailsElement | null)?.removeAttribute('open');
+                }
+              }}
+            >
+              {action(
+                ar ? 'تغيير اسم الطبقة' : 'Rename layer',
+                <Pencil className={iconClass} />,
+                () => {
+                  setEditing(layer.id);
+                  setName(layer.name);
+                },
+                !!layer.protected,
+              )}
+              {action(
+                ar ? 'رفع الطبقة' : 'Move layer up',
+                <ArrowUp className={iconClass} />,
+                () => onMoveLayerUp(layer.id),
+                !!disabled || index === 0,
+              )}
+              {action(
+                ar ? 'خفض الطبقة' : 'Move layer down',
+                <ArrowDown className={iconClass} />,
+                () => onMoveLayerDown(layer.id),
+                !!disabled || index === reorderableLayers.length - 1,
+              )}
+              {action(
+                ar ? 'تكرار الطبقة' : 'Duplicate layer',
+                <Copy className={iconClass} />,
+                () => onDuplicate(layer.id),
+                !!disabled,
+              )}
+              {action(
+                ar ? 'حذف الطبقة' : 'Delete layer',
+                <Trash2 className={iconClass} />,
+                () => onDeleteLayer(layer.id),
+                !!disabled,
+              )}
+            </div>
+          </details>
         </div>
         {layer.protected && (
           <p className="px-2 text-[10px] text-amber-300">
@@ -441,16 +453,16 @@ export const LayersTab: React.FC<LayersTabProps> = ({
         {announcement}
       </p>
       {showFrameTree && (
-        <div className="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-slate-700/60">
+        <div className="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-[#3e3e3e]">
           <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-sky-400" />
+            <Layers className="w-3.5 h-3.5 text-[#85ccac]" />
             {ar ? `التصاميم (${frames?.length})` : `Frames (${frames?.length})`}
           </span>
           {onAddFrameQuick && (
             <button
               type="button"
               onClick={onAddFrameQuick}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[10px] font-bold transition"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#24795e]/20 hover:bg-[#24795e]/35 border border-[#438c6f]/50 text-[#85ccac] text-[10px] font-bold transition"
             >
               <Plus className="w-3 h-3" />
               <span>{ar ? 'إضافة تصميم' : 'Add Frame'}</span>
@@ -460,9 +472,11 @@ export const LayersTab: React.FC<LayersTabProps> = ({
       )}
       <div
         ref={list}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 pb-2 relative dc-layer-list"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2 relative dc-layer-list dc-scrollbar-right"
         data-layer-list
+        dir="ltr"
       >
+        <div className="dc-layer-list-content space-y-1" dir={ar ? 'rtl' : 'ltr'}>
         {showFrameTree ? (
           <div className="space-y-2">
             {frames!.map((frame) => {
@@ -473,10 +487,10 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                 <div
                   key={frame.id}
                   data-frame-tree-node={frame.id}
-                  className={`dc-frame-tree-node rounded-lg border p-1.5 space-y-1 transition ${
+                  className={`dc-frame-tree-node rounded-md border p-1.5 space-y-1 transition ${
                     isActive
-                      ? 'is-active-tree-node border-sky-400/70 bg-sky-950/25'
-                      : 'border-slate-700/70 bg-slate-950/35'
+                      ? 'is-active-tree-node border-[#438c6f]/70 bg-[#24795e]/15'
+                      : 'border-[#3e3e3e] bg-[#262626]'
                   }`}
                 >
                   <div className="flex items-center gap-1 min-w-0">
@@ -505,7 +519,7 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                           }
                           if (e.key === 'Escape') setEditingFrameId(null);
                         }}
-                        className="min-w-0 flex-1 rounded border border-sky-500 bg-slate-900 px-1.5 py-0.5 text-xs text-white"
+                        className="min-w-0 flex-1 rounded border border-[#438c6f] bg-[#1e1e1e] px-1.5 py-0.5 text-xs text-white"
                       />
                     ) : (
                       <button
@@ -516,9 +530,9 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                           setEditingFrameTitle(frame.title);
                         }}
                         title={`${frame.title} (${Math.round(frame.width)}×${Math.round(frame.height)})`}
-                        className="flex-1 min-w-0 flex items-center gap-1.5 text-start py-0.5 text-xs font-bold text-slate-100 hover:text-sky-300"
+                        className="flex-1 min-w-0 flex items-center gap-1.5 text-start py-0.5 text-xs font-bold text-slate-100 hover:text-[#85ccac]"
                       >
-                        <Hash className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
+                        <Hash className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#85ccac]' : 'text-slate-400'}`} />
                         <span dir="auto" className="truncate">{frame.title}</span>
                       </button>
                     )}
@@ -574,7 +588,7 @@ export const LayersTab: React.FC<LayersTabProps> = ({
                                 key={obj?.id || `${frame.id}-obj-${idx}`}
                                 type="button"
                                 onClick={() => onSelectFrameLayer?.(frame.id, idx, obj?.id)}
-                                className="w-full flex items-center gap-2 rounded-lg border border-slate-800/80 bg-slate-900/40 hover:border-sky-400/60 hover:bg-slate-800/70 px-2 py-1.5 text-start text-xs text-slate-300 transition"
+                                className="w-full flex items-center gap-2 rounded-md border border-[#3e3e3e] bg-[#262626] hover:border-[#438c6f] hover:bg-[#383838] px-2 py-1.5 text-start text-xs text-slate-300 transition"
                               >
                                 <Icon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                                 <span className="truncate flex-1">{describeStaticObj(obj, idx)}</span>
@@ -598,6 +612,7 @@ export const LayersTab: React.FC<LayersTabProps> = ({
             {visible.map(renderLayerCard)}
           </>
         )}
+        </div>
       </div>
       {drag && (
         <button

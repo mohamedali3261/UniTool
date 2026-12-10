@@ -156,17 +156,17 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-[#070D1E] border border-slate-700/80 rounded-2xl w-full max-w-5xl h-[92vh] max-h-[850px] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-[#171717] border border-[#383838] rounded-2xl w-full max-w-5xl h-[92vh] max-h-[850px] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-3 sm:p-4 border-b border-slate-800 flex items-center justify-between bg-[#0B132B]">
+        <div className="p-3 sm:p-4 border-b border-[#2e2e2e] flex items-center justify-between bg-[#202020]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center border border-sky-500/30">
+            <div className="w-8 h-8 rounded-lg bg-[#24795e]/20 text-[#85ccac] flex items-center justify-center border border-[#438c6f]/40">
               <ImageIcon className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
                 <span>{t.pxLibrary}</span>
-                <span className="text-[10px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-full font-normal border border-sky-500/40">
+                <span className="text-[10px] bg-[#24795e]/20 text-[#85ccac] px-2 py-0.5 rounded-full font-normal border border-[#438c6f]/40">
                   4K
                 </span>
               </h2>
@@ -178,14 +178,14 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
             onClick={onClose}
             aria-label={t.close}
             title={t.close}
-            className="w-7 h-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition"
+            className="w-7 h-7 rounded-lg bg-[#2c2c2c] hover:bg-[#383838] text-slate-400 hover:text-white flex items-center justify-center transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search Bar & Auto-translate Bar */}
-        <div className="p-4 sm:p-5 border-b border-slate-800/90 bg-[#0A1024] space-y-3">
+        <div className="p-4 sm:p-5 border-b border-[#2e2e2e] bg-[#1c1c1c] space-y-3">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -200,7 +200,7 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                 placeholder={t.pxSearchPlaceholder}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="w-full bg-[#070D1E] border border-slate-700/80 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 shadow-inner"
+                className="w-full bg-[#202020] border border-[#383838] rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f] shadow-inner"
               />
               {query && (
                 <button
@@ -221,7 +221,7 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white font-bold text-sm rounded-xl transition flex items-center gap-1.5 shadow-md shadow-sky-600/20 disabled:opacity-50"
+              className="px-5 py-2.5 bg-[#24795e] hover:bg-[#1d634b] active:bg-[#174e3a] text-white font-bold text-sm rounded-xl transition flex items-center gap-1.5 shadow-md shadow-black/20 disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -236,10 +236,10 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
           <div className="flex items-center justify-between gap-2 flex-wrap">
             {translatedQuery && (
               <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                <span className="text-[#85ccac] font-semibold flex items-center gap-1">
                   <Languages className="w-3 h-3" /> {t.pxTranslatedTo}
                 </span>
-                <span className="bg-[#0B132B] px-2 py-0.5 rounded border border-slate-700 text-sky-300 font-mono text-[10px]">
+                <span className="bg-[#202020] px-2 py-0.5 rounded border border-[#383838] text-[#85ccac] font-mono text-[10px]">
                   {translatedQuery}
                 </span>
                 {totalResults > 0 && (
@@ -261,7 +261,7 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                   setQuery(term);
                   handleSearch(term);
                 }}
-                className="px-3 py-1 rounded-xl bg-[#0B132B] hover:bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white text-[11px] font-medium whitespace-nowrap transition"
+                className="px-3 py-1 rounded-xl bg-[#202020] hover:bg-[#2c2c2c] border border-[#383838] text-slate-300 hover:text-white text-[11px] font-medium whitespace-nowrap transition"
               >
                 {term}
               </button>
@@ -274,7 +274,7 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {isLoading && photos.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center space-y-3 text-slate-400 py-16">
-              <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
+              <Loader2 className="w-8 h-8 text-[#85ccac] animate-spin" />
               <p className="text-sm">{t.pxLoading}</p>
             </div>
           ) : photos.length === 0 ? (
@@ -292,10 +292,10 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                     <div
                       key={photo.id}
                       onClick={() => handleSelectPhoto(photo)}
-                      className={`group relative rounded-xl overflow-hidden bg-slate-900 border cursor-pointer transition shadow-md ${
+                      className={`group relative rounded-xl overflow-hidden bg-[#202020] border cursor-pointer transition shadow-md ${
                         isSelected
-                          ? 'border-sky-400 ring-2 ring-sky-400/50'
-                          : 'border-slate-800 hover:border-sky-400 hover:scale-[1.02]'
+                          ? 'border-[#438c6f] ring-2 ring-[#438c6f]/50'
+                          : 'border-[#2e2e2e] hover:border-[#438c6f] hover:scale-[1.02]'
                       }`}
                       style={{ aspectRatio: photo.width / photo.height || '4/3' }}
                     >
@@ -310,7 +310,7 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                       {/* Overlay on hover */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition flex flex-col justify-between p-2.5">
                         <div className="flex justify-end">
-                          <span className="bg-sky-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow flex items-center gap-1">
+                          <span className="bg-[#24795e] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow flex items-center gap-1">
                             {isSelected ? (
                               <>
                                 <CheckCircle2 className="w-3 h-3" /> {t.pxInserted}
@@ -349,9 +349,9 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                   type="button"
                   onClick={handleLoadMore}
                   disabled={isLoading}
-                  className="px-6 py-2.5 bg-[#0B132B] hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 hover:text-white transition inline-flex items-center gap-2 shadow-sm disabled:opacity-50"
+                  className="px-6 py-2.5 bg-[#202020] hover:bg-[#2c2c2c] border border-[#383838] rounded-xl text-xs font-bold text-slate-200 hover:text-white transition inline-flex items-center gap-2 shadow-sm disabled:opacity-50"
                 >
-                  {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />}
+                  {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#85ccac]" />}
                   <span>{t.pxLoadMore}</span>
                 </button>
               </div>

@@ -110,38 +110,38 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           ref={trigger}
           onClick={open}
           aria-expanded={isOpen}
           aria-label={label}
-          className="min-w-0 flex-1 flex items-center gap-2.5 p-2 bg-[#0B132B] border border-slate-700/80 hover:border-sky-500 rounded-xl transition text-left text-xs"
+          className="min-w-0 flex-1 flex items-center gap-2 px-2 py-1.5 bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] hover:border-[#438c6f] rounded-md transition text-left text-[11px]"
         >
           <div
-            className="w-6 h-6 rounded-lg border border-white/20 shadow-inner shrink-0"
+            className="w-4 h-4 rounded border border-white/20 shadow-inner shrink-0"
             style={{
               backgroundColor: isTransparent ? 'transparent' : color,
               backgroundImage: isTransparent
-                ? 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 8px 8px'
+                ? 'repeating-conic-gradient(#525252 0% 25%, #2e2e2e 0% 50%) 50% / 8px 8px'
                 : 'none'
             }}
           />
-          <span className="truncate text-slate-200 font-mono">
+          <span className="truncate text-[var(--fg-ink,#ffffff)] font-mono">
             {isTransparent ? t.colorTransparent : color}
           </span>
         </button>
 
         <label
-          className="relative p-2.5 bg-[#0B132B] border border-slate-700/80 hover:border-sky-500 rounded-xl cursor-pointer transition text-slate-300 hover:text-sky-400 shrink-0"
+          className="relative p-1.5 bg-[var(--fg-subtle,#383838)] border border-[var(--fg-border,#3e3e3e)] hover:border-[#438c6f] rounded-md cursor-pointer transition text-[var(--fg-muted,#b3b3b3)] hover:text-[#85ccac] shrink-0"
           title={label}
         >
-          <Pipette className="w-4 h-4" />
+          <Pipette className="w-3.5 h-3.5" strokeWidth={1.5} />
           <input
             type="color"
             aria-label={`${label} — ${lang === 'ar' ? 'منتقي النظام' : 'System picker'}`}
-            value={/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color) ? color.slice(0, 7) : /^#[0-9a-f]{3}$/i.test(color) ? '#' + color.slice(1).split('').map(c => c + c).join('') : '#38BDF8'}
+            value={/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color) ? color.slice(0, 7) : /^#[0-9a-f]{3}$/i.test(color) ? '#' + color.slice(1).split('').map(c => c + c).join('') : '#24795E'}
             onChange={(e) => { remember(e.target.value); onChange(e.target.value); }}
             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
@@ -151,7 +151,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
       {isOpen && (
         <FloatingPopover anchor={trigger} label={`${lang === 'ar' ? 'اختيار اللون' : 'Choose color'}: ${label}`} onClose={close} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-600 pb-2"><h4 className="min-w-0 truncate text-sm font-semibold">{label}</h4><button type="button" onClick={() => { close(); trigger.current?.focus(); }} className="rounded-lg bg-slate-800 px-2 py-1 text-xs">{lang === 'ar' ? 'إغلاق' : 'Close'}</button></div>
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2"><h4 className="min-w-0 truncate text-sm font-semibold">{label}</h4><button type="button" onClick={() => { close(); trigger.current?.focus(); }} className="rounded-lg bg-[#383838] px-2 py-1 text-xs">{lang === 'ar' ? 'إغلاق' : 'Close'}</button></div>
             {recent.length > 0 && <div><p className="mb-2 text-xs text-slate-300">{lang === 'ar' ? 'ألوان استخدمتها مؤخرًا' : 'Recently used colors'}</p><div className="flex flex-wrap gap-2">{recent.map(c => <button type="button" key={c} title={c} aria-label={`${lang === 'ar' ? 'لون سابق' : 'Recent color'} ${c}`} onClick={() => pick(c)} style={{ backgroundColor: c }} className="h-6 w-6 rounded-md border border-white/30" />)}</div></div>}
             <div className="text-xs font-semibold text-slate-300">{t.colorPaletteQuick}</div>
 
@@ -164,12 +164,12 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
                   onClick={() => pick('transparent')}
                   className={`w-6 h-6 rounded-md border transition relative overflow-hidden ${
                     color === 'transparent'
-                      ? 'ring-2 ring-sky-400 border-white'
+                      ? 'ring-2 ring-[#438c6f] border-white'
                       : 'border-slate-600'
                   }`}
                   style={{
                     backgroundImage:
-                      'repeating-conic-gradient(#475569 0% 25%, #1e293b 0% 50%) 50% / 6px 6px'
+                      'repeating-conic-gradient(#525252 0% 25%, #2e2e2e 0% 50%) 50% / 6px 6px'
                   }}
                 />
               )}
@@ -184,7 +184,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
                     onClick={() => pick(c)}
                     className={`w-6 h-6 rounded-md border transition flex items-center justify-center ${
                       isSelected
-                        ? 'ring-2 ring-sky-400 scale-110 border-white shadow-lg'
+                        ? 'ring-2 ring-[#438c6f] scale-110 border-white shadow-lg'
                         : 'border-black/20 hover:scale-105'
                     }`}
                     style={{ backgroundColor: c }}
@@ -201,7 +201,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
               })}
             </div>
 
-            <div className="pt-2 border-t border-slate-700/80 space-y-1.5">
+            <div className="pt-2 border-t border-white/10 space-y-1.5">
               <div className="text-[11px] font-semibold text-slate-300">
                 {t.colorGradientsTitle}
               </div>
@@ -215,16 +215,16 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
                       title={`${name} — ${stopsLabel(g.stops)}`}
                       aria-label={name}
                       onClick={() => applyGradient(g.stops)}
-                      className="w-full h-6 rounded-md border border-slate-700 hover:scale-105 transition shadow-xs"
+                      className="w-full h-6 rounded-md border border-white/15 hover:scale-105 transition shadow-xs"
                       style={{ background: g.gradient }}
                     />
                   );
                 })}
               </div>
-              <p className="text-[9px] text-slate-500">{onApplyGradient ? (lang === 'ar' ? 'اختر تدرجًا لتطبيق جميع ألوانه.' : 'Choose a gradient to apply all of its colors.') : t.colorGradientHint}</p>
+              <p className="text-[9px] text-slate-400">{onApplyGradient ? (lang === 'ar' ? 'اختر تدرجًا لتطبيق جميع ألوانه.' : 'Choose a gradient to apply all of its colors.') : t.colorGradientHint}</p>
             </div>
 
-            <div className="pt-2 border-t border-slate-700 space-y-1.5">
+            <div className="pt-2 border-t border-white/10 space-y-1.5">
               <input
                 type="text"
                 dir="ltr"
@@ -244,10 +244,10 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
                 placeholder="#000000"
                 aria-label={`${label} HEX`}
                 aria-invalid={invalid}
-                className={`w-full bg-[#0B132B] border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono text-left focus:outline-none transition ${
+                className={`w-full bg-[#1e1e1e] border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono text-left focus:outline-none transition ${
                   invalid
                     ? 'border-rose-500 focus:border-rose-400'
-                    : 'border-slate-700 focus:border-sky-500'
+                    : 'border-[#3e3e3e] focus:border-[#438c6f]'
                 }`}
               />
               <div className="flex items-center gap-2">
@@ -257,7 +257,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
                 <button
                   type="button"
                   onClick={commitDraft}
-                  className="ms-auto px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium transition"
+                  className="ms-auto px-3 py-1.5 bg-[#24795e] hover:bg-[#1d634b] text-white rounded-lg text-xs font-medium transition"
                 >
                   {t.colorApply}
                 </button>

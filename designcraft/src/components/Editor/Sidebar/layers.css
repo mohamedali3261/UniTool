@@ -1,18 +1,18 @@
 .dc-layer-card {
+  position: relative;
   transition:
     background-color 0.12s,
     border-color 0.12s;
   contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 30px;
 }
 .dc-layer-card > div:first-child {
-  height: 28px;
-}
-.dc-layer-card > div:nth-child(2) {
-  height: 24px;
+  min-height: 24px;
 }
 .dc-layer-action {
-  width: 25px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -23,17 +23,60 @@
   overflow-anchor: none;
   touch-action: pan-y;
 }
+.dc-layer-list-content {
+  min-width: 0;
+}
+.dc-layer-more {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.dc-layer-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.dc-layer-more > summary::-webkit-details-marker {
+  display: none;
+}
+.dc-layer-more__menu {
+  position: absolute;
+  z-index: 40;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  display: flex;
+  min-width: 136px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #46534b;
+  border-radius: 9px;
+  background: #202522;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+.dc-layer-more__menu .dc-layer-action {
+  color: #d4ded8;
+}
+.dc-layer-more__menu .dc-layer-action[aria-label*='Delete'],
+.dc-layer-more__menu .dc-layer-action[aria-label*='حذف'] {
+  color: #fda4af;
+}
+.dc-layer-more__trigger:focus-visible,
+.dc-layer-more__menu button:focus-visible {
+  outline: 2px solid #85ccac;
+  outline-offset: 1px;
+}
 .dc-layer-card [aria-pressed='true'] {
-  color: var(--studio-night-accent-ink, #7dd3fc);
+  color: var(--studio-night-accent-ink, #85ccac);
 }
 @media (pointer: coarse) {
   .dc-layer-card > div:first-child,
   .dc-layer-card > div:nth-child(2) {
-    height: 32px;
+    height: 30px;
   }
   .dc-layer-action {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -17,7 +17,6 @@ import {
   Shapes,
   Palette,
   Maximize2,
-  Sparkles,
   Grid,
   Search,
   Check,
@@ -147,52 +146,37 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
   });
 
   return (
-    <div dir={isAr ? 'rtl' : 'ltr'} className="flex flex-col h-full space-y-3 overflow-y-auto pr-0.5">
+    <div dir="ltr" className="dc-scrollbar-right flex h-full min-h-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
+      <div dir={isAr ? 'rtl' : 'ltr'} className="flex min-h-full flex-col space-y-3 pr-0.5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-          <Shapes className="w-3.5 h-3.5 text-sky-400" />
+          <Shapes className="w-3.5 h-3.5 text-[#85ccac]" />
           <span>{t.elemTitle}</span>
         </h3>
         {onOpenShapesModal && (
           <button
             type="button"
             onClick={onOpenShapesModal}
-            className="text-[10px] font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1 bg-sky-500/10 hover:bg-sky-500/20 px-2 py-1 rounded-lg border border-sky-500/30 transition"
+            title={t.elemOpenShapes}
+            aria-label={t.elemOpenShapes}
+            className="text-[10px] font-bold text-[#85ccac] hover:text-white flex items-center gap-1 bg-[#24795e]/15 hover:bg-[#24795e]/25 px-2 py-1 rounded-lg border border-[#438c6f]/45 transition"
           >
-            <Maximize2 className="w-3 h-3" />
-            <span>{SHAPES_CATALOG.length}</span>
+            <Maximize2 className="w-3 h-3 shrink-0" />
+            <span className="max-w-[112px] truncate">{t.elemOpenShapes}</span>
+            <span className="font-mono opacity-75">{SHAPES_CATALOG.length}</span>
           </button>
         )}
       </div>
 
-      {/* Prominent Modal Opener Button */}
-      {onOpenShapesModal && (
-        <button
-          type="button"
-          onClick={onOpenShapesModal}
-          className="w-full p-2 rounded-xl bg-gradient-to-r from-sky-600/30 to-blue-600/30 hover:from-sky-600/40 hover:to-blue-600/40 border border-sky-500/40 text-white font-bold text-xs flex items-center justify-between transition group shadow-xs"
-        >
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-[#24795E] !text-white shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 !text-white" />
-            </div>
-            <span>{t.elemOpenShapes}</span>
-          </div>
-          <span className="text-[10px] font-mono bg-sky-500/30 text-sky-300 px-2 py-0.5 rounded-full font-bold">
-            {SHAPES_CATALOG.length}
-          </span>
-        </button>
-      )}
-
       {/* Color Pre-selector */}
-      <div className="p-2 bg-[#0B132B] rounded-xl border border-slate-800 space-y-1.5">
+      <div className="p-2 bg-[#202020] rounded-xl border border-[#383838] space-y-1.5">
         <div className="flex items-center justify-between text-[11px] text-slate-300">
           <span className="flex items-center gap-1 font-medium">
-            <Palette className="w-3 h-3 text-sky-400" /> {t.elemFillColor}
+            <Palette className="w-3 h-3 text-[#85ccac]" /> {t.elemFillColor}
           </span>
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[10px] text-sky-400">{selectedColor}</span>
+            <span className="font-mono text-[10px] text-[#85ccac]">{selectedColor}</span>
             <input
               type="color"
               value={selectedColor}
@@ -228,9 +212,9 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
             key={shape.id}
             type="button"
             onClick={shape.action}
-            className="p-2 rounded-xl bg-[#0B132B] hover:bg-[#151e36] border border-slate-800 hover:border-sky-400 text-slate-200 hover:text-sky-300 transition flex flex-col items-center justify-center gap-1 group shadow-2xs"
+            className="p-2 rounded-xl bg-[#202020] hover:bg-[#2a2a2a] border border-[#383838] hover:border-[#438c6f] text-slate-200 hover:text-[#85ccac] transition flex flex-col items-center justify-center gap-1 group shadow-2xs"
           >
-            <div className="p-1 rounded-lg bg-slate-800/80 group-hover:bg-sky-500/20 text-sky-400 transition">
+            <div className="p-1 rounded-lg bg-[#2c2c2c] group-hover:bg-[#24795e]/20 text-[#85ccac] transition">
               {shape.icon}
             </div>
             <span className="text-[10px] font-medium text-center leading-tight">{shape.label}</span>
@@ -241,13 +225,13 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
       {/* Patterned Backgrounds Section (60+ Seamless Patterns) */}
       <div
         data-testid="shapes-patterns-section"
-        className="pt-2.5 border-t border-slate-800 space-y-2"
+        className="pt-2.5 border-t border-[#383838] space-y-2"
       >
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-            <Grid className="w-3.5 h-3.5 text-sky-400" />
+            <Grid className="w-3.5 h-3.5 text-[#85ccac]" />
             <span>{t.elemPatternsTitle}</span>
-            <span className="text-[10px] font-mono bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded-full border border-sky-500/30">
+            <span className="text-[10px] font-mono bg-[#24795e]/20 text-[#85ccac] px-1.5 py-0.5 rounded-full border border-[#438c6f]/40">
               {PATTERNS_CATALOG.length}
             </span>
           </h4>
@@ -255,7 +239,7 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
             <button
               type="button"
               onClick={onOpenPatternsModal || onOpenShapesModal}
-              className="text-[10px] font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1 bg-sky-500/10 hover:bg-sky-500/20 px-2 py-0.5 rounded-lg border border-sky-500/30 transition"
+              className="text-[10px] font-bold text-[#85ccac] hover:text-white flex items-center gap-1 bg-[#24795e]/15 hover:bg-[#24795e]/25 px-2 py-0.5 rounded-lg border border-[#438c6f]/45 transition"
             >
               <Maximize2 className="w-2.5 h-2.5" />
               <span>{t.elemPatternsOpenWindow}</span>
@@ -274,7 +258,7 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
             onChange={(e) => setPatternSearch(e.target.value)}
             placeholder={t.elemPatternsSearch}
             aria-label={t.elemPatternsSearch}
-            className={`w-full bg-[#0B132B] border border-slate-700/80 rounded-lg ${isAr ? 'pr-8 pl-2.5' : 'pl-8 pr-2.5'} py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-500`}
+            className={`w-full bg-[#202020] border border-[#383838] rounded-lg ${isAr ? 'pr-8 pl-2.5' : 'pl-8 pr-2.5'} py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f]`}
           />
         </div>
 
@@ -291,7 +275,7 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
                 className={`px-2 py-1 rounded-lg text-[10px] whitespace-nowrap transition font-semibold border ${
                   active
                     ? '!bg-[#24795E] !text-white !border-[#24795E] shadow-2xs'
-                    : 'bg-[#0B132B] text-slate-400 hover:text-white border-slate-800'
+                    : 'bg-[#202020] text-slate-400 hover:text-white border-[#383838]'
                 }`}
               >
                 {isAr ? cat.nameAr : cat.name}
@@ -345,6 +329,7 @@ export const ElementsTab: React.FC<ElementsTabProps> = ({
             })}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

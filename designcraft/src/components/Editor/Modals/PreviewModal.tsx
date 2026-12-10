@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense } from 'react';
-import { X, Smartphone, Monitor, Download, Maximize2, Box } from 'lucide-react';
+import { X, Smartphone, Monitor, Download, Maximize2, Box, Image as ImageIcon } from 'lucide-react';
 import { useDcLang } from '../../../hooks/useDcLang';
 
 const DesignCard3DStage = React.lazy(() =>
@@ -208,16 +208,21 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
               />
             </Suspense>
           ) : deviceFrame === 'mobile' ? (
-            <div className="w-full h-full overflow-auto p-3 sm:p-5 flex items-center justify-center">
-              <div className="relative w-[min(220px,68vw)] sm:w-[290px] aspect-[9/18.5] max-h-full bg-[#111] rounded-[32px] sm:rounded-[42px] p-2.5 sm:p-3.5 shadow-2xl border-4 border-[#333] flex flex-col">
-                <div className="w-20 h-2.5 bg-[#2a2a2a] rounded-full mx-auto mb-2 shrink-0" />
-                <div className="flex-1 min-h-0 rounded-[22px] sm:rounded-[28px] overflow-hidden bg-[#1b1b1b] flex items-center justify-center p-1.5">
-                  <img
-                    src={previewUrl}
-                    alt={title}
-                    className="max-w-full max-h-full object-contain rounded-lg"
-                  />
+            <div className="dc-mobile-preview-stage" data-testid="preview-mobile-stage">
+              <div className="dc-mobile-preview-device" data-testid="preview-mobile-device">
+                <div className="dc-mobile-preview-screen" data-testid="preview-mobile-screen">
+                  <div className="dc-mobile-preview-screen-inner">
+                    {previewUrl ? (
+                      <img src={previewUrl} alt={title} className="dc-mobile-preview-artwork" />
+                    ) : (
+                      <div className="dc-mobile-preview-empty">
+                        <ImageIcon aria-hidden="true" />
+                        <span>{isAr ? 'اسحب صورة هنا' : 'Drop image'}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+                <span className="dc-mobile-preview-camera" data-testid="preview-mobile-camera" aria-hidden="true" />
               </div>
             </div>
           ) : deviceFrame === 'clean' ? (

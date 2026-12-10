@@ -37,7 +37,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({
   return (
     <div className="flex flex-col h-full space-y-3 overflow-hidden">
       {/* Segmented control */}
-      <div className="grid grid-cols-3 p-1 bg-[#0B132B] rounded-xl border border-slate-800 text-xs shrink-0">
+      <div className="grid grid-cols-3 p-1 bg-[#202020] rounded-xl border border-[#383838] text-xs shrink-0">
         {SUBTABS.map((s) => (
           <button
             key={s.id}
@@ -48,7 +48,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({
             }}
             className={`flex flex-col sm:flex-row items-center justify-center gap-1 py-1.5 px-1 rounded-lg font-bold transition ${
               sub === s.id
-                ? 'bg-sky-500 text-white shadow-md'
+                ? 'bg-[#24795e] text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -58,7 +58,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({
         ))}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+      <div className="dc-scrollbar-right flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5">
         {visited.images && <div className={sub === 'images' ? 'block' : 'hidden'}>{imagesContent}</div>}
         {visited.icons && <div className={sub === 'icons' ? 'block' : 'hidden'}>{iconsContent}</div>}
         {visited.ornaments && <div className={sub === 'ornaments' ? 'block' : 'hidden'}>{ornamentsContent}</div>}

@@ -5,14 +5,14 @@ export const gpTab10Fitness: DesignTemplate = {
   cat: 'gp-tablet10',
   nameAr: 'تابلت 10 — لياقة',
   nameEn: '10" Tablet — Fitness',
-  descAr: 'لقطة 1600×2560 للياقة بحلقة هدف وبطاقات ورسوم دقيقة',
-  descEn: '1600×2560 fitness screenshot with a goal ring, stat cards and charts',
+  descAr: 'لقطة تابلت 1080×1920 (9:16) للياقة بحلقة هدف وبطاقات ورسوم دقيقة',
+  descEn: '1080×1920 portrait (9:16) fitness screenshot with a goal ring, stat cards and charts',
   isNew: true,
   exactSize: true,
   bg: '#04150D',
   bg2: '#0B3B24',
-  baseW: 1600,
-  baseH: 2560,
+  baseW: 1080,
+  baseH: 1920,
   objects: [
     { type: 'circle', x: 0.5, y: 0.1, size: 1, fill: '#34D399', opacity: 0.12 },
 

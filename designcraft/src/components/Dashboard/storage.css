@@ -77,12 +77,12 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: var(--studio-night-accent-wash, #78a0d41a);
-  color: var(--studio-night-accent-ink, #a3c6ed);
+  background: var(--studio-night-accent-wash, rgba(36, 121, 94, 0.18));
+  color: var(--studio-night-accent-ink, #85ccac);
 }
 .storage-stat-icon.storage-mint {
-  background: #90c7a41a;
-  color: var(--studio-ui-ink, #a3d2b3);
+  background: rgba(67, 140, 111, 0.18);
+  color: var(--studio-night-accent-ink, #85ccac);
 }
 .storage-overview article > div:last-child {
   display: grid;
@@ -127,7 +127,7 @@
   display: block;
   height: 100%;
   min-width: 1px;
-  background: linear-gradient(90deg, var(--studio-night-accent-fill, #7bafce), #a9d4aa);
+  background: linear-gradient(90deg, var(--studio-night-accent-fill, #24795e), #85ccac);
   border-radius: 8px;
 }
 .storage-protection {
@@ -220,10 +220,10 @@
   height: 155px;
   padding: 15px;
   border: 0;
-  border-bottom: 1px solid #303d50;
+  border-bottom: 1px solid var(--studio-ui-line, #2f3833);
   border-radius: 0;
-  background: radial-gradient(ellipse at 50% 40%, #2d3d50, #1c2b3c);
-  color: #8aadc5;
+  background: radial-gradient(ellipse at 50% 40%, #2a332e, #191f1c);
+  color: #85ccac;
 }
 .storage-thumbnail img {
   width: 100%;
@@ -234,10 +234,10 @@
 .storage-thumbnail > span {
   position: absolute;
   bottom: 6px;
-  background: #091725c9;
+  background: #141b17c9;
   padding: 4px 7px;
   border-radius: 5px;
-  color: #bacbd7;
+  color: #cfe0d7;
   font: 8px monospace;
 }
 .storage-project-info {
@@ -345,8 +345,8 @@
   background: #59243233;
 }
 .storage-workspace :focus-visible {
-  outline: 2px solid #acd6cd;
-  outline-offset: 3px;
+  outline: 2px solid #438c6f;
+  outline-offset: 2px;
 }
 @media (max-width: 1000px) {
   .storage-project-grid {
@@ -425,6 +425,29 @@
   .storage-project-info time {
     font-size: 8px;
   }
+}
+.storage-show-more {
+  display: flex;
+  width: fit-content;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px auto 0;
+  padding: 8px 15px;
+  border: 1px solid var(--studio-ui-line, #438c6f);
+  border-radius: 12px;
+  background: var(--studio-ui-glass, rgba(36, 121, 94, 0.12));
+  color: var(--studio-ui-accent, #85ccac);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.storage-show-more > span {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.12);
+  font: 10px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .storage-local[data-temporary="true"] {
   color: #f0c993;

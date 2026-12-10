@@ -9,7 +9,9 @@ for (const ar of [false, true]) test(`notifications share one FIFO box, coalesce
   await page.locator('#designer-project-input').setInputFiles({ name: 'notifications.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'unitool-designcraft', version: 1, project: { title: 'Notifications QA', width: 800, height: 600, canvasData: { objects: [] } } })) });
   await expect(page.locator('canvas.upper-canvas')).toBeVisible();
   for (let i = 0; i < 4; i++) { const close = page.getByRole('button', { name: ar ? 'إغلاق' : 'Close', exact: true }).filter({ visible: true }); if (!await close.count()) break; await close.last().click(); }
-  await page.getByRole('button', { name: ar ? 'الخلفية' : 'Background', exact: true }).last().click();
+  const mobileNav = page.locator('#mobile-bottom-nav');
+  await mobileNav.getByRole('button', { name: ar ? 'المزيد' : 'More', exact: true }).click();
+  await page.locator('#mobile-nav-more-menu').getByRole('button', { name: ar ? 'الخلفية' : 'Background', exact: true }).click();
   await page.getByRole('button', { name: ar ? 'ألوان وتدرجات' : 'Colors & Gradients', exact: true }).click();
   await page.locator('button[title^="#"]').evaluateAll(buttons => { for (let i = 0; i < 8; i++) (buttons[i % buttons.length] as HTMLButtonElement).click(); });
   const card = page.getByTestId('notification-card');
@@ -17,6 +19,7 @@ for (const ar of [false, true]) test(`notifications share one FIFO box, coalesce
   await expect(card).toContainText(ar ? 'تغيير خلفية الكانفاس' : 'Canvas Background');
   await expect(page.getByTestId('notification-repeat')).toContainText('8');
   const bounds = (await card.boundingBox())!;
+  expect(bounds.width).toBeLessThanOrEqual(252, 'mobile notifications should stay compact');
   expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
   await card.hover();
   // A real dwell exceeding the automatic timeout must not dismiss the message.

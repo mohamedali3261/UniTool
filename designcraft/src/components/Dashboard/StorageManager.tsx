@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Database, Download, FolderOpen, HardDrive, History, ShieldCheck, Trash2, Search } from 'lucide-react';
 import type { ProjectItem } from '../../types';
 import { useDcLang } from '../../hooks/useDcLang';
@@ -9,7 +9,6 @@ import {
   getStorageEngine,
   isStoragePersisted,
   projectBytes,
-  projectsBytes,
   removeProject,
   requestPersistentStorage,
 } from '../../utils/projectStorage';
@@ -44,13 +43,29 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ projects, onOpen
   const [recovery, setRecovery] = useState<Stats>(EMPTY_STATS);
   const [persisted, setPersisted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [query,setQuery]=useState('');
-  const [sort,setSort]=useState<'newest'|'size'>('newest');
-  const visibleProjects=projects.filter(p=>p.title.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>sort==='size'?projectBytes(b)-projectBytes(a):(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt));
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'newest' | 'size'>('newest');
+  const [projectLimit, setProjectLimit] = useState(48);
+  const projectSizes = useMemo(
+    () => new Map(projects.map((project) => [project.id, projectBytes(project)])),
+    [projects],
+  );
+  const visibleProjects = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase(ar ? 'ar' : 'en');
+    return projects
+      .filter((project) => !normalizedQuery || project.title.toLocaleLowerCase(ar ? 'ar' : 'en').includes(normalizedQuery))
+      .sort((a, b) => sort === 'size'
+        ? (projectSizes.get(b.id) || 0) - (projectSizes.get(a.id) || 0)
+        : (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
+  }, [projects, projectSizes, query, sort, ar]);
+  const displayedProjects = visibleProjects.slice(0, projectLimit);
+  const totalProjectBytes = useMemo(
+    () => [...projectSizes.values()].reduce((total, bytes) => total + bytes, 0),
+    [projectSizes],
+  );
   const [action, setAction] = useState<ConfirmAction | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const engine = getStorageEngine();
-  const totalProjectBytes = projectsBytes();
 
   const refresh = useCallback(async () => {
     const [nextEstimate, nextRecovery, nextPersisted] = await Promise.all([
@@ -152,11 +167,11 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ projects, onOpen
         <article className="storage-device"><div className="storage-stat-icon"><HardDrive size={19}/></div><div><span title={engineLabel}>{engine==='indexeddb'?'IndexedDB':engine==='localstorage'?'LocalStorage':(ar?'مؤقت — احفظ نسخة':'Temporary — back up now')}</span><strong className="storage-device-value" dir="ltr">{estimate?formatStorageBytes(estimate.usage):'—'}</strong><small>{ar?'استخدام المتصفح':'Browser usage'}</small></div></article>
       </div>
       <div className="storage-capacity"><div><span title={t.storageBrowserUsageHint}>{t.storageBrowserUsage}</span><span dir="ltr">{estimate?`${formatStorageBytes(estimate.usage)} / ${formatStorageBytes(estimate.quota)}`:t.storageUsageUnknown}</span></div><div className="storage-meter" role="progressbar" aria-label={t.storageBrowserUsage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usagePercent)}><i style={{width:`${usagePercent}%`}}/></div><div className="storage-protection">{persisted?<span><ShieldCheck size={14}/>{t.storageProtected}</span>:<button type="button" title={t.storageProtectHint} disabled={busy||engine==='memory'} onClick={protectStorage}><ShieldCheck size={14}/>{t.storageProtect}</button>}<span>{ar?'الحفظ محلي، وليس سحابيًا':'Local storage, not cloud sync'}</span></div></div>
-      <section className="storage-library"><div className="storage-library-head"><h2>{ar?'تصميماتك':'Your designs'} <span>{projects.length}</span></h2><div className="storage-library-tools"><label><Search size={15}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label={ar?'بحث في التصميمات المحفوظة':'Search saved designs'} placeholder={ar?'بحث…':'Search…'}/></label><select aria-label={ar?'ترتيب التصميمات':'Sort designs'} value={sort} onChange={e=>setSort(e.target.value as 'newest'|'size')}><option value="newest">{ar?'الأحدث':'Newest'}</option><option value="size">{ar?'الأكبر حجمًا':'Largest first'}</option></select></div></div>
-      {projects.length===0?<div className="storage-empty"><FolderOpen size={30}/><p>{t.storageNoProjects}</p></div>:visibleProjects.length===0?<div className="storage-empty">{ar?'لا توجد نتائج':'No matching designs'}</div>:<ul className="storage-project-grid">{visibleProjects.map(project=>{
+      <section className="storage-library"><div className="storage-library-head"><h2>{ar?'تصميماتك':'Your designs'} <span>{projects.length}</span></h2><div className="storage-library-tools"><label><Search size={15}/><input type="search" value={query} onChange={e=>{setQuery(e.target.value);setProjectLimit(48)}} aria-label={ar?'بحث في التصميمات المحفوظة':'Search saved designs'} placeholder={ar?'بحث…':'Search…'}/></label><select aria-label={ar?'ترتيب التصميمات':'Sort designs'} value={sort} onChange={e=>{setSort(e.target.value as 'newest'|'size');setProjectLimit(48)}}><option value="newest">{ar?'الأحدث':'Newest'}</option><option value="size">{ar?'الأكبر حجمًا':'Largest first'}</option></select></div></div>
+      {projects.length===0?<div className="storage-empty"><FolderOpen size={30}/><p>{t.storageNoProjects}</p></div>:visibleProjects.length===0?<div className="storage-empty">{ar?'لا توجد نتائج':'No matching designs'}</div>:<ul className="storage-project-grid">{displayedProjects.map(project=>{
         const copies=recovery.byProject[project.id]?.count||0;
-        return <li key={project.id} data-testid="storage-project" className="storage-project-card"><button type="button" className="storage-thumbnail" onClick={()=>onOpenProject(project)} aria-label={`${t.storageOpen}: ${project.title}`}>{project.thumbnail?<img src={project.thumbnail} alt="" loading="lazy"/>:<PresetSilhouette width={project.width} height={project.height} category={project.category} className="w-16 h-16"/>}<span dir="ltr">{project.packaging?`${project.packaging.size.height} × ${project.packaging.size.width} × ${project.packaging.size.depth} mm`:`${Math.round(project.width)} × ${Math.round(project.height)} px`}</span></button><div className="storage-project-info"><button type="button" className="storage-project-title" onClick={()=>onOpenProject(project)}>{project.title}</button><div className="storage-project-details"><span dir="ltr">{formatStorageBytes(projectBytes(project))}</span><span title={t.storageRecoveryCount}><History size={12}/>{copies}</span></div><footer><time title={t.storageLastSaved} dateTime={new Date(project.updatedAt||project.createdAt).toISOString()}>{dateLabel(project.updatedAt||project.createdAt)}</time><div className="storage-project-actions"><button type="button" onClick={()=>downloadBackup(project)} title={t.storageDownload} aria-label={`${t.storageDownload}: ${project.title}`}><Download size={15}/></button><button type="button" disabled={busy} onClick={()=>setAction({kind:'delete',project})} title={t.storageDelete} aria-label={`${t.storageDelete}: ${project.title}`}><Trash2 size={15}/></button></div></footer></div></li>;
-      })}</ul>}
+        return <li key={project.id} data-testid="storage-project" className="storage-project-card"><button type="button" className="storage-thumbnail" onClick={()=>onOpenProject(project)} aria-label={`${t.storageOpen}: ${project.title}`}>{project.thumbnail?<img src={project.thumbnail} alt="" loading="lazy"/>:<PresetSilhouette width={project.width} height={project.height} category={project.category} className="w-16 h-16"/>}<span dir="ltr">{project.packaging?`${project.packaging.size.height} × ${project.packaging.size.width} × ${project.packaging.size.depth} mm`:`${Math.round(project.width)} × ${Math.round(project.height)} px`}</span></button><div className="storage-project-info"><button type="button" className="storage-project-title" onClick={()=>onOpenProject(project)}>{project.title}</button><div className="storage-project-details"><span dir="ltr">{formatStorageBytes(projectSizes.get(project.id) || 0)}</span><span title={t.storageRecoveryCount}><History size={12}/>{copies}</span></div><footer><time title={t.storageLastSaved} dateTime={new Date(project.updatedAt||project.createdAt).toISOString()}>{dateLabel(project.updatedAt||project.createdAt)}</time><div className="storage-project-actions"><button type="button" onClick={()=>downloadBackup(project)} title={t.storageDownload} aria-label={`${t.storageDownload}: ${project.title}`}><Download size={15}/></button><button type="button" disabled={busy} onClick={()=>setAction({kind:'delete',project})} title={t.storageDelete} aria-label={`${t.storageDelete}: ${project.title}`}><Trash2 size={15}/></button></div></footer></div></li>;
+      })}</ul>}{visibleProjects.length > projectLimit && <button type="button" className="storage-show-more" onClick={() => setProjectLimit(limit => limit + 48)}>{ar?'عرض المزيد من المشاريع':'Show more designs'} <span dir="ltr">{displayedProjects.length} / {visibleProjects.length}</span></button>}
       </section>
       <section className="storage-cleanup"><div><Trash2 size={17}/><h2>{ar?'تنظيف المساحة':'Free up space'}</h2></div><div><button type="button" disabled={busy||recovery.count===0} onClick={()=>setAction({kind:'recovery'})}><History size={15}/>{t.storageClearRecovery}</button><button type="button" className="storage-danger" disabled={busy} onClick={()=>setAction({kind:'all'})}><Trash2 size={15}/>{t.storageClearAll}</button></div></section>
 
@@ -165,13 +180,13 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ projects, onOpen
         aria-labelledby="storage-confirm-title"
         aria-describedby="storage-confirm-body"
         onCancel={(event) => { if (busy) event.preventDefault(); else setAction(null); }}
-        className="w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-slate-600 bg-[#141E38] text-slate-100 p-5 shadow-2xl backdrop:bg-black/70"
+        className="w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-[#383838] bg-[#171717] text-slate-100 p-5 shadow-2xl backdrop:bg-black/70"
       >
         <h3 id="storage-confirm-title" className="text-base font-bold text-white">{confirmTitle}</h3>
         <p id="storage-confirm-body" className="mt-3 text-xs text-slate-300 leading-relaxed">{confirmBody}</p>
-        {action?.kind === 'delete' && <p className="mt-2 text-xs font-bold text-sky-200 break-words">{action.project.title}</p>}
+        {action?.kind === 'delete' && <p className="mt-2 text-xs font-bold text-[#85ccac] break-words">{action.project.title}</p>}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" autoFocus disabled={busy} onClick={() => setAction(null)} className="px-4 py-2 rounded-xl border border-slate-600 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50">{t.storageCancel}</button>
+          <button type="button" autoFocus disabled={busy} onClick={() => setAction(null)} className="px-4 py-2 rounded-xl border border-[#383838] text-xs text-slate-200 hover:bg-[#2a2a2a] disabled:opacity-50">{t.storageCancel}</button>
           <button type="button" disabled={busy} onClick={confirmAction} className="px-4 py-2 rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50">{busy ? t.storageWorking : t.storageConfirm}</button>
         </div>
       </dialog>

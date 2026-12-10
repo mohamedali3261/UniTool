@@ -39,8 +39,8 @@ const Section: React.FC<{
   trailing?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ icon, iconBg, title, trailing, children }) => (
-  <div className="shrink-0 rounded-2xl bg-[#0B132B]/80 border border-slate-800 shadow-xs overflow-hidden">
-    <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-800/80 bg-white/[0.02]">
+  <div className="shrink-0 rounded-xl bg-[#202020] border border-[#383838] shadow-xs overflow-hidden">
+    <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[#2e2e2e] bg-white/[0.02]">
       <div className="flex items-center gap-2 min-w-0">
         <span className={`shrink-0 p-1 rounded-lg ${iconBg} flex items-center justify-center`}>
           {icon}
@@ -55,10 +55,10 @@ const Section: React.FC<{
 
 /* Category accent colors for the filter chips */
 const CAT_COLORS: Record<string, string> = {
-  all: '#38BDF8',
+  all: '#85CCAC',
   headings: '#A78BFA',
   gold: '#FBBF24',
-  neon: '#22D3EE',
+  neon: '#34D399',
   calligraphy: '#F472B6',
   badges: '#34D399',
   '3d': '#FB923C',
@@ -184,7 +184,7 @@ export const TextTab: React.FC<TextTabProps> = ({
 
       {/* Page intro header */}
       <div className="shrink-0 flex items-start gap-2.5 px-1 pt-1">
-        <span className="shrink-0 p-1.5 rounded-xl bg-gradient-to-br from-sky-500/25 to-indigo-500/25 border border-sky-500/30 text-sky-300 flex items-center justify-center">
+        <span className="shrink-0 p-1.5 rounded-xl bg-[#24795e]/20 border border-[#438c6f]/40 text-[#85ccac] flex items-center justify-center">
           <Type className="w-4 h-4" />
         </span>
         <div className="min-w-0">
@@ -196,9 +196,9 @@ export const TextTab: React.FC<TextTabProps> = ({
       {/* 1. Quick add custom text */}
       <Section
         title={t.enterCustomText}
-        icon={<Plus className="w-3.5 h-3.5 text-sky-300" />}
-        iconBg="bg-sky-500/15"
-        trailing={<span className="text-[10px] text-sky-400 font-normal shrink-0">{t.livePreview}</span>}
+        icon={<Plus className="w-3.5 h-3.5 text-[#85ccac]" />}
+        iconBg="bg-[#24795e]/20"
+        trailing={<span className="text-[10px] text-[#85ccac] font-normal shrink-0">{t.livePreview}</span>}
       >
         <form onSubmit={handleAddCustomText} className="flex gap-1.5">
           <input
@@ -206,11 +206,11 @@ export const TextTab: React.FC<TextTabProps> = ({
             value={customText}
             onChange={(e) => setCustomText(e.target.value)}
             placeholder={t.textInputPlaceholder}
-            className="flex-1 min-w-0 bg-[#1C2541] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition"
+            className="flex-1 min-w-0 bg-[#171717] border border-[#383838] rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#438c6f] transition"
           />
           <button
             type="submit"
-            className="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs flex items-center gap-1 transition shadow-md shadow-sky-500/20 shrink-0 active:scale-95"
+            className="px-3 py-2 rounded-xl bg-[#24795e] hover:bg-[#1d634b] text-white font-bold text-xs flex items-center gap-1 transition shadow-md shadow-black/20 shrink-0 active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t.addBtn}</span>
@@ -220,9 +220,9 @@ export const TextTab: React.FC<TextTabProps> = ({
         {/* Quick structure add chips */}
         <div className="grid grid-cols-3 gap-1.5">
           {[
-            { kind: 'heading' as const, label: t.quickHeading, cls: 'border-sky-500/40 text-sky-300 hover:bg-sky-500/15' },
+            { kind: 'heading' as const, label: t.quickHeading, cls: 'border-[#438c6f]/50 text-[#85ccac] hover:bg-[#24795e]/20' },
             { kind: 'subheading' as const, label: t.quickSubheading, cls: 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15' },
-            { kind: 'body' as const, label: t.quickBody, cls: 'border-slate-600 text-slate-300 hover:bg-slate-800' }
+            { kind: 'body' as const, label: t.quickBody, cls: 'border-[#383838] text-slate-300 hover:bg-[#2c2c2c]' }
           ].map((c) => (
             <button
               key={c.kind}
@@ -241,12 +241,12 @@ export const TextTab: React.FC<TextTabProps> = ({
         title={t.scaleSection}
         icon={<Sliders className="w-3.5 h-3.5 text-amber-300" />}
         iconBg="bg-amber-500/15"
-        trailing={<span className="text-[10px] text-sky-400 font-mono font-bold shrink-0">{presetScale}%</span>}
+        trailing={<span className="text-[10px] text-[#85ccac] font-mono font-bold shrink-0">{presetScale}%</span>}
       >
         <div className="space-y-1">
           <div className="flex justify-between text-[10px] text-slate-400 font-medium">
             <span>{t.scaleSliderHint}</span>
-            <span className="text-sky-400 font-mono">{presetScale}%</span>
+            <span className="text-[#85ccac] font-mono">{presetScale}%</span>
           </div>
           <input
             type="range"
@@ -255,11 +255,11 @@ export const TextTab: React.FC<TextTabProps> = ({
             step="5"
             value={presetScale}
             onChange={(e) => setPresetScale(parseInt(e.target.value) || 100)}
-            className="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+            className="w-full accent-[#24795e] cursor-pointer h-1.5 bg-[#383838] rounded-lg"
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800 text-[11px]">
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#2e2e2e] text-[11px]">
           <span className="text-slate-400 shrink-0">{t.customColorLabel}</span>
           <div className="flex items-center gap-1">
             <button
@@ -267,8 +267,8 @@ export const TextTab: React.FC<TextTabProps> = ({
               onClick={() => setOverridePresetColor(null)}
               className={`px-1.5 py-0.5 rounded-md text-[10px] border transition ${
                 overridePresetColor === null
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac]'
+                  : 'bg-[#2c2c2c] border-[#383838] text-slate-400 hover:text-slate-200'
               }`}
             >
               {t.originalLabel}
@@ -281,7 +281,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                 aria-label={c}
                 onClick={() => setOverridePresetColor(c)}
                 className={`w-[18px] h-[18px] rounded-md border transition hover:scale-110 ${
-                  overridePresetColor === c ? 'border-white ring-2 ring-sky-400 scale-110' : 'border-slate-700'
+                  overridePresetColor === c ? 'border-white ring-2 ring-[#438c6f] scale-110' : 'border-[#383838]'
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -293,8 +293,8 @@ export const TextTab: React.FC<TextTabProps> = ({
       {/* 3. Styled presets gallery */}
       <Section
         title={`${t.textPresetsLibrary} · ${filteredPresets.length}`}
-        icon={<Wand2 className="w-3.5 h-3.5 text-violet-300" />}
-        iconBg="bg-violet-500/15"
+        icon={<Wand2 className="w-3.5 h-3.5 text-[#85ccac]" />}
+        iconBg="bg-[#24795e]/20"
       >
         {/* Category filter chips with accent dots */}
         <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar -mx-0.5 px-0.5">
@@ -305,13 +305,13 @@ export const TextTab: React.FC<TextTabProps> = ({
               onClick={() => setActiveCategory(cat.id)}
               className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-semibold whitespace-nowrap transition border ${
                 activeCategory === cat.id
-                  ? 'bg-sky-500 text-white border-sky-400 shadow-xs'
-                  : 'bg-slate-900/60 hover:bg-slate-800 border-slate-800 text-slate-300'
+                  ? 'bg-[#24795e] text-white border-[#438c6f] shadow-xs'
+                  : 'bg-[#171717] hover:bg-[#2c2c2c] border-[#383838] text-slate-300'
               }`}
             >
               <span
                 className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: CAT_COLORS[cat.id] || '#38BDF8' }}
+                style={{ backgroundColor: CAT_COLORS[cat.id] || '#85ccac' }}
               />
               {cat.label}
             </button>
@@ -319,7 +319,7 @@ export const TextTab: React.FC<TextTabProps> = ({
         </div>
 
         {/* Preset cards */}
-        <div className="grid grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-0.5 no-scrollbar">
+        <div className="dc-scrollbar-right grid max-h-80 grid-cols-2 gap-2 overflow-y-auto overscroll-contain pr-0.5">
           {filteredPresets.map((preset) => {
             const previewText = customText.trim() || preset.text;
             const previewColor = overridePresetColor || preset.fill;
@@ -333,7 +333,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                 key={preset.id}
                 type="button"
                 onClick={() => handleApplyPreset(preset)}
-                className="h-16 px-2 rounded-xl bg-slate-900/60 hover:bg-[#152042] border border-slate-800 hover:border-sky-400/70 hover:shadow-md hover:shadow-sky-500/10 transition group flex flex-col items-center justify-center gap-0.5 text-center"
+                className="h-16 px-2 rounded-xl bg-[#171717] hover:bg-[#2c2c2c] border border-[#383838] hover:border-[#438c6f] transition group flex flex-col items-center justify-center gap-0.5 text-center"
               >
                 <div className="flex-1 flex items-center justify-center min-w-0 w-full overflow-hidden">
                   <div
@@ -357,7 +357,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                   </div>
                 </div>
                 <div
-                  className="text-[9px] text-slate-400 group-hover:text-sky-300 transition truncate max-w-full font-sans"
+                  className="text-[9px] text-slate-400 group-hover:text-[#85ccac] transition truncate max-w-full font-sans"
                   title={isAr ? preset.labelAr : preset.label}
                 >
                   {isAr ? preset.labelAr : preset.label}
@@ -371,10 +371,10 @@ export const TextTab: React.FC<TextTabProps> = ({
       {/* 4. Fonts gallery */}
       <Section
         title={t.textFontsLibrary}
-        icon={<Type className="w-3.5 h-3.5 text-cyan-300" />}
-        iconBg="bg-cyan-500/15"
+        icon={<Type className="w-3.5 h-3.5 text-[#85ccac]" />}
+        iconBg="bg-[#24795e]/20"
       >
-        <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-0.5 no-scrollbar">
+        <div className="dc-scrollbar-right grid max-h-44 grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
           {POPULAR_FONTS.map((font) => (
             <button
               key={font.name}
@@ -395,8 +395,8 @@ export const TextTab: React.FC<TextTabProps> = ({
               }}
               className={`p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-0.5 min-h-[46px] ${
                 selectedFont === font.name
-                  ? 'bg-sky-500/15 border-sky-400 text-sky-200 shadow-xs ring-1 ring-sky-400/40'
-                  : 'bg-slate-900/60 hover:bg-[#152042] border-slate-800 text-slate-200 hover:border-slate-600'
+                  ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] shadow-xs ring-1 ring-[#438c6f]/40'
+                  : 'bg-[#171717] hover:bg-[#2c2c2c] border-[#383838] text-slate-200 hover:border-[#4a4a4a]'
               }`}
             >
               <span className="text-sm font-bold truncate max-w-full w-full" style={{ fontFamily: font.name }}>
@@ -428,7 +428,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                 }
               }}
               className={`w-6 h-6 rounded-lg transition border hover:scale-110 hover:border-slate-400 ${
-                selectedColor === c ? 'border-white ring-2 ring-sky-400 scale-110' : 'border-slate-700'
+                selectedColor === c ? 'border-white ring-2 ring-[#438c6f] scale-110' : 'border-[#383838]'
               }`}
               style={{ backgroundColor: c }}
             />

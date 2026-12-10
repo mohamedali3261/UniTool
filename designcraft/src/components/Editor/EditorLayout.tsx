@@ -5,6 +5,10 @@ import { boundedHistory, fittedInitialZoom } from '../../utils/mobilePerformance
 import { clearFormatting, EXTRA_PROPS } from '../../advanced/core/text';
 import { shortcutKey } from '../../utils/keyboard';
 import {useStudio} from '../../advanced/useStudio';
+import { arrange } from '../../advanced/core/arrange';
+import { applyResponsiveConstraints } from '../../advanced/core/layout';
+import { copyObjectStyle, pasteObjectStyle, type ObjectStyleClipboard } from '../../utils/objectStyleClipboard';
+import { exportSelectedObjectsZip } from '../../utils/selectedObjectExport';
 import {CartonResizeDialog} from '../../packaging/CartonResizeDialog';
 import {resizeCarton} from '../../packaging/resize';
 import {cartonGeometry,MM_TO_PX,type CartonSize} from '../../packaging/geometry';
@@ -30,7 +34,8 @@ import {
   SidebarTabType,
   ActiveObjectProperties,
   ProjectItem,
-  CanvasPage
+  CanvasPage,
+  GooglePlayAssetType
 } from '../../types';
 import {
   createInitialFrames,
@@ -43,6 +48,10 @@ import {
   syncFramesToProject,
   MAX_PROJECT_FRAMES
 } from '../../utils/frames';
+import {
+  fitTextboxObjectToContent,
+  fitTextBoxWidthToContent,
+} from '../../utils/textBoxBounds';
 import {
   renderFramePreviewDataUrl,
   exportAllFramesZip,
@@ -73,6 +82,7 @@ import { MediaTab } from './Sidebar/MediaTab';
 import { TemplatesTab } from './Sidebar/TemplatesTab';
 import { BackgroundTab } from './Sidebar/BackgroundTab';
 import { LayersTab } from './Sidebar/LayersTab';
+import { DesignToolsTab } from './Sidebar/DesignToolsTab';
 import { PropertiesPanel } from './PropertiesPanel/PropertiesPanel';
 import { CanvasArea } from './CanvasArea';
 import { ExportModal } from './Modals/ExportModal';
@@ -116,7 +126,14 @@ import {
   addMobilePhoneMockupToCanvas
 } from '../../utils/fabricHelpers';
 import { BackgroundPatternItem } from '../../data/patternsCatalog';
-import { DesignTemplate, TemplateObjectDef } from '../../data/templates';
+import { DesignTemplate, TemplateObjectDef, TEMPLATE_CATALOG } from '../../data/templates';
+import {
+  exportGooglePlayAssetsZip,
+  googlePlayAssetTypeFromTemplateCategory,
+  inferGooglePlayAssetType,
+  GOOGLE_PLAY_ASSET_GROUPS,
+  type GooglePlayAssetFrame,
+} from '../../utils/googlePlayAssets';
 
 interface EditorLayoutProps {
   initialProject: ProjectItem;
@@ -147,7 +164,7 @@ const FRAME_JSON_PROPS = Array.from(
     'clipCornerTL', 'clipCornerTR', 'clipCornerBR', 'clipCornerBL',
     'cropTop', 'cropBottom', 'cropLeft', 'cropRight',
     'fadeTop', 'fadeBottom', 'fadeLeft', 'fadeRight', 'fadeRadial',
-    '_originalSrc', 'hasBorders', 'hasControls', 'clipPath',
+    'responsiveConstraints', '_originalSrc', 'hasBorders', 'hasControls', 'clipPath',
   ])
 );
 
@@ -214,6 +231,10 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   const initialFramesRef = useRef<CanvasPage[]>(createInitialFrames(initialProject));
   const [frames, setFrames] = useState<CanvasPage[]>(() => initialFramesRef.current);
   const framesRef = useRef<CanvasPage[]>(initialFramesRef.current);
+  const googlePlayAssetFrames = useMemo<GooglePlayAssetFrame[]>(
+    () => frames.map(({ id, title, width, height, googlePlayAssetType }) => ({ id, title, width, height, googlePlayAssetType })),
+    [frames],
+  );
   const updateFramesState = useCallback((updater: CanvasPage[] | ((prev: CanvasPage[]) => CanvasPage[])) => {
     setFrames((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
@@ -256,11 +277,14 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     x: 0,
     y: 0,
     hasSelection: false,
-    hasClipboard: false
+    hasClipboard: false,
+    hasStyleClipboard: false,
   });
+  const [hasStyleClipboard, setHasStyleClipboard] = useState(false);
   
-  // Custom Clipboard state
+  // Custom Clipboards
   const clipboardRef = useRef<fabric.Object | null>(null);
+  const styleClipboardRef = useRef<ObjectStyleClipboard | null>(null);
 
   // Undo / Redo Stacks
   const fabricCanvasRef = useRef<fabric.Canvas | null>(null);
@@ -272,11 +296,20 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   const recordHistory = useCallback(() => {
     const canvas = fabricCanvasRef.current;
     if (!canvas || isHistoryLockedRef.current) return;
-    if(packagingRef.current) applyCartonBoundary(canvas,packagingRef.current.size);
-    canvas.getObjects().filter((o:any)=>o.lockMovementX && o.lockMovementY && String(o.id||'').startsWith('packaging-')).forEach(o=>canvas.bringToFront(o));
+    if (packagingRef.current) {
+      applyCartonBoundary(canvas, packagingRef.current.size);
+      const packagingGuides = canvas.getObjects().filter((object: any) =>
+        object.lockMovementX && object.lockMovementY && String(object.id || '').startsWith('packaging-'),
+      );
+      packagingGuides.forEach((object) => canvas.bringToFront(object));
+    }
 
     const json = withCartonPrecision(()=>JSON.stringify(
-      {...canvas.toJSON(FRAME_JSON_PROPS), _cartonSize:packagingRef.current?.size}
+      {
+        ...canvas.toJSON(FRAME_JSON_PROPS),
+        _cartonSize: packagingRef.current?.size,
+        _canvasSize: { width: sizeLiveRef.current.width, height: sizeLiveRef.current.height },
+      }
     ));
     const newStack = boundedHistory(historyStackRef.current, historyIndexRef.current, json);
     historyStackRef.current = newStack;
@@ -432,9 +465,17 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     isHistoryLockedRef.current = true;
     historyIndexRef.current -= 1;
     const jsonState = historyStackRef.current[historyIndexRef.current];
+    const snapshot = JSON.parse(jsonState);
 
-    const size=JSON.parse(jsonState)._cartonSize;
-    if(size)applyCartonSize(size);
+    if (snapshot._cartonSize) applyCartonSize(snapshot._cartonSize);
+    if (snapshot._canvasSize && Number.isFinite(snapshot._canvasSize.width) && Number.isFinite(snapshot._canvasSize.height)) {
+      const { width, height } = snapshot._canvasSize;
+      sizeLiveRef.current = { ...sizeLiveRef.current, width, height };
+      setCanvasWidth(width);
+      setCanvasHeight(height);
+      canvas.setDimensions({ width: width * zoom, height: height * zoom });
+      if (isMultiFrameEnabled) updateFramesState((prev) => prev.map((frame) => frame.id === activeFrameIdRef.current ? { ...frame, width, height } : frame));
+    }
     canvas.loadFromJSON(jsonState, () => {
       if (fabricCanvasRef.current !== canvas || !canvas.contextContainer) return;
       canvas.renderAll();
@@ -443,7 +484,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       canvas.fire('studio:changed' as any);
       onShowToast(t.elUndoTitle, t.elUndoMsg, 'info');
     });
-  }, [updateLayersList, onShowToast, applyCartonSize]);
+  }, [updateLayersList, onShowToast, applyCartonSize, updateFramesState, isMultiFrameEnabled, zoom]);
 
   // Handle Redo
   const handleRedo = useCallback(() => {
@@ -455,9 +496,17 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     isHistoryLockedRef.current = true;
     historyIndexRef.current += 1;
     const jsonState = historyStackRef.current[historyIndexRef.current];
+    const snapshot = JSON.parse(jsonState);
 
-    const size=JSON.parse(jsonState)._cartonSize;
-    if(size)applyCartonSize(size);
+    if (snapshot._cartonSize) applyCartonSize(snapshot._cartonSize);
+    if (snapshot._canvasSize && Number.isFinite(snapshot._canvasSize.width) && Number.isFinite(snapshot._canvasSize.height)) {
+      const { width, height } = snapshot._canvasSize;
+      sizeLiveRef.current = { ...sizeLiveRef.current, width, height };
+      setCanvasWidth(width);
+      setCanvasHeight(height);
+      canvas.setDimensions({ width: width * zoom, height: height * zoom });
+      if (isMultiFrameEnabled) updateFramesState((prev) => prev.map((frame) => frame.id === activeFrameIdRef.current ? { ...frame, width, height } : frame));
+    }
     canvas.loadFromJSON(jsonState, () => {
       if (fabricCanvasRef.current !== canvas || !canvas.contextContainer) return;
       canvas.renderAll();
@@ -466,7 +515,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       canvas.fire('studio:changed' as any);
       onShowToast(t.elRedoTitle, t.elRedoMsg, 'info');
     });
-  }, [updateLayersList, onShowToast, applyCartonSize]);
+  }, [updateLayersList, onShowToast, applyCartonSize, updateFramesState, isMultiFrameEnabled, zoom]);
 
   // Context Menu Handlers
   const handleCopy = useCallback(() => {
@@ -508,14 +557,44 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       clipboardRef.current!.left! += 20;
 
       canvas.setActiveObject(clonedObj);
+      clonedObj.setCoords();
       canvas.requestRenderAll();
-      
-      // We don't have updateLayersList in scope here easily? Wait, it's defined lower down!
-      // I should define these handlers AFTER updateLayersList is defined, or just let them rely on useEffect / event handlers doing it.
-      // Better yet, updateLayersList can be triggered implicitly or we can define it later. Wait, updateLayersList is a useCallback.
-      // Let's just trigger a custom event or check how we can do it.
+      updateLayersList();
+      recordHistory();
     });
-  }, []);
+  }, [updateLayersList, recordHistory]);
+
+  const handleCopyStyle = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    const active = canvas?.getActiveObject() as any;
+    if (!canvas || !active) return;
+    const source = active.type === 'activeSelection' ? canvas.getActiveObjects()[0] : active;
+    if (!source) return;
+    try {
+      styleClipboardRef.current = copyObjectStyle(source);
+      setHasStyleClipboard(true);
+      onShowToast(lang === 'ar' ? 'تم نسخ المظهر' : 'Appearance copied', lang === 'ar' ? 'يمكنك لصقه على شكل أو صورة أو مجموعة أو نص.' : 'Paste it onto a shape, image, group or text.', 'success');
+    } catch {
+      onShowToast(lang === 'ar' ? 'تعذر نسخ المظهر' : 'Could not copy appearance', lang === 'ar' ? 'حدد عنصرًا صالحًا أولًا.' : 'Select a valid object first.', 'warning');
+    }
+  }, [lang, onShowToast]);
+
+  const handlePasteStyle = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    const active = canvas?.getActiveObject() as any;
+    const style = styleClipboardRef.current;
+    if (!canvas || !active || !style) return;
+    const changed = pasteObjectStyle(active, style);
+    if (!changed) {
+      onShowToast(lang === 'ar' ? 'تعذر لصق المظهر' : 'Could not paste appearance', lang === 'ar' ? 'قد تكون العناصر مقفولة أو بنية المجموعة مختلفة.' : 'Objects may be locked, or the target group structure may differ.', 'warning');
+      return;
+    }
+    canvas.requestRenderAll();
+    canvas.fire('selection:updated', { selected: canvas.getActiveObjects() } as any);
+    updateLayersList();
+    recordHistory();
+    onShowToast(lang === 'ar' ? 'تم لصق المظهر' : 'Appearance pasted', undefined, 'success');
+  }, [lang, onShowToast, updateLayersList, recordHistory]);
 
   const handleCut = useCallback(() => {
     handleCopy();
@@ -541,7 +620,13 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       if (e.isComposing || (document.activeElement as HTMLElement)?.isContentEditable) return;
       const key = shortcutKey(e);
       if (e.ctrlKey || e.metaKey) {
-        if (key === 'c') {
+        if (e.shiftKey && key === 'c') {
+          e.preventDefault();
+          handleCopyStyle();
+        } else if (e.shiftKey && key === 'v') {
+          e.preventDefault();
+          handlePasteStyle();
+        } else if (key === 'c') {
           e.preventDefault();
           handleCopy();
         } else if (key === 'v') {
@@ -591,7 +676,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleCopy, handlePaste, handleCut, handleUndo, handleRedo, updateLayersList, recordHistory]);
+  }, [handleCopy, handlePaste, handleCopyStyle, handlePasteStyle, handleCut, handleUndo, handleRedo, updateLayersList, recordHistory]);
 
   // Handle Right Click for Context Menu
   const handleContextMenu = useCallback((e: React.MouseEvent | MouseEvent) => {
@@ -603,9 +688,10 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       x: e.clientX,
       y: e.clientY,
       hasSelection: !!canvas?.getActiveObject(),
-      hasClipboard: !!clipboardRef.current
+      hasClipboard: !!clipboardRef.current,
+      hasStyleClipboard,
     });
-  }, []);
+  }, [hasStyleClipboard]);
 
   
 
@@ -784,7 +870,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   switchToFrameRef.current = switchToFrame;
 
   const handleAddFrame = useCallback(
-    (opts: { title?: string; width: number; height: number; background?: string; canvasData?: any; fitAfter?: boolean }) => {
+    (opts: { title?: string; width: number; height: number; background?: string; canvasData?: any; fitAfter?: boolean; googlePlayAssetType?: GooglePlayAssetType }) => {
       if (!isMultiFrameEnabled) return;
       if (framesRef.current.length >= MAX_PROJECT_FRAMES) {
         onShowToast(
@@ -810,6 +896,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           background: opts.background || '#FFFFFF',
           objects: [],
         },
+        googlePlayAssetType: opts.googlePlayAssetType,
       };
       const nextFrames = [...latestFrames, newFrame];
       updateFramesState(nextFrames);
@@ -1116,6 +1203,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           const allowed=['fontSize','fontWeight','lineHeight','charSpacing','stroke','strokeWidth','strokeDashArray','strokeLineCap','strokeUniform','paintFirst','globalCompositeOperation','shadow'];
           const patch:any={}; for(const name of allowed) if(Object.prototype.hasOwnProperty.call(value,name)) patch[name]=name==='shadow'&&value[name]?new fabric.Shadow(value[name]):value[name];
           active.set(patch);
+          if (active.type === 'textbox') fitTextboxObjectToContent(active);
         }
         active.setCoords(); canvas.requestRenderAll();
         canvas.fire('selection:updated', {selected:[active]} as any);
@@ -1128,7 +1216,9 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         for (const name of ['flipX','flipY']) if (typeof value[name] === 'boolean') patch[name] = value[name];
         if (Number.isFinite(value.width) && value.width > 0) patch.scaleX = value.width / (active.width || 1);
         if (Number.isFinite(value.height) && value.height > 0) patch.scaleY = value.height / (active.height || 1);
-        active.set(patch); active.setCoords(); canvas.requestRenderAll();
+        active.set(patch);
+        if (active.type === 'textbox') fitTextboxObjectToContent(active);
+        active.setCoords(); canvas.requestRenderAll();
         setActiveProperties(prev => prev ? {...prev,...patch,width:(active.width||0)*(active.scaleX||1),height:(active.height||0)*(active.scaleY||1)} : null);
         updateLayersList(); recordHistory(); return;
       }
@@ -1145,7 +1235,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       ) {
         (active as any)[key] = value;
         applyImageClipPathAndEdges(active);
-        canvas.renderAll();
+        canvas.requestRenderAll();
         setActiveProperties((prev) => (prev ? { ...prev, [key]: value } : null));
         recordHistory();
         return;
@@ -1160,7 +1250,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       ) {
         (active as any)[key] = value;
         applyImageEdgeFade(active, () => {
-          canvas.renderAll();
+          canvas.requestRenderAll();
         });
         setActiveProperties((prev) => (prev ? { ...prev, [key]: value } : null));
         recordHistory();
@@ -1169,7 +1259,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
 
       if (key === 'textGradient') {
         applyTextGradient(active, value);
-        canvas.renderAll();
+        canvas.requestRenderAll();
         setActiveProperties((prev) => (prev ? { ...prev, textGradient: value } : null));
         recordHistory();
         return;
@@ -1177,12 +1267,13 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
 
       if (key === 'curve') {
         applyTextCurve(active, value);
-        canvas.renderAll();
+        canvas.requestRenderAll();
         setActiveProperties((prev) => (prev ? { ...prev, curve: value } : null));
         recordHistory();
         return;
       }
 
+      let textBoundsChanged = false;
       if (key === 'width') {
         const currentScaleX = active.scaleX || 1;
         const currentWidth = (active.width || 0) * currentScaleX;
@@ -1211,12 +1302,31 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       } else {
         (active as any).set(key, value);
         if(key==='text'){resetEmptyText(active,normalTextFill(canvas.backgroundColor));applyTextFit(active);}
+        if (
+          active.type === 'textbox' &&
+          ['fontSize', 'fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textAlign'].includes(String(key))
+        ) {
+          textBoundsChanged = fitTextboxObjectToContent(active);
+        }
       }
 
       active.setCoords();
-      canvas.renderAll();
+      canvas.requestRenderAll();
 
-      setActiveProperties((prev) => (prev ? { ...prev, [key]: value } : null));
+      setActiveProperties((prev) =>
+        prev
+          ? {
+              ...prev,
+              [key]: value,
+              ...(textBoundsChanged
+                ? {
+                    width: Math.round((active.width || 0) * (active.scaleX || 1)),
+                    height: Math.round((active.height || 0) * (active.scaleY || 1)),
+                  }
+                : {}),
+            }
+          : null,
+      );
       updateLayersList();
       recordHistory();
     },
@@ -1318,8 +1428,9 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
 
   // Open Export Modal
   const handleOpenExport = useCallback(() => {
+    if (isMultiFrameEnabled) snapshotLiveFrame();
     setIsExportModalOpen(true);
-  }, []);
+  }, [isMultiFrameEnabled, snapshotLiveFrame]);
 
   // Open Preview Modal (crisp HD raster within device budget for 360° 3D card & 2D views)
   const handleOpenPreview = useCallback(() => {
@@ -1361,16 +1472,23 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     if (!canvas) return;
 
     if(packaging){onShowToast(lang==='ar'?'مقاسات العلبة محمية':'Carton size is protected',lang==='ar'?'استخدم تعديل المقاسات في شريط العلبة للحفاظ على التصميم والمقياس الطباعي.':'Use Edit dimensions in the carton bar to adapt the design at the correct physical scale.','warning');return;}
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || w > 20000 || h > 20000) {
+      onShowToast(lang === 'ar' ? 'مقاس غير صالح' : 'Invalid canvas size', lang === 'ar' ? 'أدخل عرضًا وارتفاعًا صالحين حتى 20000 بكسل.' : 'Enter valid width and height up to 20000 pixels.', 'warning');
+      return;
+    }
+    sizeLiveRef.current = { ...sizeLiveRef.current, width: w, height: h };
+    applyResponsiveConstraints(canvas.getObjects(), w, h);
     setCanvasWidth(w);
     setCanvasHeight(h);
     canvas.setDimensions({ width: w * zoom, height: h * zoom });
-    canvas.renderAll();
+    canvas.requestRenderAll();
     if (isMultiFrameEnabled) {
       updateFramesState((prev) => prev.map((f) => (f.id === activeFrameIdRef.current ? { ...f, width: w, height: h } : f)));
-      canvas.fire('studio:changed' as any);
     }
+    updateLayersList();
+    recordHistory();
     onShowToast(t.elResizeTitle, `${t.elResizeMsg} ${w} × ${h} px`, 'info');
-  }, [zoom, onShowToast, packaging, lang, isMultiFrameEnabled, updateFramesState]);
+  }, [zoom, onShowToast, packaging, lang, isMultiFrameEnabled, updateFramesState, updateLayersList, recordHistory]);
 
   // Background Setters
   const handleSetBackgroundColor = useCallback((color: string) => {
@@ -1378,11 +1496,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     if (!canvas) return;
     setBackgroundColor(color);
     canvas.backgroundImage = undefined;
-    canvas.setBackgroundColor(color, () => {
-      canvas.renderAll();
-      canvas.requestRenderAll();
-    });
-    canvas.renderAll();
+    canvas.setBackgroundColor(color, () => canvas.requestRenderAll());
     recordHistory();
     onShowToast(t.elBgTitle, t.elBgMsg, 'success');
   }, [onShowToast, recordHistory]);
@@ -1391,12 +1505,12 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
 
-    let c1 = '#0284C7';
-    let c2 = '#0F172A';
+    let c1 = '#24795E';
+    let c2 = '#13241D';
 
     if (Array.isArray(color1OrStops)) {
-      c1 = color1OrStops[0] || '#0284C7';
-      c2 = color1OrStops[1] || color1OrStops[0] || '#0F172A';
+      c1 = color1OrStops[0] || '#24795E';
+      c2 = color1OrStops[1] || color1OrStops[0] || '#13241D';
     } else if (typeof color1OrStops === 'string') {
       c1 = color1OrStops;
       c2 = color2 || color1OrStops;
@@ -1415,10 +1529,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     });
 
     canvas.backgroundImage = undefined;
-    canvas.setBackgroundColor(grad as any, () => {
-      canvas.renderAll();
-      canvas.requestRenderAll();
-    });
+    canvas.setBackgroundColor(grad as any, () => canvas.requestRenderAll());
     setBackgroundColor(c1);
     recordHistory();
     onShowToast(t.elGradientTitle, t.elGradientMsg, 'success');
@@ -1516,7 +1627,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         console.warn('Filter apply error:', err);
       }
     }
-    canvas.renderAll();
+    canvas.requestRenderAll();
     onShowToast(t.elFilterTitle, `${t.elFilterApplied} ${filterName}`, 'info');
   }, [onShowToast]);
 
@@ -1534,6 +1645,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     const sizeChanged = !!tpl.exactSize && (cW !== tpl.baseW || cH !== tpl.baseH);
     if(packaging && sizeChanged){onShowToast(lang==='ar'?'مقاس القالب غير مطابق':'Template size mismatch',lang==='ar'?'هذا القالب يغيّر المقاس الطباعي؛ استخدم عناصر لا تغيّر أبعاد العلبة.':'This template changes the physical sheet size. Use artwork that preserves carton dimensions.','warning');return;}
     const existing = canvas.getObjects();
+    const objectsToRemove = existing.filter((o: any) => !packaging || !String(o.id || '').startsWith('packaging-'));
     if (existing.length > 0) {
       const message = sizeChanged
         ? `${t.tplOverlayConfirm}\n\n${t.tplResizeNote} ${tpl.baseW} × ${tpl.baseH} px`
@@ -1544,9 +1656,11 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     }
 
     isHistoryLockedRef.current = true;
+    const renderOnAddRemove = canvas.renderOnAddRemove;
+    canvas.renderOnAddRemove = false;
     try {
     canvas.discardActiveObject();
-    canvas.remove(...existing.filter((o:any)=>!packaging || !String(o.id||'').startsWith('packaging-')));
+    for (const object of objectsToRemove) canvas.remove(object);
 
     // Exact-size templates adopt their design dimensions.
 
@@ -1559,9 +1673,6 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     if (sizeChanged) {
       setCanvasWidth(cW);
       setCanvasHeight(cH);
-      if (isMultiFrameEnabled) {
-        updateFramesState((prev) => prev.map((f) => (f.id === activeFrameIdRef.current ? { ...f, width: cW, height: cH } : f)));
-      }
       canvas.setDimensions({ width: cW * zoom, height: cH * zoom });
       setTimeout(() => {
         const container = document.getElementById('canvas-area-container');
@@ -1573,6 +1684,14 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         );
         setZoom(Math.max(0.15, Math.min(+fit.toFixed(2), 1)));
       }, 60);
+    }
+    if (isMultiFrameEnabled) {
+      const googlePlayAssetType = googlePlayAssetTypeFromTemplateCategory(tpl.cat);
+      updateFramesState((prev) => prev.map((frame) => (
+        frame.id === activeFrameIdRef.current
+          ? { ...frame, width: cW, height: cH, googlePlayAssetType }
+          : frame
+      )));
     }
 
     // Background: solid or diagonal gradient
@@ -1586,21 +1705,21 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           { offset: 1, color: tpl.bg2 }
         ]
       });
-      canvas.setBackgroundColor(grad as any, () => canvas.renderAll());
+      canvas.setBackgroundColor(grad as any);
     } else {
-      canvas.setBackgroundColor(tpl.bg, () => canvas.renderAll());
+      canvas.setBackgroundColor(tpl.bg);
     }
     setBackgroundColor(tpl.bg);
 
     // Compose objects
     const makeFill = (o: TemplateObjectDef, w: number, h: number) => {
-      if (!o.fill2) return o.fill || '#0284C7';
+      if (!o.fill2) return o.fill || '#24795E';
       return new fabric.Gradient({
         type: 'linear',
         gradientUnits: 'pixels',
         coords: { x1: 0, y1: 0, x2: w, y2: h },
         colorStops: [
-          { offset: 0, color: o.fill || '#0284C7' },
+          { offset: 0, color: o.fill || '#24795E' },
           { offset: 1, color: o.fill2 }
         ]
       }) as any;
@@ -1653,15 +1772,25 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       } else {
         const fontSize = Math.max(10, (o.size ?? 0.06) * tpl.baseW * scale);
         const textWidth = Math.min(cW * 0.92, fontSize * 14);
-        const boxWidth = o.w ? Math.min(cW * 0.96, o.w * cW) : textWidth;
-        const textbox = new fabric.Textbox(o.text || ' ', {
+        const maxTextWidth = o.w ? Math.min(cW * 0.96, o.w * cW) : textWidth;
+        const text = o.text || ' ';
+        const fontFamily = o.fontFamily || 'Cairo';
+        const fontWeight = o.fontWeight ?? 700;
+        const boxWidth = fitTextBoxWidthToContent({
+          text,
+          fontFamily,
+          fontWeight,
+          fontSize,
+          maxWidth: maxTextWidth,
+        });
+        const textbox = new fabric.Textbox(text, {
           left,
           top,
           originX: 'center',
           originY: 'center',
-          fontFamily: o.fontFamily || 'Cairo',
+          fontFamily,
           fontSize,
-          fontWeight: o.fontWeight ?? 700,
+          fontWeight,
           fill: makeFill(o, boxWidth, fontSize * 1.35),
           textAlign: 'center',
           lineHeight: 1.3,
@@ -1675,9 +1804,10 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       }
     });
 
-    canvas.renderAll();
     updateLayersList();
     } finally {
+      canvas.renderOnAddRemove = renderOnAddRemove;
+      canvas.requestRenderAll();
       isHistoryLockedRef.current = false;
     }
     recordHistory();
@@ -1701,11 +1831,84 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         width: built.width,
         height: built.height,
         canvasData: built.canvasData,
+        googlePlayAssetType: googlePlayAssetTypeFromTemplateCategory(tpl.cat),
       });
       if (window.innerWidth < 1100) setIsSidebarOpen(false);
     },
     [isMultiFrameEnabled, handleApplyTemplate, handleAddFrame, lang]
   );
+
+  const handleAddGooglePlayStarterSet = useCallback(() => {
+    if (!isMultiFrameEnabled) return;
+    const currentFrames = snapshotLiveFrame();
+    const additions: Array<{ template: DesignTemplate; assetType: GooglePlayAssetType }> = [];
+    const existingTitles = new Set(currentFrames.map((frame) => frame.title.trim().toLocaleLowerCase()));
+
+    for (const group of GOOGLE_PLAY_ASSET_GROUPS) {
+      const currentCount = currentFrames.filter((frame) => inferGooglePlayAssetType(frame) === group.type).length;
+      if (currentCount >= group.minCount || currentCount > group.maxCount) continue;
+      const needed = group.minCount - currentCount;
+      const templates = TEMPLATE_CATALOG.filter((template) =>
+        googlePlayAssetTypeFromTemplateCategory(template.cat) === group.type,
+      );
+      if (templates.length === 0) continue;
+      const selectedForGroup = new Set<string>();
+
+      for (let index = 0; index < needed; index += 1) {
+        const template = templates.find((candidate) => {
+          const title = (lang === 'ar' ? candidate.nameAr : candidate.nameEn).trim().toLocaleLowerCase();
+          return !existingTitles.has(title) && !selectedForGroup.has(candidate.id);
+        }) || templates.find((candidate) => !selectedForGroup.has(candidate.id)) || templates[index % templates.length];
+        if (!template) continue;
+        selectedForGroup.add(template.id);
+        additions.push({ template, assetType: group.type });
+      }
+    }
+
+    if (currentFrames.length + additions.length > MAX_PROJECT_FRAMES) {
+      onShowToast(
+        lang === 'ar' ? 'تعذر إضافة حزمة القوالب' : 'Could not add starter templates',
+        lang === 'ar' ? `اترك مساحة لـ ${additions.length} تصميمات إضافية؛ الحد الأقصى ${MAX_PROJECT_FRAMES}.` : `Make room for ${additions.length} additional frames; the limit is ${MAX_PROJECT_FRAMES}.`,
+        'warning',
+      );
+      return;
+    }
+    if (additions.length === 0) {
+      onShowToast(
+        lang === 'ar' ? 'القوالب الأساسية موجودة' : 'Starter templates are already present',
+        lang === 'ar' ? 'عدّل اللوحات الحالية أو أصلح تحذيرات المقاسات ثم صدّر الحزمة.' : 'Edit the existing frames or fix their size warnings, then export the package.',
+        'info',
+      );
+      return;
+    }
+
+    let nextFrames = [...currentFrames];
+    for (const { template, assetType } of additions) {
+      const built = buildTemplateCanvasData(template);
+      const position = suggestNextFramePosition(nextFrames, built.width, built.height, activeFrameIdRef.current);
+      const title = nextFrameTitle(nextFrames, lang === 'ar', lang === 'ar' ? template.nameAr : template.nameEn);
+      nextFrames = [...nextFrames, {
+        id: nextFrameId(),
+        title,
+        width: built.width,
+        height: built.height,
+        x: position.x,
+        y: position.y,
+        canvasData: built.canvasData,
+        googlePlayAssetType: assetType,
+      }];
+    }
+
+    updateFramesState(nextFrames);
+    const lastFrame = nextFrames[nextFrames.length - 1];
+    switchToFrame(lastFrame.id, { skipSnapshot: true, overrideFrames: nextFrames });
+    setTimeout(() => setViewportCommand({ id: Date.now() + Math.random(), type: 'fit-all' }), 100);
+    onShowToast(
+      lang === 'ar' ? 'تمت إضافة قوالب Google Play' : 'Google Play starter templates added',
+      lang === 'ar' ? `${additions.length} لوحات قابلة للتحرير. أضف صور تطبيقك أو استبدلها ثم ارجع إلى الاستيراد والتصدير.` : `${additions.length} editable frames. Add or replace your app imagery, then return to Import / Export.`,
+      'success',
+    );
+  }, [isMultiFrameEnabled, lang, onShowToast, snapshotLiveFrame, updateFramesState, switchToFrame]);
 
   const autoTplAppliedRef = useRef(false);
   useEffect(() => {
@@ -1722,7 +1925,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     const canvas = fabricCanvasRef.current;
     if (!canvas || quickExportBusy.current || (canvas as any).__studioInitializing) return;
     if (!rasterWithinBudget(canvasWidth, canvasHeight, 2, deviceRasterBudget())) {
-      setIsExportModalOpen(true);
+      handleOpenExport();
       return;
     }
     quickExportBusy.current = true;
@@ -1732,7 +1935,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       onShowToast(t.quickExportTitle, `${t.quickExportMsg} PNG · 2×`, 'success');
     } catch { onShowToast(t.quickExportErrorTitle, t.quickExportErrorMsg, 'error'); }
     finally { quickExportBusy.current = false; }
-  }, [onShowToast, projectTitle, canvasWidth, canvasHeight]);
+  }, [onShowToast, projectTitle, canvasWidth, canvasHeight, handleOpenExport]);
 
   // Sidebar Tab Select
   const handleSelectSidebarTab = (tab: SidebarTabType) => {
@@ -1756,6 +1959,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       case 'media': return t.titleMedia;
       case 'background': return t.titleBackground;
       case 'layers': return t.titleLayers;
+      case 'design': return lang === 'ar' ? 'أدوات التصميم العامة' : 'Design tools';
       default: return t.tools;
     }
   };
@@ -1931,7 +2135,11 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
                 onOpenPexelsModal={() => setIsPexelsModalOpen(true)}
                 onAddMobileMockup={() => {
                   if (fabricCanvasRef.current) {
-                    addMobilePhoneMockupToCanvas(fabricCanvasRef.current);
+                    addMobilePhoneMockupToCanvas(
+                      fabricCanvasRef.current,
+                      undefined,
+                      lang === 'ar' ? 'اسحب صورة هنا' : 'Drop image',
+                    );
                     updateLayersList();
                     recordHistory();
                     onShowToast(t.elPhoneTitle, t.elPhoneMsg, 'success');
@@ -1987,6 +2195,26 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
             onSelectPattern={handleSetBackgroundPattern}
           />
         );
+      case 'design':
+        return (
+          <DesignToolsTab
+            canvas={liveCanvas}
+            canvasWidth={canvasWidth}
+            canvasHeight={canvasHeight}
+            hasStyleClipboard={hasStyleClipboard}
+            onCopyStyle={handleCopyStyle}
+            onPasteStyle={handlePasteStyle}
+            onChanged={() => {
+              const currentBackground = liveCanvas?.backgroundColor as any;
+              const color = typeof currentBackground === 'string'
+                ? currentBackground
+                : currentBackground?.colorStops?.[0]?.color;
+              if (typeof color === 'string') setBackgroundColor(color);
+              updateLayersList();
+              recordHistory();
+            }}
+          />
+        );
       case 'layers':
         return (
           <LayersTab
@@ -2037,7 +2265,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
               const found = layersList.find((l) => l.id === id);
               if (found && found.rawObject && !found.protected) {
                 canvas.setActiveObject(found.rawObject);
-                canvas.renderAll();
+                canvas.requestRenderAll();
               }
             }}
             onToggleVisibility={(id) => {
@@ -2046,7 +2274,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
               const found = layersList.find((l) => l.id === id);
               if (found && found.rawObject) {
                 found.rawObject.visible = !found.rawObject.visible;
-                canvas.renderAll();
+                canvas.requestRenderAll();
                 updateLayersList();
                 recordHistory();
               }
@@ -2067,7 +2295,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
                   lockScalingY: next
                 });
                 if (String(found.rawObject.id||'').startsWith('packaging-')) found.rawObject.set({locked:next,selectable:!next,evented:!next});
-                canvas.renderAll();
+                canvas.requestRenderAll();
                 updateLayersList();
                 recordHistory();
               }
@@ -2080,7 +2308,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
                 if (found.locked || found.protected) return;
                 isHistoryLockedRef.current = true;
                 try { canvas.remove(found.rawObject); } finally { isHistoryLockedRef.current = false; }
-                canvas.renderAll();
+                canvas.requestRenderAll();
                 updateLayersList();
                 recordHistory();
               }
@@ -2152,6 +2380,28 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     <PropertiesPanel
       onStartCrop={startImageCrop}
       activeProperties={activeProperties}
+      selectedObjectCount={fabricCanvasRef.current?.getActiveObjects().length || 0}
+      onDistribute={(axis, spacing) => {
+        const canvas = fabricCanvasRef.current;
+        if (!canvas) return;
+        const hasInvalidSpacing = spacing !== undefined && (!Number.isFinite(spacing) || spacing < 0);
+        try {
+          arrange(canvas, axis === 'horizontal' ? 'distributeX' : 'distributeY', 'selection', spacing);
+          updateLayersList();
+          recordHistory();
+          onShowToast(
+            t.apDistributeDoneTitle,
+            spacing === undefined ? t.apDistributeDoneHint : `${spacing} ${t.apPixels}`,
+            'success',
+          );
+        } catch {
+          if (hasInvalidSpacing) {
+            onShowToast(t.apDistributeSpaceTitle, t.apDistributeInvalidHint, 'warning');
+          } else {
+            onShowToast(t.apDistributeSelectTitle, t.apDistributeSelectHint, 'info');
+          }
+        }
+      }}
       canvasWidth={canvasWidth}
       canvasHeight={canvasHeight}
       isPackaging={!!packaging}
@@ -2217,7 +2467,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           lockScalingX: next,
           lockScalingY: next
         });
-        canvas.renderAll();
+        canvas.requestRenderAll();
         setActiveProperties((p) => (p ? { ...p, lockMovementX: next } : null));
         updateLayersList();
         recordHistory();
@@ -2238,7 +2488,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       onDeselect={() => {
         if (fabricCanvasRef.current) {
           fabricCanvasRef.current.discardActiveObject();
-          fabricCanvasRef.current.renderAll();
+          fabricCanvasRef.current.requestRenderAll();
           setActiveProperties(null);
         }
       }}
@@ -2258,7 +2508,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     <div
       id="editor-layout"
       dir="ltr"
-      className="h-screen w-screen bg-[#070D1E] flex flex-col overflow-hidden select-none font-sans"
+      className="h-screen w-screen bg-[#1e1e1e] flex flex-col overflow-hidden select-none font-sans"
     >
       {/* 1. Top Bar */}
       <TopBar
@@ -2320,13 +2570,13 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         {isSidebarOpen && (
           <div
             id="dc-sidebar-drawer"
-            className="hidden md:flex flex-col w-[252px] bg-[#1C2541] border-r border-slate-700/60 shrink-0 h-full overflow-hidden"
+            className="hidden md:flex flex-col w-[240px] bg-[#2c2c2c] border-r border-[#3e3e3e] shrink-0 h-full overflow-hidden"
           >
             <div
               id="dc-sidebar-drawer-header"
-              className="px-3 py-2 bg-[#0B132B] border-b border-slate-700/80 flex items-center justify-between"
+              className="px-2.5 py-1.5 bg-[#2c2c2c] border-b border-[#3e3e3e] flex items-center justify-between"
             >
-              <span className="text-xs font-bold text-white truncate">
+              <span className="text-[11px] font-bold text-white truncate">
                 {getTabTitle(activeSidebarTab)}
               </span>
               <button
@@ -2334,25 +2584,27 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
                 onClick={() => setIsSidebarOpen(false)}
                 aria-label={t.close}
                 title={t.close}
-                className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
+                className="p-1 text-slate-400 hover:text-white rounded hover:bg-[#383838] transition"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-2.5">
+            <div className="dc-scrollbar-right min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
               {renderSidebarContent()}
             </div>
           </div>
         )}
 
         {/* Canvas Workspace Center */}
-        <div id="canvas-wrapper-area" className="flex-1 overflow-hidden relative flex bg-[#0B132B]/50" onContextMenu={handleContextMenu}>
+        <div id="canvas-wrapper-area" className="flex-1 overflow-hidden relative flex bg-[#1e1e1e]" onContextMenu={handleContextMenu}>
           <ContextMenu
             options={contextMenu}
             onClose={() => setContextMenu(prev => ({ ...prev, visible: false }))}
             onCopy={handleCopy}
             onCut={handleCut}
             onPaste={handlePaste}
+            onCopyStyle={handleCopyStyle}
+            onPasteStyle={handlePasteStyle}
             onDuplicate={() => {
               if (fabricCanvasRef.current) {
                 duplicateActiveObject(fabricCanvasRef.current);
@@ -2471,7 +2723,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
             }}
             onQuickAddShape={() => {
               if (fabricCanvasRef.current) {
-                addRectangleToCanvas(fabricCanvasRef.current, { fill: '#0D99FF', rx: 12 });
+                addRectangleToCanvas(fabricCanvasRef.current, { fill: '#24795E', rx: 12 });
                 updateLayersList();
                 recordHistory();
               }
@@ -2517,10 +2769,10 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         <section
           id="mobile-sidebar-dock"
           dir={lang === 'ar' ? 'rtl' : 'ltr'}
-          className="md:hidden shrink-0 overflow-hidden flex flex-col dc-sidebar-dock bg-[#101a30]"
+          className="md:hidden shrink-0 overflow-hidden flex flex-col dc-sidebar-dock bg-[#2c2c2c]"
           aria-label={getTabTitle(activeSidebarTab)}
         >
-          <div className="min-h-11 py-1.5 px-3 border-b border-slate-700/70 flex items-center justify-between bg-[#0B132B] shrink-0">
+          <div className="min-h-10 py-1.5 px-3 border-b border-[#3e3e3e] flex items-center justify-between bg-[#2c2c2c] shrink-0">
             <span className="text-xs font-bold text-white truncate">
               {getTabTitle(activeSidebarTab)}
             </span>
@@ -2529,13 +2781,13 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
               onClick={() => setIsSidebarOpen(false)}
               aria-label={t.close}
               title={t.close}
-              className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
+              className="p-1 text-slate-400 hover:text-white rounded hover:bg-[#383838] transition"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="properties-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3">
+          <div className="properties-scroll dc-scrollbar-right flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3">
             {renderSidebarContent()}
           </div>
         </section>
@@ -2557,7 +2809,14 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         onClose={() => setIsExportModalOpen(false)}
         isPackaging={!!packaging}
         framesCount={isMultiFrameEnabled ? frames.length : 1}
+        selectedCount={fabricCanvasRef.current?.getActiveObjects().length || 0}
         activeFrameTitle={frames.find((f) => f.id === activeFrameId)?.title || projectTitle}
+        googlePlayFrames={googlePlayAssetFrames}
+        onExportGooglePlayZip={async (format, title, reusePhoneForTablets) => {
+          const latest = snapshotLiveFrame();
+          await exportGooglePlayAssetsZip(latest, format, title, reusePhoneForTablets);
+        }}
+        onAddGooglePlayStarterSet={isMultiFrameEnabled ? handleAddGooglePlayStarterSet : undefined}
         onExportAllZip={async (format, quality, multiplier, title) => {
           const latest = snapshotLiveFrame();
           await exportAllFramesZip(latest, format, quality, multiplier, title);
@@ -2569,6 +2828,11 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         onExportCompositeBlob={async (format, quality, multiplier) => {
           const latest = snapshotLiveFrame();
           return exportCompositeBoardBlob(latest, format, quality, multiplier);
+        }}
+        onExportSelectionZip={async (format, multiplier, title) => {
+          const canvas = fabricCanvasRef.current;
+          if (!canvas) throw Error('NO_CANVAS');
+          await exportSelectedObjectsZip(canvas, format, multiplier, title);
         }}
         onExportProject={async()=>{
           const canvas=fabricCanvasRef.current;
@@ -2633,7 +2897,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         onSelectPreviewFrame={handleSelectPreviewFrame}
         onOpenExport={() => {
           setIsPreviewModalOpen(false);
-          setIsExportModalOpen(true);
+          handleOpenExport();
         }}
       />
 

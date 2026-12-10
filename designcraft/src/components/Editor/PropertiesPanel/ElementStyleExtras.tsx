@@ -41,7 +41,7 @@ export function ElementStyleExtras({
             <input
               type="color"
               aria-label={label('لون عناصر المجموعة', 'Group elements color')}
-              defaultValue="#0284c7"
+              defaultValue="#24795e"
               onChange={(e) => onUpdate('groupColor', e.target.value)}
             />
           </label>

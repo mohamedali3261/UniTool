@@ -38,7 +38,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
       {/* Tab Header */}
       <div className="space-y-1">
         <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-          <Palette className="w-3.5 h-3.5 text-sky-400" />
+          <Palette className="w-3.5 h-3.5 text-[#85ccac]" />
           <span>{t.bgCustomize}</span>
         </h3>
         <p className="text-[10px] text-slate-400">
@@ -47,13 +47,13 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
       </div>
 
       {/* Mode Switcher: Colors vs Ornate Patterns */}
-      <div className="grid grid-cols-2 p-1 bg-[#0B132B] rounded-xl border border-slate-800 text-xs">
+      <div className="grid grid-cols-2 p-1 bg-[#202020] rounded-xl border border-[#383838] text-xs">
         <button
           type="button"
           onClick={() => setActiveTab('patterns')}
           className={`py-1.5 rounded-lg font-bold transition flex items-center justify-center gap-1.5 ${
             activeTab === 'patterns'
-              ? 'bg-sky-500 text-white shadow-md'
+              ? 'bg-[#24795e] text-white shadow-md'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -65,7 +65,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
           onClick={() => setActiveTab('colors')}
           className={`py-1.5 rounded-lg font-bold transition flex items-center justify-center gap-1.5 ${
             activeTab === 'colors'
-              ? 'bg-sky-500 text-white shadow-md'
+              ? 'bg-[#24795e] text-white shadow-md'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -86,8 +86,8 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
                 onClick={() => setActiveCategory(cat.id)}
                 className={`px-2.5 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap transition ${
                   activeCategory === cat.id
-                    ? 'bg-sky-500 text-white font-bold shadow-sm'
-                    : 'bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-[#24795e] text-white font-bold shadow-sm'
+                    : 'bg-[#202020] text-slate-400 hover:text-white border border-[#383838]'
                 }`}
               >
                 {isAr ? cat.nameAr : cat.name}
@@ -96,7 +96,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
           </div>
 
           {/* Pattern Cards Catalog - Visual Only without Text Titles */}
-          <div className="flex-1 overflow-y-auto pr-0.5">
+          <div className="dc-scrollbar-right min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {filteredPatterns.map((item) => {
                 const isSelected = selectedPatternId === item.id;
@@ -115,8 +115,8 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
                     }}
                     className={`group relative aspect-square rounded-xl overflow-hidden border transition bg-slate-950 ${
                       isSelected
-                        ? 'border-sky-400 ring-2 ring-sky-400/50 shadow-lg scale-[1.02]'
-                        : 'border-slate-800 hover:border-sky-400/80 hover:scale-[1.03]'
+                        ? 'border-[#438c6f] ring-2 ring-[#438c6f]/60 shadow-lg scale-[1.02]'
+                        : 'border-[#383838] hover:border-[#438c6f] hover:scale-[1.03]'
                     }`}
                   >
                     <span
@@ -132,14 +132,14 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
                     />
 
                     {/* Subtle Overlay Badge on Hover */}
-                    <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition bg-black/70 backdrop-blur-md p-1 rounded-md text-[8px] text-sky-300 border border-white/10">
+                    <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition bg-black/70 backdrop-blur-md p-1 rounded-md text-[8px] text-[#85ccac] border border-white/10">
                       {item.type === 'svg-pattern' ? <Grid className="w-3 h-3" /> : <ImageIcon className="w-3 h-3" />}
                     </div>
 
                     {/* Selected Checkmark Badge */}
                     {isSelected && (
-                      <div className="absolute inset-0 bg-sky-500/25 backdrop-blur-[1px] flex items-center justify-center">
-                        <div className="p-1.5 rounded-full bg-sky-500 text-white shadow-lg animate-in zoom-in-50">
+                      <div className="absolute inset-0 bg-[#24795e]/30 backdrop-blur-[1px] flex items-center justify-center">
+                        <div className="p-1.5 rounded-full bg-[#24795e] text-white shadow-lg animate-in zoom-in-50">
                           <Check className="w-4 h-4 stroke-[3]" />
                         </div>
                       </div>
@@ -154,12 +154,12 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
 
       {/* TAB 2: SOLID COLORS & GRADIENTS */}
       {activeTab === 'colors' && (
-        <div className="flex-1 overflow-y-auto space-y-4 pr-0.5">
+        <div className="dc-scrollbar-right min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 pr-0.5">
           {/* Solid Color Custom Picker */}
-          <div className="p-3 bg-[#0B132B] rounded-xl border border-slate-800 space-y-2.5">
+          <div className="p-3 bg-[#202020] rounded-xl border border-[#383838] space-y-2.5">
             <ColorPickerPopover
               label={t.bgColorSolid}
-              color={currentColor || '#0B132B'}
+              color={currentColor || '#1e1e1e'}
               onChange={onSelectColor}
               onApplyGradient={(stops) => onSelectGradient(stops[0], stops[1])}
               allowTransparent={true}
@@ -177,7 +177,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
                     onClick={() => onSelectColor(c)}
                     className={`w-5 h-5 rounded-md transition ${
                       currentColor?.toLowerCase() === c.toLowerCase()
-                        ? 'ring-2 ring-sky-400 scale-110'
+                        ? 'ring-2 ring-[#438c6f] scale-110'
                         : 'hover:scale-105'
                     }`}
                     style={{ backgroundColor: c }}
@@ -188,9 +188,9 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
           </div>
 
           {/* Gradients Presets */}
-          <div className="space-y-2 pt-2 border-t border-slate-800">
+          <div className="space-y-2 pt-2 border-t border-[#383838]">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-              <Sparkles className="w-3 h-3 text-sky-400" />
+              <Sparkles className="w-3 h-3 text-[#85ccac]" />
               <span>{t.bgTrendyGradients}</span>
             </div>
 
@@ -200,13 +200,13 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({
                   key={g.name}
                   type="button"
                   onClick={() => onSelectGradient(g.stops[0], g.stops[1])}
-                  className="group p-2 rounded-xl bg-[#0B132B] hover:bg-[#151e36] border border-slate-800 hover:border-sky-400 transition text-right flex flex-col gap-1.5"
+                  className="group p-2 rounded-xl bg-[#202020] hover:bg-[#2a2a2a] border border-[#383838] hover:border-[#438c6f] transition text-right flex flex-col gap-1.5"
                 >
                   <div
                     className="w-full h-10 rounded-lg shadow-inner border border-white/10 group-hover:scale-[1.02] transition"
                     style={{ background: g.gradient }}
                   />
-                  <span className="text-[10px] font-medium text-slate-300 group-hover:text-sky-300">
+                  <span className="text-[10px] font-medium text-slate-300 group-hover:text-[#85ccac]">
                     {isAr ? g.nameAr : g.name}
                   </span>
                 </button>

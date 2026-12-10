@@ -9,7 +9,8 @@ import {
   ArrowUpToLine, 
   ArrowDownToLine,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Paintbrush
 } from 'lucide-react';
 
 export interface ContextMenuOptions {
@@ -18,6 +19,7 @@ export interface ContextMenuOptions {
   y: number;
   hasSelection: boolean;
   hasClipboard: boolean;
+  hasStyleClipboard: boolean;
 }
 
 interface ContextMenuProps {
@@ -26,6 +28,8 @@ interface ContextMenuProps {
   onCopy: () => void;
   onCut: () => void;
   onPaste: () => void;
+  onCopyStyle: () => void;
+  onPasteStyle: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onBringToFront: () => void;
@@ -40,6 +44,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onCopy,
   onCut,
   onPaste,
+  onCopyStyle,
+  onPasteStyle,
   onDuplicate,
   onDelete,
   onBringToFront,
@@ -103,7 +109,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   return (
     <div
       ref={menuRef}
-      className="fixed z-[9999] w-56 bg-[#0B132B]/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+      className="fixed z-[9999] w-56 bg-[#2c2c2c]/95 backdrop-blur-xl border border-[#3e3e3e] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
       style={{ 
         top: `${pos.y}px`, 
         left: `${pos.x}px`,
@@ -132,6 +138,20 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           shortcut="Ctrl+V"
           disabled={!options.hasClipboard}
           onClick={() => handleAction(onPaste)} 
+        />
+        <MenuItem
+          icon={<Paintbrush className="w-4 h-4" />}
+          label={t.ctxCopyStyle}
+          shortcut="Ctrl+Shift+C"
+          disabled={!options.hasSelection}
+          onClick={() => handleAction(onCopyStyle)}
+        />
+        <MenuItem
+          icon={<Paintbrush className="w-4 h-4" />}
+          label={t.ctxPasteStyle}
+          shortcut="Ctrl+Shift+V"
+          disabled={!options.hasSelection || !options.hasStyleClipboard}
+          onClick={() => handleAction(onPasteStyle)}
         />
         <MenuItem 
           icon={<CopyPlus className="w-4 h-4" />} 
@@ -205,7 +225,7 @@ const MenuItem: React.FC<MenuItemProps> = ({ icon, label, shortcut, variant = 'd
           ? 'opacity-40 cursor-not-allowed text-slate-500'
           : variant === 'danger'
           ? 'text-red-400 hover:bg-red-500/10 hover:text-red-300'
-          : 'text-slate-300 hover:bg-sky-500/15 hover:text-sky-300'
+          : 'text-slate-200 hover:bg-[#24795e]/20 hover:text-[#85ccac]'
       }`}
     >
       <div className="flex items-center gap-2.5">

@@ -12,8 +12,11 @@ import type { CartonSize } from '../../../packaging/geometry';
 import type { PackagingUnit } from '../../../packaging/units';
 import { X, ChevronLeft, Type, Image as ImageIcon, Shapes, Layers, Palette } from 'lucide-react';
 import { useDcLang } from '../../../hooks/useDcLang';
+import type { DistributionAxis } from '../../../advanced/core/arrange';
 
 interface PropertiesPanelProps {
+  selectedObjectCount: number;
+  onDistribute: (axis: DistributionAxis, spacing?: number) => void;
   onStartCrop: () => void;
   activeProperties: ActiveObjectProperties | null;
   canvasWidth: number;
@@ -42,6 +45,7 @@ interface PropertiesPanelProps {
 }
 
 export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
+  selectedObjectCount, onDistribute,
   activeProperties, onStartCrop,
   canvasWidth,
   canvasHeight,
@@ -87,34 +91,34 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
     activeProperties?.lockRotation
   );
 
-  // Type-aware header badge: icon + color per selection kind
+  // Type-aware header badge: neutral monochrome icon + site-emerald accent tag
   const heading = (() => {
-    if (isText) return { Icon: Type, cls: 'bg-sky-500/15 text-sky-300' };
-    if (isImage) return { Icon: ImageIcon, cls: 'bg-emerald-500/15 text-emerald-300' };
-    if (isShape) return { Icon: Shapes, cls: 'bg-amber-500/15 text-amber-300' };
-    if (isGroupOrIcon) return { Icon: Layers, cls: 'bg-violet-500/15 text-violet-300' };
-    if (activeProperties) return { Icon: Shapes, cls: 'bg-amber-500/15 text-amber-300' };
-    return { Icon: Palette, cls: 'bg-sky-500/15 text-sky-300' };
+    if (isText) return { Icon: Type, cls: 'bg-[#24795e]/18 text-[#85ccac]' };
+    if (isImage) return { Icon: ImageIcon, cls: 'bg-[#24795e]/18 text-[#85ccac]' };
+    if (isShape) return { Icon: Shapes, cls: 'bg-[#24795e]/18 text-[#85ccac]' };
+    if (isGroupOrIcon) return { Icon: Layers, cls: 'bg-[#24795e]/18 text-[#85ccac]' };
+    if (activeProperties) return { Icon: Shapes, cls: 'bg-[#24795e]/18 text-[#85ccac]' };
+    return { Icon: Palette, cls: 'bg-[#24795e]/18 text-[#85ccac]' };
   })();
 
   return (
     <aside
       id="editor-properties-panel"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="w-full max-w-full min-w-0 md:w-[252px] dc-properties bg-[#101a30] md:border-l border-slate-700/70 flex flex-col h-full shrink-0 select-none z-20"
+      className="w-full max-w-full min-w-0 md:w-[244px] dc-properties bg-[#2c2c2c] md:border-l border-[#3e3e3e] flex flex-col h-full shrink-0 select-none z-20"
     >
       {/* Panel Header (Figma UI3 Inspector Header) */}
       <div
         id="editor-properties-header"
-        className="min-h-10 py-1.5 px-3 border-b border-slate-700/70 flex items-center justify-between bg-[#0B132B] shrink-0"
+        className="min-h-8 py-1 px-2.5 border-b border-[#3e3e3e] flex items-center justify-between bg-[#2c2c2c] shrink-0"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/15 text-sky-400 shrink-0">
+          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-bold shrink-0 ${heading.cls}`}>
             {lang === 'ar' ? 'التصميم' : 'Design'}
           </span>
           <div className="min-w-0">
-            <h3 className="text-[11px] font-bold text-white leading-tight truncate flex items-center gap-1">
-              <heading.Icon className="w-3 h-3 opacity-75 shrink-0" />
+            <h3 className="text-[11px] font-semibold text-white leading-tight truncate flex items-center gap-1">
+              <heading.Icon className="w-3 h-3 opacity-75 shrink-0" strokeWidth={1.5} />
               <span className="truncate">
                 {activeProperties ? ({text:lang==='ar'?'نص':'Text',image:lang==='ar'?'صورة':'Image',line:lang==='ar'?'خط':'Line',group:lang==='ar'?'مجموعة':'Group',shape:lang==='ar'?'شكل':'Shape',object:lang==='ar'?'عنصر':'Object'}[elementKind(activeProperties.type)]) : (lang === 'ar' ? 'اللوحة' : 'Frame')}
               </span>
@@ -130,33 +134,34 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             <button
               type="button"
               onClick={onDeselect}
-              className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
+              className="p-1 text-slate-400 hover:text-white rounded hover:bg-[#383838] transition"
               title={t.propsDeselect}
               aria-label={t.propsDeselect}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           )}
           {onClosePanel && (
             <button
               type="button"
               onClick={onClosePanel}
-              className="p-1 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
+              className="p-1 text-slate-400 hover:text-white rounded hover:bg-[#383838] transition"
               title={t.propsCollapse}
               aria-label={t.propsCollapse}
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           )}
         </div>
       </div>
 
       {/* Panel Body */}
-      <div className="properties-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 space-y-3">
+      <div className="properties-scroll dc-scrollbar-right flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2.5" dir="ltr">
+        <div className="properties-scroll-content space-y-2.5" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <p className="sr-only">{activeProperties ? (lang === 'ar' ? 'عدّل مظهر العنصر هنا. تغييراتك قابلة للتراجع باستخدام Ctrl + Z.' : 'Style the selected object here. Undo changes with Ctrl + Z.') : (lang === 'ar' ? 'حدد عنصرًا لتعديل مظهره، أو اضبط مقاس اللوحة وخلفيتها أدناه.' : 'Select an object to style it, or adjust the canvas size and background below.')}</p>
-        {activeProperties && <div className="grid grid-cols-2 gap-1.5">
-          <button type="button" onClick={onDuplicate} className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-white hover:opacity-90 transition">{lang === 'ar' ? 'تكرار العنصر' : 'Duplicate object'}</button>
-          <button type="button" aria-pressed={isLocked} onClick={onToggleLock} className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-white hover:opacity-90 transition">{isLocked ? (lang === 'ar' ? 'إلغاء القفل' : 'Unlock object') : (lang === 'ar' ? 'قفل العنصر' : 'Lock object')}</button>
+        {activeProperties && <div className="grid grid-cols-2 gap-1.5 pb-2 border-b border-[var(--fg-border,#3e3e3e)]">
+          <button type="button" onClick={onDuplicate} className="rounded-md border border-[#3e3e3e] bg-[#383838] px-2 py-1 text-[10.5px] font-medium text-white hover:border-[#438c6f] transition">{lang === 'ar' ? 'تكرار العنصر' : 'Duplicate object'}</button>
+          <button type="button" aria-pressed={isLocked} onClick={onToggleLock} className="rounded-md border border-[#3e3e3e] bg-[#383838] px-2 py-1 text-[10.5px] font-medium text-white hover:border-[#438c6f] transition">{isLocked ? (lang === 'ar' ? 'إلغاء القفل' : 'Unlock object') : (lang === 'ar' ? 'قفل العنصر' : 'Lock object')}</button>
         </div>}
         {/* If an active object is selected */}
         {activeProperties ? (
@@ -193,6 +198,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
 
             {/* 2. Global Alignment & Ordering Tools */}
             <AlignProperties
+              selectedObjectCount={selectedObjectCount}
+              onDistribute={onDistribute}
               onAlign={onAlign}
               onBringForward={onBringForward}
               onSendBackward={onSendBackward}
@@ -219,6 +226,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             onSetBackgroundGradient={onSetBackgroundGradient}
           />
         )}
+        </div>
       </div>
     </aside>
   );

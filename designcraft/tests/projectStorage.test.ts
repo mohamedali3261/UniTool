@@ -56,6 +56,23 @@ test('legacy localStorage projects migrate into IndexedDB and the old blob is re
   assert.ok((await readIdb()).some((p) => p.id === 'legacy'));
 });
 
+test('project byte estimates are memoized per immutable project snapshot', () => {
+  let serializations = 0;
+  const saved = project('sized');
+  (saved as any).toJSON = function () {
+    serializations++;
+    return { id: this.id, title: this.title };
+  };
+  const firstSize = projectBytes(saved);
+  assert.ok(firstSize > 0);
+  assert.equal(projectBytes(saved), firstSize);
+  assert.equal(serializations, 1, 'the same project object is only serialized once');
+
+  const edited = { ...saved, title: 'updated snapshot' };
+  assert.ok(projectBytes(edited) > firstSize);
+  assert.equal(serializations, 2, 'a new immutable project snapshot gets a fresh estimate');
+});
+
 test('projects larger than the old localStorage quota save durably and are readable synchronously', async () => {
   await clearAllProjectData();
   const large = project('large', 'تصميم كبير');

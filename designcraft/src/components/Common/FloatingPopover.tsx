@@ -49,7 +49,7 @@ export function FloatingPopover({ anchor, label, onClose, children, dir }: {
       window.visualViewport?.removeEventListener('scroll', place);
     };
   }, [anchor]);
-  return createPortal(<div ref={panel} tabIndex={-1} role="dialog" aria-label={label} aria-modal="false" dir={dir} data-color-popover style={{ ...bounds, position: 'fixed', zIndex: 400, overflowY: 'auto', overscrollBehavior: 'contain' }} className="rounded-2xl border border-slate-500/70 bg-[#101b32] p-3 text-slate-100 shadow-2xl outline-none" onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close.current(); anchor.current?.focus(); } }}>
+  return createPortal(<div ref={panel} tabIndex={-1} role="dialog" aria-label={label} aria-modal="false" dir={dir} data-color-popover style={{ ...bounds, position: 'fixed', zIndex: 400, overflowY: 'auto', overscrollBehavior: 'contain' }} className="dc-floating-popover rounded-xl border border-[#3e3e3e] bg-[#2c2c2c] p-3 text-slate-100 shadow-2xl outline-none" onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close.current(); anchor.current?.focus(); } }}>
     {children}
   </div>, host);
 }

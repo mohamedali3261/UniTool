@@ -111,6 +111,6 @@ export const EXTRA_SHAPES: ShapeItem[] = paths.map(
     type: 'path',
     svgPath,
     viewBox: '0 0 100 100',
-    defaultFill: '#0284c7',
+    defaultFill: '#24795e',
   }),
 );

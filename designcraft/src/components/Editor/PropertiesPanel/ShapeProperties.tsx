@@ -11,17 +11,20 @@ interface ShapePropertiesProps {
 
 const PropCard: React.FC<{
   icon: React.ReactNode;
-  iconBg: string;
   title: string;
   children: React.ReactNode;
-}> = ({ icon, iconBg, title, children }) => (
-  <div className="rounded-2xl bg-[#0B132B]/80 border border-slate-800 shadow-xs overflow-hidden">
-    <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-slate-800/80 bg-white/[0.02]">
-      <span className={`shrink-0 p-1 rounded-lg ${iconBg} flex items-center justify-center`}>{icon}</span>
-      <h4 className="text-[10px] font-bold text-slate-200 truncate">{title}</h4>
+}> = ({ icon, title, children }) => (
+  <section className="dc-inspector-section space-y-2 pb-2.5 border-b border-[var(--fg-border,#3e3e3e)]">
+    <div className="flex items-center gap-1.5">
+      <span className="shrink-0 text-[var(--fg-muted,#b3b3b3)] flex items-center justify-center">
+        {icon}
+      </span>
+      <h4 className="text-[11px] font-semibold text-[var(--fg-ink,#ffffff)] truncate">
+        {title}
+      </h4>
     </div>
-    <div className="p-2.5 space-y-2.5">{children}</div>
-  </div>
+    <div className="space-y-2">{children}</div>
+  </section>
 );
 
 const SliderRow: React.FC<{
@@ -34,9 +37,9 @@ const SliderRow: React.FC<{
   onChange: (v: number) => void;
 }> = ({ label, value, min, max, step, value_, onChange }) => (
   <div className="space-y-1">
-    <div className="flex items-center justify-between text-[11px] text-slate-300 font-medium">
+    <div className="flex items-center justify-between text-[10.5px] text-[var(--fg-muted,#b3b3b3)] font-medium">
       <span>{label}</span>
-      <span className="font-mono text-sky-400">{value}</span>
+      <span className="font-mono text-[var(--fg-accent-ink,#85ccac)]">{value}</span>
     </div>
     <input
       type="range"
@@ -45,7 +48,7 @@ const SliderRow: React.FC<{
       step={step}
       value={value_}
       onChange={(e) => onChange(parseFloat(e.target.value))}
-      className="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+      className="w-full accent-[#24795e] cursor-pointer h-1.5 bg-[var(--fg-subtle,#383838)] rounded-lg"
     />
   </div>
 );
@@ -59,19 +62,20 @@ export const ShapeProperties: React.FC<ShapePropertiesProps> = ({ properties, on
       {/* 1. Fill & stroke colors */}
       <PropCard
         title={t.spColorsTitle}
-        icon={<Droplet className="w-3 h-3 text-emerald-300" />}
-        iconBg="bg-emerald-500/15"
+        icon={<Droplet className="w-3.5 h-3.5" strokeWidth={1.5} />}
       >
-        {!['line','polyline'].includes(properties.type) && <ColorPickerPopover
-          label={t.spFill}
-          color={properties.fill || '#0284C7'}
-          onChange={(color) => onUpdate('fill', color)}
-          allowTransparent={true}
-        />}
+        {!['line', 'polyline'].includes(properties.type) && (
+          <ColorPickerPopover
+            label={t.spFill}
+            color={properties.fill || '#24795E'}
+            onChange={(color) => onUpdate('fill', color)}
+            allowTransparent={true}
+          />
+        )}
 
         <ColorPickerPopover
           label={t.spStroke}
-          color={properties.stroke || '#38BDF8'}
+          color={properties.stroke || '#438C6F'}
           onChange={(color) => onUpdate('stroke', color)}
           allowTransparent={true}
         />
@@ -80,8 +84,7 @@ export const ShapeProperties: React.FC<ShapePropertiesProps> = ({ properties, on
       {/* 2. Corners & stroke width (rect-capable shapes) */}
       <PropCard
         title={t.spAdjustTitle}
-        icon={<Frame className="w-3 h-3 text-sky-300" />}
-        iconBg="bg-sky-500/15"
+        icon={<Frame className="w-3.5 h-3.5" strokeWidth={1.5} />}
       >
         <SliderRow
           label={t.spStrokeWidth}
@@ -113,8 +116,7 @@ export const ShapeProperties: React.FC<ShapePropertiesProps> = ({ properties, on
       {/* 3. Opacity */}
       <PropCard
         title={t.spOpacity}
-        icon={<Origami className="w-3 h-3 text-violet-300" />}
-        iconBg="bg-violet-500/15"
+        icon={<Origami className="w-3.5 h-3.5" strokeWidth={1.5} />}
       >
         <SliderRow
           label={t.spOpacity}
