@@ -1,4 +1,5 @@
 import { normalizeCrop } from './imageCrop';
+import { prepareImageForCanvas, type ImageSource } from './imagePreparation';
 import { downloadFile } from './download';
 import { deviceRasterBudget, rasterWithinBudget } from './rasterBudget';
 import { fabric } from 'fabric';
@@ -599,109 +600,66 @@ export const addIconToCanvas = (
   }
 };
 
-// Image Adder with automatic scaling & robust CORS fallback
-export const addImageToCanvas = (
+// Import images through a bounded raster path before allocating Fabric objects/caches.
+export const addImageToCanvas = async (
   canvas: fabric.Canvas,
-  url: string,
+  source: ImageSource,
   options: { maxWidth?: number; maxHeight?: number } = {}
-) => {
-  if (!canvas || !url) return;
+): Promise<string | undefined> => {
+  if (!canvas || !source) return undefined;
+  try {
+    const prepared = await prepareImageForCanvas(source);
+    if (!canvas.contextContainer) return undefined;
 
-  const imgElement = new Image();
-  // Only set crossOrigin for external http/https URLs to prevent WebKit/Safari SyntaxError/CORS issues on data/blob URLs
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    imgElement.crossOrigin = 'anonymous';
+    const imgElement = new Image();
+    imgElement.decoding = 'async';
+    // Keep CORS on remote sources only; data and blob URLs must not set it.
+    if (/^https?:\/\//i.test(prepared.src)) imgElement.crossOrigin = 'anonymous';
+    await new Promise<void>((resolve, reject) => {
+      imgElement.onload = () => resolve();
+      imgElement.onerror = () => reject(Error('IMAGE_DECODE_FAILED'));
+      imgElement.src = prepared.src;
+    });
+    if (!canvas.contextContainer) return undefined;
+
+    const {
+      width: canvasWidth,
+      height: canvasHeight,
+      centerLeft,
+      centerTop
+    } = getDesignMetrics(canvas);
+    const maxWidth = options.maxWidth ?? canvasWidth * 0.7;
+    const maxHeight = options.maxHeight ?? canvasHeight * 0.7;
+    const imgWidth = imgElement.naturalWidth || imgElement.width || prepared.width;
+    const imgHeight = imgElement.naturalHeight || imgElement.height || prepared.height;
+    const scale = Math.min(1, maxWidth / imgWidth, maxHeight / imgHeight);
+
+    const fabricImage = new fabric.Image(imgElement, {
+      left: centerLeft,
+      top: centerTop,
+      originX: 'center',
+      originY: 'center',
+      scaleX: scale,
+      scaleY: scale,
+      cornerColor: SELECTION_ACCENT_COLOR,
+      borderColor: SELECTION_BORDER_COLOR,
+      shadow: new fabric.Shadow({
+        color: 'rgba(0,0,0,0.2)',
+        blur: 14,
+        offsetX: 0,
+        offsetY: 4
+      })
+    });
+    (fabricImage as any)._originalSrc = prepared.src;
+
+    canvas.add(fabricImage);
+    canvas.setActiveObject(fabricImage);
+    canvas.requestRenderAll();
+    return prepared.src;
+  } catch (err) {
+    console.error('Error preparing image for canvas:', err);
+    return undefined;
   }
-
-  imgElement.onload = () => {
-    if (!canvas.contextContainer) return;
-    try {
-      const {
-        width: canvasWidth,
-        height: canvasHeight,
-        centerLeft,
-        centerTop
-      } = getDesignMetrics(canvas);
-
-      const maxWidth = options.maxWidth || canvasWidth * 0.7;
-      const maxHeight = options.maxHeight || canvasHeight * 0.7;
-
-      let scale = 1;
-      const imgWidth = imgElement.naturalWidth || imgElement.width || 400;
-      const imgHeight = imgElement.naturalHeight || imgElement.height || 400;
-
-      if (imgWidth > maxWidth || imgHeight > maxHeight) {
-        scale = Math.min(maxWidth / imgWidth, maxHeight / imgHeight);
-      }
-      if (isNaN(scale) || scale <= 0) scale = 1;
-
-      const fabricImage = new fabric.Image(imgElement, {
-        left: centerLeft,
-        top: centerTop,
-        originX: 'center',
-        originY: 'center',
-        scaleX: scale,
-        scaleY: scale,
-        cornerColor: SELECTION_ACCENT_COLOR,
-        borderColor: SELECTION_BORDER_COLOR,
-        shadow: new fabric.Shadow({
-          color: 'rgba(0,0,0,0.2)',
-          blur: 14,
-          offsetX: 0,
-          offsetY: 4
-        })
-      });
-      (fabricImage as any)._originalSrc = url;
-
-      canvas.add(fabricImage);
-      canvas.setActiveObject(fabricImage);
-      canvas.requestRenderAll();
-    } catch (err) {
-      console.error('Error adding image to canvas:', err);
-    }
-  };
-
-  imgElement.onerror = (err) => {
-    console.warn('Image load error, rendering fallback placeholder:', err);
-    try {
-      const { centerLeft, centerTop } = getDesignMetrics(canvas);
-      const rect = new fabric.Rect({
-        left: centerLeft,
-        top: centerTop,
-        originX: 'center',
-        originY: 'center',
-        width: 260,
-        height: 180,
-        fill: '#E2E8F0',
-        stroke: '#94A3B8',
-        strokeWidth: 2,
-        rx: 12,
-        ry: 12
-      });
-      const label = new fabric.Text('صورة توضيحية', {
-        left: centerLeft,
-        top: centerTop,
-        originX: 'center',
-        originY: 'center',
-        fontSize: 18,
-        fill: '#475569',
-        fontFamily: 'Cairo'
-      });
-      const group = new fabric.Group([rect, label], {
-        left: centerLeft,
-        top: centerTop,
-        originX: 'center',
-        originY: 'center'
-      });
-      canvas.add(group);
-      canvas.setActiveObject(group);
-      canvas.requestRenderAll();
-    } catch (e) {
-      console.error('Error adding image fallback:', e);
-    }
-  };
-
-  imgElement.src = url;
 };
 
 // Layer Ordering
@@ -990,89 +948,84 @@ export const applyImageEdgeFade = (
 
       ctx.drawImage(baseImg, 0, 0, W, H);
 
-      // Create alpha mask canvas
-      const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = W;
-      maskCanvas.height = H;
-      const mCtx = maskCanvas.getContext('2d');
-      if (!mCtx) return;
-
-      // Start with solid opaque white mask
-      mCtx.fillStyle = '#FFFFFF';
-      mCtx.fillRect(0, 0, W, H);
 
       // Top fade:
       if (fTop > 0) {
         const fadeH = Math.max(2, Math.round((fTop / 100) * (H * 0.48)));
-        mCtx.globalCompositeOperation = 'destination-out';
-        const grad = mCtx.createLinearGradient(0, 0, 0, fadeH);
+        ctx.globalCompositeOperation = 'destination-out';
+        const grad = ctx.createLinearGradient(0, 0, 0, fadeH);
         grad.addColorStop(0, 'rgba(0,0,0,1)');
         grad.addColorStop(0.7, 'rgba(0,0,0,0.5)');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
-        mCtx.fillStyle = grad;
-        mCtx.fillRect(0, 0, W, fadeH);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, fadeH);
       }
 
       // Bottom fade:
       if (fBottom > 0) {
         const fadeH = Math.max(2, Math.round((fBottom / 100) * (H * 0.48)));
-        mCtx.globalCompositeOperation = 'destination-out';
-        const grad = mCtx.createLinearGradient(0, H, 0, H - fadeH);
+        ctx.globalCompositeOperation = 'destination-out';
+        const grad = ctx.createLinearGradient(0, H, 0, H - fadeH);
         grad.addColorStop(0, 'rgba(0,0,0,1)');
         grad.addColorStop(0.7, 'rgba(0,0,0,0.5)');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
-        mCtx.fillStyle = grad;
-        mCtx.fillRect(0, H - fadeH, W, fadeH);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, H - fadeH, W, fadeH);
       }
 
       // Left fade:
       if (fLeft > 0) {
         const fadeW = Math.max(2, Math.round((fLeft / 100) * (W * 0.48)));
-        mCtx.globalCompositeOperation = 'destination-out';
-        const grad = mCtx.createLinearGradient(0, 0, fadeW, 0);
+        ctx.globalCompositeOperation = 'destination-out';
+        const grad = ctx.createLinearGradient(0, 0, fadeW, 0);
         grad.addColorStop(0, 'rgba(0,0,0,1)');
         grad.addColorStop(0.7, 'rgba(0,0,0,0.5)');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
-        mCtx.fillStyle = grad;
-        mCtx.fillRect(0, 0, fadeW, H);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, fadeW, H);
       }
 
       // Right fade:
       if (fRight > 0) {
         const fadeW = Math.max(2, Math.round((fRight / 100) * (W * 0.48)));
-        mCtx.globalCompositeOperation = 'destination-out';
-        const grad = mCtx.createLinearGradient(W, 0, W - fadeW, 0);
+        ctx.globalCompositeOperation = 'destination-out';
+        const grad = ctx.createLinearGradient(W, 0, W - fadeW, 0);
         grad.addColorStop(0, 'rgba(0,0,0,1)');
         grad.addColorStop(0.7, 'rgba(0,0,0,0.5)');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
-        mCtx.fillStyle = grad;
-        mCtx.fillRect(W - fadeW, 0, fadeW, H);
+        ctx.fillStyle = grad;
+        ctx.fillRect(W - fadeW, 0, fadeW, H);
       }
 
       // Radial vignette / soft feather
       if (fRadial > 0) {
-        mCtx.globalCompositeOperation = 'destination-in';
+        ctx.globalCompositeOperation = 'destination-in';
         const maxR = Math.min(W, H) / 2;
         const innerR = maxR * Math.max(0.02, 1 - (fRadial / 100));
-        const radGrad = mCtx.createRadialGradient(W / 2, H / 2, innerR, W / 2, H / 2, maxR);
+        const radGrad = ctx.createRadialGradient(W / 2, H / 2, innerR, W / 2, H / 2, maxR);
         radGrad.addColorStop(0, 'rgba(255,255,255,1)');
         radGrad.addColorStop(0.8, 'rgba(255,255,255,0.4)');
         radGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        mCtx.fillStyle = radGrad;
-        mCtx.fillRect(0, 0, W, H);
+        ctx.fillStyle = radGrad;
+        ctx.fillRect(0, 0, W, H);
       }
 
-      // Apply alpha mask
-      ctx.globalCompositeOperation = 'destination-in';
-      ctx.drawImage(maskCanvas, 0, 0);
-
-      const dataUrl = mainCanvas.toDataURL('image/png');
-      if (fabricImg.setSrc) {
-        fabricImg.setSrc(dataUrl, () => {
-          fabricImg.canvas?.renderAll();
-          cb?.();
-        });
-      }
+      // Encode asynchronously so large image fades do not synchronously block the editor.
+      mainCanvas.toBlob((blob) => {
+        mainCanvas.width = 1;
+        mainCanvas.height = 1;
+        if (!blob || !fabricImg.setSrc) return;
+        const reader = new FileReader();
+        reader.onerror = () => console.error('Could not encode faded image.');
+        reader.onload = () => {
+          if (typeof reader.result !== 'string') return;
+          fabricImg.setSrc(reader.result, () => {
+            fabricImg.canvas?.renderAll();
+            cb?.();
+          });
+        };
+        reader.readAsDataURL(blob);
+      }, 'image/png');
     } catch (err) {
       console.error('Error in applyImageEdgeFade onload:', err);
     }

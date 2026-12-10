@@ -21,6 +21,7 @@ const googlePlayAssetTypes = new Set([
   "app-icon",
   "feature-graphic",
   "phone-screenshot",
+  "foldable-screenshot",
   "tablet-7-screenshot",
   "tablet-10-screenshot",
 ]);

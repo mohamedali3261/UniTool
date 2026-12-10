@@ -16,6 +16,7 @@ import { TemplatePreview } from '../../Common/TemplatePreview';
 interface TemplatesTabProps {
   onApplyTemplate: (template: DesignTemplate) => void;
   onAddTemplateAsFrame?: (template: DesignTemplate) => void;
+  onAddGooglePlayStarterSet?: () => void;
   packagingSize?: CartonSize | null;
   onApplyCartonTheme?: (artwork: ArtworkOptions) => void;
 }
@@ -123,11 +124,11 @@ const PACKAGING_BRAND_THEMES: Array<{
 
 const GP_CATEGORY_IDS = new Set<string>(GOOGLE_PLAY_CATEGORIES);
 const MAIN_CATEGORIES = TEMPLATE_CATEGORIES.filter((c) => c.id === 'all' || !GP_CATEGORY_IDS.has(c.id));
-const GP_CATEGORIES = TEMPLATE_CATEGORIES.filter((c) => GP_CATEGORY_IDS.has(c.id));
 
 export const TemplatesTab: React.FC<TemplatesTabProps> = ({
   onApplyTemplate,
   onAddTemplateAsFrame,
+  onAddGooglePlayStarterSet,
   packagingSize,
   onApplyCartonTheme,
 }) => {
@@ -159,6 +160,8 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({
 
   const filtered = useMemo(() => {
     return TEMPLATE_CATALOG.filter((tpl) => {
+      // Google Play is presented as one coordinated, multi-frame starter set below.
+      if (GP_CATEGORY_IDS.has(tpl.cat)) return false;
       if (favoriteOnly && !favorites.includes(tpl.id)) return false;
       if (orientation === 'landscape' && tpl.baseW <= tpl.baseH) return false;
       if (orientation === 'portrait' && tpl.baseW >= tpl.baseH) return false;
@@ -184,7 +187,19 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({
   );
 
   const catCount = (id: string) =>
-    id === 'all' ? TEMPLATE_CATALOG.length : TEMPLATE_CATALOG.filter((x) => x.cat === id).length;
+    id === 'all'
+      ? TEMPLATE_CATALOG.filter((template) => !GP_CATEGORY_IDS.has(template.cat)).length
+      : TEMPLATE_CATALOG.filter((template) => template.cat === id).length;
+  const googlePlaySearchTerms = [
+    'google', 'play', 'android', 'store', 'listing', 'icon', 'feature', 'phone', 'foldable', 'screenshot',
+    'جوجل', 'بلاي', 'متجر', 'تطبيق', 'أيقونة', 'ايقونة', 'هاتف', 'لقطة', 'قابل', 'طي', 'ترويجية',
+  ];
+  const googlePlaySearchMatches = !query.trim() || googlePlaySearchTerms.some((term) =>
+    term.includes(query.trim().toLocaleLowerCase()) || query.trim().toLocaleLowerCase().includes(term),
+  );
+  const showGooglePlayBoard = Boolean(
+    onAddGooglePlayStarterSet && category === 'all' && !favoriteOnly && googlePlaySearchMatches,
+  );
 
   if (packagingSize && onApplyCartonTheme) {
     const q = query.trim().toLowerCase();
@@ -321,36 +336,56 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({
         ))}
       </div>
 
-      {/* Official Google Play asset sizes */}
-      <div className="rounded-xl border border-emerald-500/20 bg-[#202020] p-1.5 space-y-1.5">
-        <div className="flex items-center gap-1.5 px-1 text-[9px] font-bold uppercase tracking-wide text-emerald-300/90">
-          <Smartphone className="w-3 h-3" />
-          <span>{t.tplGpSizes}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {GP_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategory(cat.id as TemplateCategory | 'all')}
-              title={lang === 'ar' ? cat.nameAr : cat.nameEn}
-              className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg text-[9px] font-medium transition border ${
-                category === cat.id
-                  ? 'bg-[#24795e] text-white font-bold border-[#438c6f] shadow-sm'
-                  : 'bg-[#171717] text-slate-400 hover:text-white border-[#383838]'
-              }`}
-            >
-              <span className="truncate">{lang === 'ar' ? cat.nameAr : cat.nameEn}</span>
-              <span className={`shrink-0 text-[8px] px-1 py-0.5 rounded-full font-mono ${category === cat.id ? 'bg-white/20 text-white' : 'bg-[#2c2c2c] text-slate-400'}`}>
-                {catCount(cat.id)}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* One unified Google Play starter board: distinct editable artboards for each required slot. */}
+      {showGooglePlayBoard && onAddGooglePlayStarterSet && (
+        <section className="rounded-xl border border-emerald-500/30 bg-gradient-to-br from-[#13261f] to-[#202020] p-2.5 space-y-2" data-testid="google-play-starter-board">
+          <div className="flex items-start gap-2">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-[#24795e]/30 text-[#9be0bb] flex items-center justify-center">
+              <Smartphone className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-[11px] font-bold text-white">{isAr ? 'قالب أصول Google Play الموحّد' : 'Unified Google Play Asset Board'}</h4>
+              <p className="mt-0.5 text-[9px] leading-relaxed text-slate-300">
+                {isAr
+                  ? 'مجموعة واحدة تضم خانات الأيقونة والصورة الترويجية والهاتف والقابل للطي، مرتبة معًا كلوحات منفصلة قابلة للتحرير.'
+                  : 'One coordinated set for the icon, feature graphic, phone and foldable slots, arranged together as separate editable frames.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5" aria-label={isAr ? 'معاينة خانات أصول Google Play الأربع' : 'Preview of the four Google Play asset slots'}>
+            <div className="min-h-[62px] rounded-lg border border-white/10 bg-black/20 p-1.5 flex items-center gap-2">
+              <div className="h-8 w-8 shrink-0 rounded-lg border border-white/15 bg-gradient-to-br from-indigo-500 to-cyan-400 shadow-inner" />
+              <div className="min-w-0"><div className="text-[9px] font-semibold text-slate-100">{isAr ? 'أيقونة التطبيق' : 'App icon'}</div><div className="text-[8px] text-slate-400">512 × 512</div></div>
+            </div>
+            <div className="min-h-[62px] rounded-lg border border-white/10 bg-black/20 p-1.5 flex items-center gap-2">
+              <div className="h-6 w-12 shrink-0 rounded border border-white/15 bg-gradient-to-r from-violet-500/80 to-cyan-400/80" />
+              <div className="min-w-0"><div className="text-[9px] font-semibold text-slate-100">{isAr ? 'الصورة الترويجية' : 'Feature graphic'}</div><div className="text-[8px] text-slate-400">1024 × 500</div></div>
+            </div>
+            <div className="min-h-[62px] rounded-lg border border-white/10 bg-black/20 p-1.5 flex items-center gap-2">
+              <div className="flex shrink-0 items-end gap-1"><div className="h-8 w-4 rounded border border-cyan-200/40 bg-cyan-500/25" /><div className="h-5 w-8 rounded border border-indigo-200/40 bg-indigo-500/25" /></div>
+              <div className="min-w-0"><div className="text-[9px] font-semibold text-slate-100">{isAr ? 'لقطات الهاتف' : 'Phone screenshots'}</div><div className="text-[8px] text-slate-400">9:16 · 16:9</div></div>
+            </div>
+            <div className="min-h-[62px] rounded-lg border border-white/10 bg-black/20 p-1.5 flex items-center gap-2">
+              <div className="flex shrink-0 items-end gap-1"><div className="h-6 w-6 rounded border border-emerald-200/40 bg-emerald-500/20" /><div className="h-5 w-7 rounded border border-emerald-200/40 bg-emerald-500/20" /><div className="h-8 w-4 rounded border border-emerald-200/40 bg-emerald-500/20" /></div>
+              <div className="min-w-0"><div className="text-[9px] font-semibold text-slate-100">{isAr ? 'لقطات الأجهزة القابلة للطي' : 'Foldable screenshots'}</div><div className="text-[8px] text-slate-400">1:1 · 4:3 · 10:16</div></div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onAddGooglePlayStarterSet}
+            data-testid="google-play-create-board"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#24795e] px-2.5 py-2 text-[10px] font-bold text-white transition hover:bg-[#1d634b]"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {isAr ? 'إنشاء المجموعة القابلة للتحرير' : 'Create editable Google Play set'}
+          </button>
+        </section>
+      )}
 
       {/* Template cards grouped by section */}
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && !showGooglePlayBoard ? (
         <div className="p-8 text-center rounded-2xl bg-[#202020] border border-dashed border-[#383838] space-y-2">
           <LayoutTemplate className="w-8 h-8 text-slate-500 mx-auto" />
           <p className="text-sm font-semibold text-slate-300">{t.tplNoResults}</p>

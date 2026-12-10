@@ -1,5 +1,6 @@
 import { normalizeCrop, type CropInsets } from '../../utils/imageCrop';
 import { deviceRasterBudget, rasterWithinBudget } from '../../utils/rasterBudget';
+import { removeRedundantOriginalImageSources } from '../../utils/imagePreparation';
 import { downloadFile } from '../../utils/download';
 import { boundedHistory, fittedInitialZoom } from '../../utils/mobilePerformance';
 import { clearFormatting, EXTRA_PROPS } from '../../advanced/core/text';
@@ -43,6 +44,7 @@ import {
   nextFrameTitle,
   suggestNextFramePosition,
   tidyFramesLayout,
+  FRAME_DEFAULT_GAP,
   findDropTargetFrame,
   buildTemplateCanvasData,
   syncFramesToProject,
@@ -131,6 +133,9 @@ import {
   exportGooglePlayAssetsZip,
   googlePlayAssetTypeFromTemplateCategory,
   inferGooglePlayAssetType,
+  inspectGooglePlayAssets,
+  layoutGooglePlayAssetBoard,
+  matchesGooglePlayAspectRatio,
   GOOGLE_PLAY_ASSET_GROUPS,
   type GooglePlayAssetFrame,
 } from '../../utils/googlePlayAssets';
@@ -304,13 +309,14 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       packagingGuides.forEach((object) => canvas.bringToFront(object));
     }
 
-    const json = withCartonPrecision(()=>JSON.stringify(
-      {
-        ...canvas.toJSON(FRAME_JSON_PROPS),
+    const json = withCartonPrecision(() => {
+      const serializedCanvas = removeRedundantOriginalImageSources(canvas.toJSON(FRAME_JSON_PROPS));
+      return JSON.stringify({
+        ...serializedCanvas,
         _cartonSize: packagingRef.current?.size,
         _canvasSize: { width: sizeLiveRef.current.width, height: sizeLiveRef.current.height },
-      }
-    ));
+      });
+    });
     const newStack = boundedHistory(historyStackRef.current, historyIndexRef.current, json);
     historyStackRef.current = newStack;
     historyIndexRef.current = newStack.length - 1;
@@ -707,10 +713,10 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
     const rawBg = (canvas.backgroundColor && typeof canvas.backgroundColor === 'object' && typeof (canvas.backgroundColor as any).toObject === 'function')
       ? (canvas.backgroundColor as any).toObject()
       : (typeof canvas.backgroundColor === 'string' && canvas.backgroundColor ? canvas.backgroundColor : bg);
-    const canvasJson = {
+    const canvasJson = removeRedundantOriginalImageSources({
       ...withCartonPrecision(() => canvas.toJSON(FRAME_JSON_PROPS)),
       background: rawBg,
-    };
+    });
     const maxDim = Math.max(1, w, h);
     const targetPreviewEdge = typeof window !== 'undefined' && window.innerWidth < 768 ? 1280 : 1920;
     let previewMult = Math.min(2, targetPreviewEdge / maxDim);
@@ -1081,7 +1087,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         if (!dropTarget) return;
 
         const targetObj = event.target;
-        const objJson = targetObj.toObject(FRAME_JSON_PROPS);
+        const objJson = removeRedundantOriginalImageSources(targetObj.toObject(FRAME_JSON_PROPS));
         if (!objJson.id) objJson.id = `layer-${crypto.randomUUID()}`;
         objJson.left = (objJson.left || 0) + (activeF.x - dropTarget.x);
         objJson.top = (objJson.top || 0) + (activeF.y - dropTarget.y);
@@ -1094,10 +1100,10 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           isHistoryLockedRef.current = false;
         }
 
-        const updatedOriginJson = {
+        const updatedOriginJson = removeRedundantOriginalImageSources({
           ...withCartonPrecision(() => canvas.toJSON(FRAME_JSON_PROPS)),
           background: canvas.backgroundColor || sizeLiveRef.current.bg,
-        };
+        });
         const maxOriginDim = Math.max(1, activeF.width, activeF.height);
         const originTargetEdge = typeof window !== 'undefined' && window.innerWidth < 768 ? 1280 : 1920;
         let originMult = Math.min(2, originTargetEdge / maxOriginDim);
@@ -1841,71 +1847,110 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
   const handleAddGooglePlayStarterSet = useCallback(() => {
     if (!isMultiFrameEnabled) return;
     const currentFrames = snapshotLiveFrame();
+    const currentInspection = inspectGooglePlayAssets(currentFrames);
     const additions: Array<{ template: DesignTemplate; assetType: GooglePlayAssetType }> = [];
-    const existingTitles = new Set(currentFrames.map((frame) => frame.title.trim().toLocaleLowerCase()));
 
     for (const group of GOOGLE_PLAY_ASSET_GROUPS) {
-      const currentCount = currentFrames.filter((frame) => inferGooglePlayAssetType(frame) === group.type).length;
-      if (currentCount >= group.minCount || currentCount > group.maxCount) continue;
-      const needed = group.minCount - currentCount;
+      const groupState = currentInspection.groups.find((candidate) => candidate.type === group.type);
+      if (!groupState) continue;
+      const invalidFrameIds = new Set(
+        groupState.issues.filter((issue) => issue.frameId).map((issue) => issue.frameId),
+      );
+      const validGroupFrames = currentFrames.filter((frame) =>
+        inferGooglePlayAssetType(frame) === group.type && !invalidFrameIds.has(frame.id),
+      );
       const templates = TEMPLATE_CATALOG.filter((template) =>
         googlePlayAssetTypeFromTemplateCategory(template.cat) === group.type,
       );
       if (templates.length === 0) continue;
-      const selectedForGroup = new Set<string>();
 
-      for (let index = 0; index < needed; index += 1) {
-        const template = templates.find((candidate) => {
-          const title = (lang === 'ar' ? candidate.nameAr : candidate.nameEn).trim().toLocaleLowerCase();
-          return !existingTitles.has(title) && !selectedForGroup.has(candidate.id);
-        }) || templates.find((candidate) => !selectedForGroup.has(candidate.id)) || templates[index % templates.length];
+      const missingStarterRatios = (group.starterAspectRatios || []).filter((ratio) =>
+        !validGroupFrames.some((frame) => matchesGooglePlayAspectRatio(frame, ratio)),
+      );
+      const neededForCount = Math.max(0, group.minCount - validGroupFrames.length);
+      const targetCount = Math.max(neededForCount, missingStarterRatios.length);
+      const availableSlots = Math.max(0, group.maxCount - groupState.frameCount);
+      const targetToAdd = Math.min(targetCount, availableSlots);
+      const selectedTemplateIds = new Set<string>();
+
+      for (const ratio of missingStarterRatios) {
+        if (selectedTemplateIds.size >= targetToAdd) break;
+        const template = templates.find((candidate) =>
+          !selectedTemplateIds.has(candidate.id) && matchesGooglePlayAspectRatio(
+            { width: candidate.baseW, height: candidate.baseH },
+            ratio,
+          ),
+        );
         if (!template) continue;
-        selectedForGroup.add(template.id);
+        selectedTemplateIds.add(template.id);
+        additions.push({ template, assetType: group.type });
+      }
+
+      for (const template of templates) {
+        if (selectedTemplateIds.size >= targetToAdd) break;
+        if (selectedTemplateIds.has(template.id)) continue;
+        selectedTemplateIds.add(template.id);
         additions.push({ template, assetType: group.type });
       }
     }
 
     if (currentFrames.length + additions.length > MAX_PROJECT_FRAMES) {
       onShowToast(
-        lang === 'ar' ? 'تعذر إضافة حزمة القوالب' : 'Could not add starter templates',
-        lang === 'ar' ? `اترك مساحة لـ ${additions.length} تصميمات إضافية؛ الحد الأقصى ${MAX_PROJECT_FRAMES}.` : `Make room for ${additions.length} additional frames; the limit is ${MAX_PROJECT_FRAMES}.`,
+        lang === 'ar' ? 'تعذر إنشاء لوحة Google Play' : 'Could not create the Google Play board',
+        lang === 'ar' ? `أفرغ مساحة لـ ${additions.length} لوحات إضافية؛ الحد الأقصى ${MAX_PROJECT_FRAMES}.` : `Make room for ${additions.length} additional frames; the project limit is ${MAX_PROJECT_FRAMES}.`,
         'warning',
       );
       return;
     }
     if (additions.length === 0) {
       onShowToast(
-        lang === 'ar' ? 'القوالب الأساسية موجودة' : 'Starter templates are already present',
-        lang === 'ar' ? 'عدّل اللوحات الحالية أو أصلح تحذيرات المقاسات ثم صدّر الحزمة.' : 'Edit the existing frames or fix their size warnings, then export the package.',
+        lang === 'ar' ? 'لوحة Google Play موجودة' : 'Google Play board already exists',
+        currentInspection.ready
+          ? (lang === 'ar' ? 'كل المقاسات المطلوبة موجودة؛ يمكنك تعديلها ثم تصدير الحزمة.' : 'All required sizes are already present. Edit them or export the bundle.')
+          : (lang === 'ar' ? 'راجع تحذيرات المقاسات أو العدد في قسم تصدير Google Play.' : 'Review the size and count warnings in the Google Play export section.'),
         'info',
       );
       return;
     }
 
-    let nextFrames = [...currentFrames];
+    let starterFrames: CanvasPage[] = [];
     for (const { template, assetType } of additions) {
       const built = buildTemplateCanvasData(template);
-      const position = suggestNextFramePosition(nextFrames, built.width, built.height, activeFrameIdRef.current);
-      const title = nextFrameTitle(nextFrames, lang === 'ar', lang === 'ar' ? template.nameAr : template.nameEn);
-      nextFrames = [...nextFrames, {
+      const title = nextFrameTitle([...currentFrames, ...starterFrames], lang === 'ar', lang === 'ar' ? template.nameAr : template.nameEn);
+      starterFrames.push({
         id: nextFrameId(),
         title,
         width: built.width,
         height: built.height,
-        x: position.x,
-        y: position.y,
+        x: 0,
+        y: 0,
         canvasData: built.canvasData,
         googlePlayAssetType: assetType,
-      }];
+      });
     }
+
+    const maxExistingX = currentFrames.length
+      ? Math.max(...currentFrames.map((frame) => frame.x + frame.width))
+      : -FRAME_DEFAULT_GAP;
+    const minExistingY = currentFrames.length
+      ? Math.min(...currentFrames.map((frame) => frame.y))
+      : 0;
+    starterFrames = layoutGooglePlayAssetBoard(starterFrames, FRAME_DEFAULT_GAP).map((frame) => ({
+      ...frame,
+      x: frame.x + maxExistingX + FRAME_DEFAULT_GAP,
+      y: frame.y + minExistingY,
+    }));
+    const nextFrames = [...currentFrames, ...starterFrames];
 
     updateFramesState(nextFrames);
     const lastFrame = nextFrames[nextFrames.length - 1];
     switchToFrame(lastFrame.id, { skipSnapshot: true, overrideFrames: nextFrames });
     setTimeout(() => setViewportCommand({ id: Date.now() + Math.random(), type: 'fit-all' }), 100);
     onShowToast(
-      lang === 'ar' ? 'تمت إضافة قوالب Google Play' : 'Google Play starter templates added',
-      lang === 'ar' ? `${additions.length} لوحات قابلة للتحرير. أضف صور تطبيقك أو استبدلها ثم ارجع إلى الاستيراد والتصدير.` : `${additions.length} editable frames. Add or replace your app imagery, then return to Import / Export.`,
+      lang === 'ar' ? 'تم إنشاء لوحة Google Play واحدة' : 'Created one Google Play board',
+      lang === 'ar'
+        ? `أُضيفت ${starterFrames.length} لوحات بالمقاسات المطلوبة، مرتبة بجانب بعضها وقابلة للتحرير.`
+        : `Added ${starterFrames.length} required-size frames, arranged together and ready to edit.`,
       'success',
     );
   }, [isMultiFrameEnabled, lang, onShowToast, snapshotLiveFrame, updateFramesState, switchToFrame]);
@@ -2112,6 +2157,7 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           <TemplatesTab
             onApplyTemplate={handleApplyTemplate}
             onAddTemplateAsFrame={isMultiFrameEnabled ? handleAddTemplateAsFrame : undefined}
+            onAddGooglePlayStarterSet={isMultiFrameEnabled ? handleAddGooglePlayStarterSet : undefined}
             packagingSize={packaging ? packaging.size : null}
             onApplyCartonTheme={packaging ? handleApplyCartonTheme : undefined}
           />
@@ -2121,16 +2167,25 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           <MediaTab
             imagesContent={
               <ImagesTab
-                onAddImage={(url) => {
-                  if (fabricCanvasRef.current) {
-                    addImageToCanvas(fabricCanvasRef.current, url);
-                    updateLayersList();
-                    recordHistory();
-                    if (window.innerWidth < 1100) setIsSidebarOpen(false);
-                    setTimeout(() => {
-                      document.getElementById('canvas-area-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 100);
+                onAddImage={async (source) => {
+                  const canvas = fabricCanvasRef.current;
+                  if (!canvas) return undefined;
+                  const preparedSrc = await addImageToCanvas(canvas, source);
+                  if (!preparedSrc) {
+                    onShowToast(
+                      lang === 'ar' ? 'تعذر إضافة الصورة' : 'Could not add image',
+                      lang === 'ar' ? 'جرّب صورة أصغر أو بصيغة PNG/JPEG/WebP.' : 'Try a smaller PNG, JPEG or WebP image.',
+                      'error',
+                    );
+                    return undefined;
                   }
+                  updateLayersList();
+                  recordHistory();
+                  if (window.innerWidth < 1100) setIsSidebarOpen(false);
+                  setTimeout(() => {
+                    document.getElementById('canvas-area-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }, 100);
+                  return preparedSrc;
                 }}
                 onOpenPexelsModal={() => setIsPexelsModalOpen(true)}
                 onAddMobileMockup={() => {
@@ -2812,9 +2867,9 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         selectedCount={fabricCanvasRef.current?.getActiveObjects().length || 0}
         activeFrameTitle={frames.find((f) => f.id === activeFrameId)?.title || projectTitle}
         googlePlayFrames={googlePlayAssetFrames}
-        onExportGooglePlayZip={async (format, title, reusePhoneForTablets) => {
+        onExportGooglePlayZip={async (format, title) => {
           const latest = snapshotLiveFrame();
-          await exportGooglePlayAssetsZip(latest, format, title, reusePhoneForTablets);
+          await exportGooglePlayAssetsZip(latest, format, title);
         }}
         onAddGooglePlayStarterSet={isMultiFrameEnabled ? handleAddGooglePlayStarterSet : undefined}
         onExportAllZip={async (format, quality, multiplier, title) => {
@@ -2909,20 +2964,26 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
       <PexelsSearchModal
         isOpen={isPexelsModalOpen}
         onClose={() => setIsPexelsModalOpen(false)}
-        onSelectImage={(url) => {
-          if (fabricCanvasRef.current) {
-            addImageToCanvas(fabricCanvasRef.current, url);
-            updateLayersList();
-            recordHistory();
-            setIsPexelsModalOpen(false);
-            if (window.innerWidth < 768) {
-              setIsSidebarOpen(false);
-            }
-            setTimeout(() => {
-              document.getElementById('canvas-area-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 100);
-            onShowToast(t.elImageInsertedTitle, t.elImageInsertedMsg, 'success');
+        onSelectImage={async (url) => {
+          const canvas = fabricCanvasRef.current;
+          if (!canvas) return;
+          const preparedSrc = await addImageToCanvas(canvas, url);
+          if (!preparedSrc) {
+            onShowToast(
+              lang === 'ar' ? 'تعذر إضافة الصورة' : 'Could not add image',
+              lang === 'ar' ? 'تعذر تجهيز الصورة المحددة. اختر صورة أخرى.' : 'The selected image could not be prepared. Try another image.',
+              'error',
+            );
+            return;
           }
+          updateLayersList();
+          recordHistory();
+          setIsPexelsModalOpen(false);
+          if (window.innerWidth < 768) setIsSidebarOpen(false);
+          setTimeout(() => {
+            document.getElementById('canvas-area-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+          onShowToast(t.elImageInsertedTitle, t.elImageInsertedMsg, 'success');
         }}
       />
 

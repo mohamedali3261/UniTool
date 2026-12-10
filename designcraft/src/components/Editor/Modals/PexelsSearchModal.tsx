@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Search,
   X,
@@ -20,7 +20,7 @@ import {
 interface PexelsSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectImage: (imageUrl: string, photoTitle?: string) => void;
+  onSelectImage: (imageUrl: string, photoTitle?: string) => void | Promise<void>;
 }
 
 const getPopularSearchSuggestions = (t: ReturnType<typeof useDcLang>['t']) => [
@@ -55,6 +55,8 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
   const [page, setPage] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
   const [selectedPhotoId, setSelectedPhotoId] = useState<number | null>(null);
+  const [isAddingImage, setIsAddingImage] = useState(false);
+  const addingImageRef = useRef(false);
   // Fallback: when dropping the direct image URL fails (network/proxy), refetch via fetch → blob → objectURL
   const [fallbackSrcs, setFallbackSrcs] = useState<Record<number, string>>({});
 
@@ -146,10 +148,20 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
     }
   };
 
-  const handleSelectPhoto = (photo: PexelsPhoto) => {
+  const handleSelectPhoto = async (photo: PexelsPhoto) => {
+    if (addingImageRef.current) return;
+    addingImageRef.current = true;
+    setIsAddingImage(true);
     setSelectedPhotoId(photo.id);
     const bestUrl = photo.src.large2x || photo.src.large || photo.src.original;
-    onSelectImage(bestUrl, photo.alt || 'Pexels Photo');
+    try {
+      await onSelectImage(bestUrl, photo.alt || 'Pexels Photo');
+    } catch (error) {
+      console.error('Error adding selected stock image:', error);
+    } finally {
+      addingImageRef.current = false;
+      setIsAddingImage(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -291,8 +303,9 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                   return (
                     <div
                       key={photo.id}
-                      onClick={() => handleSelectPhoto(photo)}
-                      className={`group relative rounded-xl overflow-hidden bg-[#202020] border cursor-pointer transition shadow-md ${
+                      onClick={() => { void handleSelectPhoto(photo); }}
+                      aria-disabled={isAddingImage}
+                      className={`group relative rounded-xl overflow-hidden bg-[#202020] border cursor-pointer transition shadow-md ${isAddingImage ? 'pointer-events-none opacity-60' : ''} ${
                         isSelected
                           ? 'border-[#438c6f] ring-2 ring-[#438c6f]/50'
                           : 'border-[#2e2e2e] hover:border-[#438c6f] hover:scale-[1.02]'
@@ -333,7 +346,12 @@ export const PexelsSearchModal: React.FC<PexelsSearchModalProps> = ({
                         </div>
                       </div>
 
-                      {isSelected && (
+                      {isAddingImage && isSelected && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/45" role="status">
+                          <Loader2 className="w-6 h-6 animate-spin text-white" />
+                        </div>
+                      )}
+                      {isSelected && !isAddingImage && (
                         <div className="absolute top-2 left-2 bg-emerald-500 text-white p-1 rounded-full shadow-lg">
                           <CheckCircle2 className="w-4 h-4" />
                         </div>
