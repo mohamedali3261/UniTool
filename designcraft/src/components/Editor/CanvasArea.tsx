@@ -32,6 +32,11 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 
+export const MIN_CANVAS_ZOOM = 0.05;
+export const MAX_CANVAS_ZOOM = 8;
+export const CANVAS_ZOOM_STEP = 1.15;
+const WHEEL_ZOOM_SENSITIVITY = 0.0014;
+
 interface CanvasAreaProps {
   cropRequest: number;
   onApplyCrop: (crop: CropInsets) => void;
@@ -196,8 +201,8 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   const applyFrameTransform = useCallback(() => {
     const frame = artboardFrameRef.current;
     if (!frame) return;
-    const baseZ = Math.max(0.05, committedZoomRef.current || 1);
-    const visualZ = Math.max(0.05, appliedVisualZoomRef.current || baseZ);
+    const baseZ = Math.max(MIN_CANVAS_ZOOM, committedZoomRef.current || 1);
+    const visualZ = Math.max(MIN_CANVAS_ZOOM, appliedVisualZoomRef.current || baseZ);
     const scale = visualZ / baseZ;
     const { x, y } = panOffsetRef.current;
     frame.style.transformOrigin = '0 0';
@@ -205,6 +210,16 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       Math.abs(scale - 1) < 1e-4
         ? `translate3d(${x}px, ${y}px, 0)`
         : `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+
+    // Keep the optional drafting grid in the same virtual world as the artboard.
+    // The canvas itself stays a lightweight viewport; panning never reaches a
+    // DOM edge or requires allocating a gigantic backing canvas.
+    const container = containerRef.current;
+    if (container) {
+      const gridStep = Math.max(2, 20 * visualZ);
+      container.style.backgroundSize = `${gridStep}px ${gridStep}px`;
+      container.style.backgroundPosition = `${x % gridStep}px ${y % gridStep}px`;
+    }
   }, []);
 
   const applyVisualZoomStep = useCallback((nextZ: number, pointer?: { x: number; y: number } | null) => {
@@ -237,8 +252,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       applyVisualZoomStep(liveZoomRef.current, ptr);
     }
 
-    const floor = isMultiFrameRef.current ? 0.05 : 0.1;
-    const committed = Math.max(floor, Math.min(3.0, +liveZoomRef.current.toFixed(3)));
+    const committed = Math.max(MIN_CANVAS_ZOOM, Math.min(MAX_CANVAS_ZOOM, +liveZoomRef.current.toFixed(3)));
     const frame = artboardFrameRef.current;
     const anchorEl = isMultiFrameRef.current ? frame : (artboardWrapperRef.current || frame);
     const container = containerRef.current;
@@ -287,8 +301,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
 
   const scheduleInteractiveZoom = useCallback(
     (nextZoom: number, pointer?: { x: number; y: number } | null) => {
-      const floor = isMultiFrameRef.current ? 0.05 : 0.1;
-      const clamped = Math.max(floor, Math.min(3.0, +nextZoom.toFixed(3)));
+      const clamped = Math.max(MIN_CANVAS_ZOOM, Math.min(MAX_CANVAS_ZOOM, +nextZoom.toFixed(3)));
       liveZoomRef.current = clamped;
       if (pointer) pendingZoomPointerRef.current = pointer;
 
@@ -315,6 +328,22 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     [applyVisualZoomStep, commitInteractiveZoom]
   );
 
+  const getViewportCenter = useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    return rect
+      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  }, []);
+
+  const zoomByStep = useCallback((direction: 1 | -1) => {
+    const factor = direction > 0 ? CANVAS_ZOOM_STEP : 1 / CANVAS_ZOOM_STEP;
+    scheduleInteractiveZoom(liveZoomRef.current * factor, getViewportCenter());
+  }, [getViewportCenter, scheduleInteractiveZoom]);
+
+  const zoomToActualSize = useCallback(() => {
+    scheduleInteractiveZoom(1, getViewportCenter());
+  }, [getViewportCenter, scheduleInteractiveZoom]);
+
   // Latest event wins: navigation never re-renders React or Fabric per move.
   const flushViewport = useCallback(() => {
     if (viewportFrame.current !== null) cancelAnimationFrame(viewportFrame.current);
@@ -340,38 +369,34 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     pendingViewport.current = null;
     pendingZoom.current = null;
   }, []);
-  const panOrigin = useRef({ x: 0, y: 0, freeX: false, freeY: false });
+  const panOrigin = useRef({ x: 0, y: 0 });
   const beginViewportPan = () => {
     flushViewport();
     isInteractingPanRef.current = true;
-    const el = containerRef.current!;
-    const maxScrollX = Math.max(0, el.scrollWidth - el.clientWidth);
-    const maxScrollY = Math.max(0, el.scrollHeight - el.clientHeight);
-    const atEdgePanX =
-      (panOffsetRef.current.x > 1 && el.scrollLeft <= 1) ||
-      (panOffsetRef.current.x < -1 && el.scrollLeft >= maxScrollX - 1);
-    const atEdgePanY =
-      (panOffsetRef.current.y > 1 && el.scrollTop <= 1) ||
-      (panOffsetRef.current.y < -1 && el.scrollTop >= maxScrollY - 1);
-    const hasPendingZoom =
-      zoomCommitTimerRef.current !== null ||
-      Math.abs((appliedVisualZoomRef.current || committedZoomRef.current) - committedZoomRef.current) > 1e-4;
-    panOrigin.current = {
-      ...panOffsetRef.current,
-      freeX: maxScrollX <= 0 || (atEdgePanX && !hasPendingZoom),
-      freeY: maxScrollY <= 0 || (atEdgePanY && !hasPendingZoom),
-    };
+    panOrigin.current = { ...panOffsetRef.current };
   };
-  const moveViewport = (left: number, top: number, dx: number, dy: number) => {
+  const moveViewport = useCallback((left: number, top: number, dx: number, dy: number) => {
     if (pendingSelection.current && Math.hypot(dx, dy) > 6) pendingSelection.current.moved = true;
     if (pendingFrameSelect.current && Math.hypot(dx, dy) > 6) pendingFrameSelect.current.moved = true;
-    const origin = panOrigin.current;
+    const container = containerRef.current;
+    if (!container) return;
 
-    const next = { x: origin.x + (origin.freeX ? dx : 0), y: origin.y + (origin.freeY ? dy : 0) };
+    // Use native scroll while there is room, then carry the unconsumed drag in
+    // the GPU transform. This hand-off is continuous at every edge, so the
+    // pasteboard behaves as an unbounded workspace rather than a finite sheet.
+    const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+    const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+    const nextLeft = Math.max(0, Math.min(maxLeft, left - dx));
+    const nextTop = Math.max(0, Math.min(maxTop, top - dy));
+    const origin = panOrigin.current;
+    const next = {
+      x: origin.x + dx + nextLeft - left,
+      y: origin.y + dy + nextTop - top,
+    };
     panOffsetRef.current = next;
-    pendingViewport.current = { ...next, left: origin.freeX ? left : left - dx, top: origin.freeY ? top : top - dy };
+    pendingViewport.current = { ...next, left: nextLeft, top: nextTop };
     if (viewportFrame.current === null) viewportFrame.current = requestAnimationFrame(flushViewport);
-  };
+  }, [flushViewport]);
 
   // Pinch-to-zoom & Touch Pan refs
   const touchPanning = useRef(false);
@@ -800,10 +825,10 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       if (!artboardFrameRef.current || !fabricCanvasRef.current) return;
       e.preventDefault();
       const curZoom = liveZoomRef.current || committedZoomRef.current || 1;
-      const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
-      const factor = Math.exp(-clampedDelta * 0.0022);
-      const floor = isMultiFrameRef.current ? 0.05 : 0.1;
-      const next = Math.max(floor, Math.min(3.0, +(curZoom * factor).toFixed(3)));
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY;
+      const clampedDelta = Math.max(-120, Math.min(120, delta));
+      const factor = Math.exp(-clampedDelta * WHEEL_ZOOM_SENSITIVITY);
+      const next = Math.max(MIN_CANVAS_ZOOM, Math.min(MAX_CANVAS_ZOOM, +(curZoom * factor).toFixed(3)));
       scheduleInteractiveZoom(next, { x: e.clientX, y: e.clientY });
     };
 
@@ -829,12 +854,24 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if(document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]'))return;
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
         return;
       }
 
       if (e.isComposing) return;
       const key = shortcutKey(e);
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          zoomByStep(1);
+        } else if (e.key === '-') {
+          e.preventDefault();
+          zoomByStep(-1);
+        } else if (e.key === '0') {
+          e.preventDefault();
+          zoomToActualSize();
+        }
+      }
       if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
         if (key === 'h') onPanModeChange?.(true);
         if (key === 'v') onPanModeChange?.(false);
@@ -897,7 +934,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [isSpacePressed, onSave, onRecordHistory, onPanModeChange]);
+  }, [isSpacePressed, onSave, onRecordHistory, onPanModeChange, zoomByStep, zoomToActualSize]);
 
   // 7. Touch Pinch-to-Zoom & Touch Pan
   useEffect(() => {
@@ -969,8 +1006,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         const touch2 = e.touches[1];
         const dist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
         const scale = dist / initialPinchDistRef.current;
-        const floor = isMultiFrameRef.current ? 0.05 : 0.15;
-        const newZoom = Math.max(floor, Math.min(3.0, +(initialZoomRef.current * scale).toFixed(3)));
+        const newZoom = Math.max(MIN_CANVAS_ZOOM, Math.min(MAX_CANVAS_ZOOM, +(initialZoomRef.current * scale).toFixed(3)));
         const midX = (touch1.clientX + touch2.clientX) / 2;
         const midY = (touch1.clientY + touch2.clientY) / 2;
         pendingZoom.current = { zoom: newZoom, pointer: { x: midX, y: midY } };
@@ -1076,19 +1112,21 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     }
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isPanning && containerRef.current) {
-      e.preventDefault();
-      const dx = e.clientX - panStartRef.current.x;
-      const dy = e.clientY - panStartRef.current.y;
-      moveViewport(panStartRef.current.scrollLeft, panStartRef.current.scrollTop, dx, dy);
-    }
-  };
+  const handleWindowMouseMove = useCallback((e: MouseEvent) => {
+    if (!containerRef.current) return;
+    e.preventDefault();
+    const dx = e.clientX - panStartRef.current.x;
+    const dy = e.clientY - panStartRef.current.y;
+    moveViewport(panStartRef.current.scrollLeft, panStartRef.current.scrollTop, dx, dy);
+  }, [moveViewport]);
 
-  const handleMouseUp = () => {
-    isInteractingPanRef.current = false;
-    setIsPanning(false);
-  };
+  // Keep panning responsive even when the pointer leaves the clipped viewport.
+  // The global release handler ends the gesture, which lets this effect clean up.
+  useEffect(() => {
+    if (!isPanning) return;
+    window.addEventListener('mousemove', handleWindowMouseMove, true);
+    return () => window.removeEventListener('mousemove', handleWindowMouseMove, true);
+  }, [isPanning, handleWindowMouseMove]);
 
   // Frame Header Dragging (move artboard anywhere on the infinite pasteboard)
   const startFrameHeaderDrag = (e: React.PointerEvent<HTMLDivElement>, frame: CanvasPage) => {
@@ -1178,8 +1216,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     const scaleX = cWidth / Math.max(1, targetW);
     const scaleY = cHeight / Math.max(1, targetH);
     const autoZoom = Math.min(scaleX, scaleY, 0.92);
-    const floor = isMultiFrame ? 0.05 : 0.15;
-    const nextZ = Math.max(floor, Math.min(+autoZoom.toFixed(2), 1));
+    const nextZ = Math.max(MIN_CANVAS_ZOOM, Math.min(+autoZoom.toFixed(2), 1));
     liveZoomRef.current = nextZ;
     appliedVisualZoomRef.current = nextZ;
     applyFrameTransform();
@@ -1323,7 +1360,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     onRecordHistory();
   };
 
-  const minZoom = isMultiFrame ? 0.05 : 0.1;
+  const minZoom = MIN_CANVAS_ZOOM;
   const activeFrameObj = isMultiFrame
     ? displayedFrames.find((f) => f.id === activeFrameId) || displayedFrames[0]
     : undefined;
@@ -1484,10 +1521,12 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     <div
       ref={containerRef}
       id="canvas-area-container"
-      title={lang==='ar'?'H لتحريك اللوحة، V للتحديد، مسافة مع السحب للتحريك مؤقتًا. عجلة الماوس للتكبير؛ اسحب المساحة الفارغة لتحريك اللوحة؛ Alt لتجاهل الالتقاط.':'H: pan; V: select; Space + drag: temporary pan. Wheel: zoom; drag empty space: pan; Alt: bypass snapping.'}
+      data-testid="infinite-canvas-workspace"
+      data-infinite-canvas="true"
+      title={lang === 'ar'
+        ? 'H لتحريك اللوحة، V للتحديد، ومسافة مع السحب للتحريك مؤقتًا. عجلة الماوس للتكبير الدقيق حول المؤشر؛ اسحب المساحة الفارغة للتنقل بلا حدود؛ Alt لتجاهل الالتقاط.'
+        : 'H: pan, V: select, Space + drag: temporary pan. Wheel: smooth zoom around the pointer; drag empty space to explore the unbounded workspace; Alt: bypass snapping.'}
       onMouseDownCapture={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
       className={`dc-canvas-workspace flex-1 h-full overflow-auto bg-[#1e1e1e] flex items-start justify-start ${
         isMultiFrame ? 'p-10 pt-24 sm:p-12 sm:pt-24 pb-28 md:pb-20' : 'p-3 sm:p-8 pb-20 md:pb-8'
       } relative select-none ${
@@ -1698,7 +1737,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         >
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(minZoom, +(z - (z <= 0.2 ? 0.05 : 0.1)).toFixed(2)))}
+            onClick={() => zoomByStep(-1)}
             className="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition disabled:opacity-35 disabled:cursor-not-allowed"
             title={t.caZoomOut}
             aria-label={t.caZoomOut}
@@ -1716,11 +1755,11 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
 
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(3.0, +(z + (z < 0.2 ? 0.05 : 0.1)).toFixed(2)))}
+            onClick={() => zoomByStep(1)}
             className="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition disabled:opacity-35 disabled:cursor-not-allowed"
             title={t.caZoomIn}
             aria-label={t.caZoomIn}
-            disabled={zoom >= 3}
+            disabled={zoom >= MAX_CANVAS_ZOOM}
           >
             <ZoomIn className="w-3 h-3" />
           </button>
@@ -1740,13 +1779,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              panOffsetRef.current = { x: 0, y: 0 };
-              liveZoomRef.current = 1;
-              appliedVisualZoomRef.current = 1;
-              applyFrameTransform();
-              setZoom(1);
-            }}
+            onClick={zoomToActualSize}
             className="h-7 sm:h-6 px-1.5 inline-flex items-center justify-center text-[10px] text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-mono transition"
             title={t.caActualSize}
           >

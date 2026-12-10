@@ -180,7 +180,7 @@ export const getDesignMetrics = (canvas: fabric.Canvas) => {
 // Shape Creators
 export const addRectangleToCanvas = (
   canvas: fabric.Canvas,
-  options: { rounded?: boolean; fill?: string; stroke?: string; rx?: number } | string = {}
+  options: { rounded?: boolean; fill?: string; stroke?: string; strokeWidth?: number; rx?: number; width?: number; height?: number } | string = {}
 ) => {
   const { width: cWidth, height: cHeight, centerLeft, centerTop } = getDesignMetrics(canvas);
 
@@ -191,10 +191,15 @@ export const addRectangleToCanvas = (
       : typeof options === 'object' && options.rounded
       ? 24
       : 0;
-  const stroke = typeof options === 'object' && options.stroke ? options.stroke : '#438C6F';
+  const stroke = typeof options === 'object' && options.stroke !== undefined ? options.stroke : '#438C6F';
+  const strokeWidth = typeof options === 'object' && options.strokeWidth !== undefined ? options.strokeWidth : 2;
 
-  const w = Math.min(Math.round(cWidth * 0.4), 320);
-  const h = Math.min(Math.round(cHeight * 0.3), 220);
+  const defaultWidth = Math.min(Math.round(cWidth * 0.4), 320);
+  const defaultHeight = Math.min(Math.round(cHeight * 0.3), 220);
+  const requestedWidth = typeof options === 'object' && Number.isFinite(options.width) && (options.width || 0) > 0 ? options.width! : defaultWidth;
+  const requestedHeight = typeof options === 'object' && Number.isFinite(options.height) && (options.height || 0) > 0 ? options.height! : defaultHeight;
+  const w = Math.max(1, Math.min(Math.round(requestedWidth), 320, Math.round(cWidth * 0.9)));
+  const h = Math.max(1, Math.min(Math.round(requestedHeight), 220, Math.round(cHeight * 0.9)));
 
   const rect = new fabric.Rect({
     left: centerLeft,
@@ -205,7 +210,7 @@ export const addRectangleToCanvas = (
     height: h,
     fill,
     stroke,
-    strokeWidth: 2,
+    strokeWidth,
     rx,
     ry: rx,
     shadow: new fabric.Shadow({
@@ -222,10 +227,15 @@ export const addRectangleToCanvas = (
   return rect;
 };
 
-export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: string } | string = {}) => {
+export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: string; stroke?: string; strokeWidth?: number; radius?: number } | string = {}) => {
   const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
   const fill = typeof options === 'string' ? options : options.fill || '#24795E';
-  const radius = Math.min(Math.round(cWidth * 0.18), 120);
+  const stroke = typeof options === 'object' && options.stroke !== undefined ? options.stroke : '#438C6F';
+  const strokeWidth = typeof options === 'object' && options.strokeWidth !== undefined ? options.strokeWidth : 2;
+  const defaultRadius = Math.min(Math.round(cWidth * 0.18), 120);
+  const radius = typeof options === 'object' && Number.isFinite(options.radius) && (options.radius || 0) > 0
+    ? Math.min(options.radius!, Math.round(cWidth * 0.45))
+    : defaultRadius;
 
   const circle = new fabric.Circle({
     left: centerLeft,
@@ -234,8 +244,8 @@ export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: strin
     originY: 'center',
     radius,
     fill,
-    stroke: '#438C6F',
-    strokeWidth: 2,
+    stroke,
+    strokeWidth,
     shadow: new fabric.Shadow({
       color: 'rgba(0, 0, 0, 0.15)',
       blur: 10,
@@ -250,10 +260,18 @@ export const addCircleToCanvas = (canvas: fabric.Canvas, options: { fill?: strin
   return circle;
 };
 
-export const addTriangleToCanvas = (canvas: fabric.Canvas, options: { fill?: string } | string = {}) => {
+export const addTriangleToCanvas = (canvas: fabric.Canvas, options: { fill?: string; stroke?: string; strokeWidth?: number; width?: number; height?: number } | string = {}) => {
   const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
   const fill = typeof options === 'string' ? options : options.fill || '#24795E';
-  const w = Math.min(Math.round(cWidth * 0.3), 200);
+  const stroke = typeof options === 'object' && options.stroke !== undefined ? options.stroke : '#85CCAC';
+  const strokeWidth = typeof options === 'object' && options.strokeWidth !== undefined ? options.strokeWidth : 2;
+  const defaultWidth = Math.min(Math.round(cWidth * 0.3), 200);
+  const w = typeof options === 'object' && Number.isFinite(options.width) && (options.width || 0) > 0
+    ? Math.min(Math.round(options.width!), 320, Math.round(cWidth * 0.9))
+    : defaultWidth;
+  const h = typeof options === 'object' && Number.isFinite(options.height) && (options.height || 0) > 0
+    ? Math.min(Math.round(options.height!), 320)
+    : Math.round(w * 0.9);
 
   const triangle = new fabric.Triangle({
     left: centerLeft,
@@ -261,10 +279,10 @@ export const addTriangleToCanvas = (canvas: fabric.Canvas, options: { fill?: str
     originX: 'center',
     originY: 'center',
     width: w,
-    height: Math.round(w * 0.9),
+    height: h,
     fill,
-    stroke: '#85CCAC',
-    strokeWidth: 2
+    stroke,
+    strokeWidth
   });
 
   canvas.add(triangle);
@@ -273,9 +291,13 @@ export const addTriangleToCanvas = (canvas: fabric.Canvas, options: { fill?: str
   return triangle;
 };
 
-export const addStarToCanvas = (canvas: fabric.Canvas, options: { fill?: string } | string = {}) => {
+export const addStarToCanvas = (canvas: fabric.Canvas, options: { fill?: string; stroke?: string; strokeWidth?: number; width?: number; height?: number } | string = {}) => {
   const { centerLeft, centerTop } = getDesignMetrics(canvas);
   const fill = typeof options === 'string' ? options : options.fill || '#F59E0B';
+  const stroke = typeof options === 'object' && options.stroke !== undefined ? options.stroke : '#FCD34D';
+  const strokeWidth = typeof options === 'object' && options.strokeWidth !== undefined ? options.strokeWidth : 2;
+  const width = typeof options === 'object' && Number.isFinite(options.width) && (options.width || 0) > 0 ? options.width! : 200;
+  const height = typeof options === 'object' && Number.isFinite(options.height) && (options.height || 0) > 0 ? options.height! : 200;
   const points = [
     { x: 100, y: 10 },
     { x: 125, y: 70 },
@@ -295,10 +317,10 @@ export const addStarToCanvas = (canvas: fabric.Canvas, options: { fill?: string 
     originX: 'center',
     originY: 'center',
     fill,
-    stroke: '#FCD34D',
-    strokeWidth: 2,
-    scaleX: 1,
-    scaleY: 1
+    stroke,
+    strokeWidth,
+    scaleX: width / 200,
+    scaleY: height / 200
   });
 
   canvas.add(star);
@@ -347,9 +369,11 @@ export const addArrowToCanvas = (canvas: fabric.Canvas, stroke: string = '#24795
   return path;
 };
 
-export const addBadgeToCanvas = (canvas: fabric.Canvas, options: { fill?: string } | string = {}) => {
+export const addBadgeToCanvas = (canvas: fabric.Canvas, options: { fill?: string; stroke?: string; strokeWidth?: number } | string = {}) => {
   const { centerLeft, centerTop } = getDesignMetrics(canvas);
   const fill = typeof options === 'string' ? options : options.fill || '#E11D48';
+  const stroke = typeof options === 'object' && options.stroke !== undefined ? options.stroke : '#FDA4AF';
+  const strokeWidth = typeof options === 'object' && options.strokeWidth !== undefined ? options.strokeWidth : 2;
   // 12-point badge / starburst
   const points = [];
   const spikes = 12;
@@ -370,8 +394,8 @@ export const addBadgeToCanvas = (canvas: fabric.Canvas, options: { fill?: string
     originX: 'center',
     originY: 'center',
     fill,
-    stroke: '#FDA4AF',
-    strokeWidth: 2
+    stroke,
+    strokeWidth
   });
 
   canvas.add(badge);
@@ -1251,7 +1275,8 @@ export {
   deleteProjectFromStorage,
 } from './projectStorage';
 
-// Add Generic SVG Shape from Catalog
+// Add a vector path from the catalog synchronously so the immediate history
+// snapshot, layer list, and save all include the shape that was just inserted.
 export const addSvgShapeToCanvas = (
   canvas: fabric.Canvas,
   svgPath: string,
@@ -1259,67 +1284,49 @@ export const addSvgShapeToCanvas = (
   fillColor: string = '#24795E',
   strokeColor: string = '',
   strokeWidth: number = 0
-) => {
-  if (!canvas || !svgPath) return;
+): fabric.Path | null => {
+  if (!canvas || !svgPath) return null;
 
-  const cleanPath = (svgPath || '').trim();
-  if (!cleanPath || cleanPath.includes('NaN') || cleanPath.includes('undefined')) return;
+  const cleanPath = svgPath.trim();
+  if (!cleanPath || cleanPath.includes('NaN') || cleanPath.includes('undefined')) return null;
 
-  const { width: cWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
-  const targetScale = Math.max(0.5, Math.min(cWidth / 500, 2.2));
+  const viewBoxValues = String(viewBox || '0 0 200 200').trim().split(/[\\s,]+/).map(Number);
+  const [, , viewWidth, viewHeight] = viewBoxValues.length === 4 && viewBoxValues.every(Number.isFinite)
+    ? viewBoxValues
+    : [0, 0, 200, 200];
+  if (viewWidth <= 0 || viewHeight <= 0) return null;
 
-  const fillVal = fillColor === 'none' ? 'none' : (fillColor || '#24795E');
-  const strokeVal = strokeColor || 'none';
-  const strokeW = strokeWidth || 0;
-
-  const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox || '0 0 200 200'}" width="200" height="200"><path d="${cleanPath}" fill="${fillVal}" stroke="${strokeVal}" stroke-width="${strokeW}" /></svg>`;
+  const { width: canvasWidth, centerLeft, centerTop } = getDesignMetrics(canvas);
+  const targetScale = Math.max(0.5, Math.min(canvasWidth / 500, 2.2));
+  // Catalog paths use different viewBox sizes. Normalize them to the same
+  // 200-unit preview/insertion basis before applying the canvas-aware scale.
+  const viewScale = 200 / Math.max(viewWidth, viewHeight);
+  const fill = fillColor === 'none' ? '' : (fillColor || '#24795E');
+  const stroke = strokeColor === 'none' ? '' : (strokeColor || '');
 
   try {
-    fabric.loadSVGFromString(svgString, (objects, options) => {
-      if (!objects || !Array.isArray(objects) || objects.length === 0) {
-        try {
-          const pathObj = new fabric.Path(cleanPath, {
-            left: centerLeft,
-            top: centerTop,
-            originX: 'center',
-            originY: 'center',
-            fill: fillVal,
-            stroke: strokeVal,
-            strokeWidth: strokeW,
-            scaleX: targetScale,
-            scaleY: targetScale
-          });
-          canvas.add(pathObj);
-          canvas.setActiveObject(pathObj);
-          canvas.requestRenderAll();
-        } catch (pathErr) {
-          console.error('Failed to create fabric.Path fallback:', pathErr);
-        }
-        return;
-      }
-
-      try {
-        const loadedObject = (fabric.util as any).groupSVGElements(objects, options);
-        if (!loadedObject) return;
-
-        (loadedObject as any).set({
-          left: centerLeft,
-          top: centerTop,
-          originX: 'center',
-          originY: 'center',
-          scaleX: targetScale,
-          scaleY: targetScale
-        });
-
-        canvas.add(loadedObject);
-        canvas.setActiveObject(loadedObject);
-        canvas.requestRenderAll();
-      } catch (err) {
-        console.error('Error grouping SVG shape elements:', err);
-      }
+    const path = new fabric.Path(cleanPath, {
+      left: centerLeft,
+      top: centerTop,
+      originX: 'center',
+      originY: 'center',
+      fill,
+      stroke,
+      strokeWidth: Math.max(0, Number.isFinite(strokeWidth) ? strokeWidth : 0),
+      scaleX: viewScale * targetScale,
+      scaleY: viewScale * targetScale,
+      objectCaching: true,
     });
+
+    // Fabric normalizes path commands to their local bounds, then centers them
+    // at the canvas origin supplied above.
+    canvas.add(path);
+    canvas.setActiveObject(path);
+    canvas.requestRenderAll();
+    return path;
   } catch (err) {
-    console.error('Error loading SVG shape string:', err);
+    console.error('Error loading vector shape path:', err);
+    return null;
   }
 };
 

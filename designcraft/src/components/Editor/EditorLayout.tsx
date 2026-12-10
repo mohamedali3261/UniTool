@@ -84,7 +84,7 @@ import { BackgroundTab } from './Sidebar/BackgroundTab';
 import { LayersTab } from './Sidebar/LayersTab';
 import { DesignToolsTab } from './Sidebar/DesignToolsTab';
 import { PropertiesPanel } from './PropertiesPanel/PropertiesPanel';
-import { CanvasArea } from './CanvasArea';
+import { CanvasArea, CANVAS_ZOOM_STEP, MAX_CANVAS_ZOOM, MIN_CANVAS_ZOOM } from './CanvasArea';
 import { ExportModal } from './Modals/ExportModal';
 import { PreviewModal } from './Modals/PreviewModal';
 import { ShortcutsModal } from './Modals/ShortcutsModal';
@@ -2520,8 +2520,8 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
         onUndo={handleUndo}
         onRedo={handleRedo}
         zoom={zoom}
-        onZoomIn={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}
-        onZoomOut={() => setZoom((z) => Math.max(isMultiFrameEnabled && frames.length > 1 ? 0.05 : 0.15, +(z - 0.1).toFixed(2)))}
+        onZoomIn={() => setZoom((z) => Math.min(MAX_CANVAS_ZOOM, +(z * CANVAS_ZOOM_STEP).toFixed(3)))}
+        onZoomOut={() => setZoom((z) => Math.max(MIN_CANVAS_ZOOM, +(z / CANVAS_ZOOM_STEP).toFixed(3)))}
         onResetZoom={() => setZoom(1)}
         showGrid={showGrid}
         onToggleGrid={() => setShowGrid(!showGrid)}
@@ -2934,26 +2934,66 @@ export const EditorLayout = React.forwardRef<EditorLayoutHandle, EditorLayoutPro
           handleSetBackgroundPattern(patternItem);
           if (window.innerWidth < 1100) setIsSidebarOpen(false);
         }}
-        onSelectShape={(shape, fill) => {
-          if (fabricCanvasRef.current) {
-            if (shape.type === 'rect') addRectangleToCanvas(fabricCanvasRef.current, { fill, rx: 0 });
-            else if (shape.type === 'circle') addCircleToCanvas(fabricCanvasRef.current, fill);
-            else if (shape.type === 'triangle') addTriangleToCanvas(fabricCanvasRef.current, fill);
-            else if (shape.type === 'star') addStarToCanvas(fabricCanvasRef.current, fill);
-            else if (shape.svgPath) {
-              addSvgShapeToCanvas(
-                fabricCanvasRef.current,
-                shape.svgPath,
-                shape.viewBox,
-                fill,
-                shape.defaultStroke,
-                shape.defaultStrokeWidth
-              );
-            }
-            updateLayersList();
-            recordHistory();
-            onShowToast(t.elShapeTitle, `${t.elShapeAdded} ${shape.nameAr} ${t.elToBoard}`, 'success');
+        onSelectShape={(shape, style) => {
+          const canvas = fabricCanvasRef.current;
+          if (!canvas) return;
+          const fill = style.fill === 'none' ? 'transparent' : style.fill;
+          const customStroke = style.strokeMode === 'custom'
+            ? { stroke: style.stroke, strokeWidth: style.strokeWidth }
+            : style.strokeMode === 'none'
+              ? { stroke: 'transparent', strokeWidth: 0 }
+              : {};
+
+          if (shape.svgPath) {
+            const stroke = style.strokeMode === 'custom'
+              ? style.stroke
+              : style.strokeMode === 'none'
+                ? ''
+                : shape.defaultStroke || '';
+            const strokeWidth = style.strokeMode === 'custom'
+              ? style.strokeWidth
+              : style.strokeMode === 'none'
+                ? 0
+                : shape.defaultStrokeWidth || 0;
+            addSvgShapeToCanvas(
+              canvas,
+              shape.svgPath,
+              shape.viewBox,
+              style.fill,
+              stroke,
+              strokeWidth,
+            );
+          } else if (shape.type === 'rect') {
+            addRectangleToCanvas(canvas, { fill, rx: 0, width: shape.defaultWidth, height: shape.defaultHeight, ...customStroke });
+          } else if (shape.type === 'circle') {
+            addCircleToCanvas(canvas, { fill, radius: shape.defaultWidth ? shape.defaultWidth / 2 : undefined, ...customStroke });
+          } else if (shape.type === 'triangle') {
+            addTriangleToCanvas(canvas, { fill, width: shape.defaultWidth, height: shape.defaultHeight, ...customStroke });
+          } else if (shape.type === 'star') {
+            addStarToCanvas(canvas, { fill, width: shape.defaultWidth, height: shape.defaultHeight, ...customStroke });
+          } else if (shape.type === 'polygon' && shape.points?.length) {
+            const canvasZoom = canvas.getZoom() || 1;
+            const polygon = new fabric.Polygon(shape.points, {
+              left: canvas.getWidth() / canvasZoom / 2,
+              top: canvas.getHeight() / canvasZoom / 2,
+              originX: 'center',
+              originY: 'center',
+              fill,
+              ...customStroke,
+            });
+            canvas.add(polygon);
+            canvas.setActiveObject(polygon);
+            canvas.requestRenderAll();
+          } else if (shape.type === 'badge') {
+            addBadgeToCanvas(canvas, { fill, ...customStroke });
+          } else if (shape.type === 'arrow') {
+            const arrowColor = style.strokeMode === 'custom' ? style.stroke : style.strokeMode === 'none' ? 'transparent' : '#24795E';
+            addArrowToCanvas(canvas, arrowColor);
           }
+
+          updateLayersList();
+          recordHistory();
+          onShowToast(t.elShapeTitle, `${t.elShapeAdded} ${shape.nameAr} ${t.elToBoard}`, 'success');
         }}
       />
 
