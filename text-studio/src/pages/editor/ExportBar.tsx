@@ -62,7 +62,6 @@ export function ExportBar({
             value={format}
             onChange={(e) => setFormat(e.target.value as typeof format)}
           >
-            <option value="png">PNG</option>
             <option value="jpeg">JPG</option>
             <option value="svg">SVG</option>
           </select>

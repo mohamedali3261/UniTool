@@ -108,7 +108,9 @@ export function TextPanel({
           }}
         />
       )}
-      <div className="text-editor-fields" hidden={mode !== "edit"}>
+      <div className="video-text-group">
+        <h4 className="video-text-group-label">{mode === "edit" ? "تعديل النص" : "قوالب النص"}</h4>
+        <div className="text-editor-fields" hidden={mode !== "edit"}>
         {active && (
           <div className="mobile-text-picker">
             <StudioSelect

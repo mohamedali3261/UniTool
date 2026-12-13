@@ -241,7 +241,6 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
 
     const categoryMatches =
       selectedCategory === 'all' ||
-      (selectedCategory === 'google-play' && p.category === 'google-play') ||
       (selectedCategory === 'social' && p.category === 'social') ||
       (selectedCategory === 'video' && p.category === 'video');
 
@@ -933,7 +932,6 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs no-scrollbar">
                       {[
                         { id: 'all', label: t.catAll },
-                        { id: 'google-play', label: t.catGooglePlay },
                         { id: 'social', label: t.catSocial },
                         { id: 'video', label: t.catVideo }
                       ].map((cat) => (
@@ -975,7 +973,6 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5">
                     {filteredPresets.map((preset) => {
-                      const isGp = preset.category === 'google-play';
                       const isVideo = preset.category === 'video';
                       const isSocial = preset.category === 'social';
 
@@ -1001,11 +998,6 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                                   {lang === 'ar' ? preset.titleAr : preset.title}
                                 </h4>
 
-                                {isGp && (
-                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[9px] font-mono border border-emerald-500/30 shrink-0 font-bold">
-                                    Google Play
-                                  </span>
-                                )}
                                 {isVideo && (
                                   <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 text-[9px] font-mono border border-rose-500/30 shrink-0 font-bold">
                                     YouTube
@@ -1143,19 +1135,6 @@ export const NewDesignScreen: React.FC<NewDesignScreenProps> = ({
                       <div className="space-y-1.5">
                         <span className="text-[11px] font-semibold text-slate-300">{t.quickSizes}</span>
                         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
-                          <button
-                            type="button"
-                            onClick={() => setRatioPreset(1024, 500, 'بانر جوجل بلاي', 'Google Play Banner')}
-                            className={`p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
-                              customWidth === 1024 && customHeight === 500
-                                ? 'bg-[#24795e]/20 border-[#438c6f] text-[#85ccac] ring-1 ring-[#438c6f]'
-                                : 'bg-[#202020] hover:bg-[#2a2a2a] border-[#383838] text-slate-200'
-                            }`}
-                          >
-                            <span className="font-bold text-emerald-400 text-[11px]">{t.googlePlay}</span>
-                            <span dir="ltr" className="text-[10px] text-slate-400 font-mono">1024 × 500</span>
-                          </button>
-
                           <button
                             type="button"
                             onClick={() => setRatioPreset(1080, 1080, 'منشور مربع', 'Square Post')}

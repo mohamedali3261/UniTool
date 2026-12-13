@@ -32,6 +32,22 @@ export function TypographySection({ design: d, change, lang }: SectionProps) {
             <option value={700}>{tr(lang, "عريض", "Bold")}</option>
           </select>
         </Field>
+        <div className="font-preview-grid">
+          {fonts.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`font-preview-card ${d.font === f.id ? "font-preview-active" : ""}`}
+              style={{ fontFamily: `TextStudio-${f.id}` }}
+              onClick={() => change({ font: f.id as typeof d.font })}
+            >
+              <span className="font-preview-name">{f.name}</span>
+              <span className="font-preview-sample">
+                {lang === "ar" ? "أثرٌ جميل" : "Beautiful words"}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="section-group">
