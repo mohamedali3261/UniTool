@@ -2093,3 +2093,5 @@ body {
 .ps-garment-colors input[type=checkbox] { width:auto; margin-inline-end:8px; }
 .ps-sides { flex-wrap:wrap; }
 .ps-sides button { white-space:normal; }
+.product-section { padding: 14px; background: #171e19; border: 1px solid #2a342c; border-radius: 10px; margin: 10px 0; } .product-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #85ccac; margin-bottom: 8px; font-weight: 700; }
+.product-section { padding: 14px; background: #171e19; border: 1px solid #2a342c; border-radius: 10px; margin: 10px 0; } .product-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #85ccac; margin-bottom: 8px; font-weight: 700; }
