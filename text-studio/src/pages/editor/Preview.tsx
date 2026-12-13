@@ -42,10 +42,22 @@ export function Preview({
       <div className="preview-footer">
         <span>
           {tr(lang, "حجم الخط الفعلي", "Actual font size")}:{" "}
-          {result.layout.size}px
+          <strong>{result.layout.size}</strong>px
+        </span>
+        <span>
+          {tr(lang, "تباعد الأسطر", "Line height")}: {design.lineHeight}
         </span>
         <span>100% {tr(lang, "محلي", "LOCAL")}</span>
       </div>
+      {design.lineHeight < 1.2 && design.effect !== "none" && (
+        <p className="notice warning" role="alert">
+          {tr(
+            lang,
+            "تباعد الأسطر صغير مع وجود تأثير بصري. قد يتداخل النص بعد التصدير. زد تباعد الأسطر أو خفف التأثير.",
+            "Line spacing is tight with a visual effect. Text may overlap after export. Increase line height or reduce the effect.",
+          )}
+        </p>
+      )}
       {result.layout.overflow && (
         <p className="notice warning" role="alert">
           {tr(
