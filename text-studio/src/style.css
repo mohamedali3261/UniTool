@@ -262,6 +262,37 @@ input[type="color"] {
   color: #82927e;
   margin: 10px 0;
 }
+.group-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #8fa88a;
+  margin: 24px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #2a3a2a;
+  font-weight: 700;
+}
+.section-group {
+  margin-bottom: 8px;
+}
+.stats-bar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #1a231b;
+  border: 1px solid #2a342c;
+  border-radius: 8px;
+  font-size: 10px;
+  color: #8fa88a;
+}
+.stat-item strong {
+  color: #cce7a3;
+  font-weight: 700;
+  font-size: 11px;
+  margin-right: 2px;
+}
 .stats {
   display: flex;
   justify-content: space-between;
@@ -355,6 +386,38 @@ input[type="color"] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  background: #1b261c;
+  border: 1px solid #354331;
+  border-radius: 10px;
+  text-align: start;
+  transition: border-color 0.15s, background 0.15s;
+}
+.tool-card:hover:not(:disabled) {
+  background: #232e22;
+  border-color: #75896c;
+}
+.tool-card strong {
+  font-size: 11px;
+  color: #d5ebb7;
+  font-weight: 700;
+}
+.tool-card small {
+  font-size: 9px;
+  color: #889a7c;
+  line-height: 1.4;
 }
 .tool-buttons {
   display: flex;

@@ -72,7 +72,7 @@ export function layoutText(d: Design, measure: Measure) {
   let signatureSize = Math.max(12, Math.min(26, size * 0.4));
   while (signatureSize > 8 && measure(d.signature, signatureSize) > available)
     signatureSize--;
-  const lineStep = size * d.lineHeight,
+  const lineStep = size * Math.max(1.15, d.lineHeight),
     blockHeight = lines.length * lineStep;
   const x =
     d.align === "left"
