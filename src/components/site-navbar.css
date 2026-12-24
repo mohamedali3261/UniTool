@@ -17,10 +17,15 @@
 .ut-site-nav .ut-nav-inner {
   max-width: 1440px; margin: auto; height: 64px; padding: 0 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  /* Keep the brand anchored on the left in both LTR and RTL languages. */
+  direction: ltr;
 }
 .ut-site-nav .ut-nav-brand-wrap {
   display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0;
+  direction: ltr;
 }
+.ut-site-nav[dir='rtl'] .ut-nav-desktop,
+.ut-site-nav[dir='rtl'] .ut-nav-actions { direction: rtl; }
 /* The navbar no longer renders a back button — each tool owns its back bar
    (ToolNavigationBar). The rules are kept only for legacy markup. */
 .ut-site-nav .ut-nav-back { display: none; }
@@ -54,7 +59,12 @@
 }
 .ut-site-nav .ut-nav-start:hover { background: #1d634b; color: #fff; }
 .ut-site-nav .ut-nav-start:active { background: #174e3a; }
-.ut-site-nav .ut-nav-actions > .ut-menu-toggle { display: none; }
+.ut-site-nav .ut-nav-actions > .ut-menu-toggle {
+  display: none;
+  /* Keep the hamburger at the physical right edge in both directions. */
+  order: 1;
+}
+.ut-site-nav[dir='rtl'] .ut-nav-actions > .ut-menu-toggle { order: -1; }
 .ut-site-nav .ut-nav-sections { position: relative; }
 .ut-site-nav .ut-nav-sections > summary { list-style: none; display: flex; align-items: center; gap: 7px; }
 .ut-site-nav summary::-webkit-details-marker { display: none; }

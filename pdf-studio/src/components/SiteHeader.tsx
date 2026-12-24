@@ -12,7 +12,7 @@ export function SiteHeader({
   return (
     <header className="ps-sitebar">
       <a href="/index.html" aria-label="UniTool">
-        <img src="/UniTool_logo.png" alt="UniTool" />
+        <img src="/UniTool_logo_dark.png?v=2" alt="UniTool" />
       </a>
       <a href="/index.html">
         {t("كل الأدوات", "All tools")}

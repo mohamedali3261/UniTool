@@ -18,7 +18,7 @@ for (const width of [390, 1440])
       await expect(bar).toBeVisible();
       await expect(bar.locator("img.unitool-brand-logo")).toHaveAttribute(
         "src",
-        "/UniTool_logo.png",
+        "/UniTool_logo.png?v=2",
       );
       // The logo artwork is transparent: nothing is painted behind it.
       const plate = await bar

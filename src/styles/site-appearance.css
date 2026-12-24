@@ -169,6 +169,9 @@ html[data-site-theme] .restored-brand-logo {
   border: 0 !important;
   box-shadow: none !important;
 }
-html[data-site-theme='dark'] .unitool-brand-logo[data-dark-src] {
-  content: url('/UniTool_logo_dark.png');
+html[data-site-theme='dark'] .unitool-brand-logo[data-dark-src],
+html[data-site-theme='dark'] .restored-brand-logo[data-dark-src],
+html[data-site-theme='dark'] .ut-nav-brand img[data-dark-src],
+html[data-site-theme='dark'] .home-brand img[data-dark-src] {
+  content: url('/UniTool_logo_dark.png?v=2');
 }
