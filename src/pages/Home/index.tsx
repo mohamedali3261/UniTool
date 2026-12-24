@@ -3,6 +3,8 @@ import { SiteNavbar } from '../../components/SiteNavbar';
 import { dismissHomePreloader } from '../../lib/homePreloader';
 import {StorageArt} from './components/StorageArt';
 import { CvStudioArt } from './components/CvStudioArt';
+import { TeacherBoardArt } from './components/TeacherBoardArt';
+import { HomeShapes } from './components/HomeShapes';
 import { ScrollJourney } from "./components/scroll/ScrollJourney";
 import { useScrollMotion } from "./components/scroll/useScrollMotion";
 import { HeroMotion } from "./components/motion/HeroMotion";
@@ -11,8 +13,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpLeft,
   ArrowUp,
-  Pause,
-  Play,
   Plus,
   ArrowDown,
   MousePointer2,
@@ -45,11 +45,8 @@ export default function HomePage() {
   const [lang, setLang] = useState<Language>(() =>
     stored("unitool-lang") === "ar" ? "ar" : "en",
   );
-  const [paused, setPaused] = useState(
-      () => stored("unitool-home-motion") === "paused",
-    );
   const pageRef = useRef<HTMLDivElement>(null);
-  useScrollMotion(pageRef, paused);
+  useScrollMotion(pageRef, false);
   const searchRef = useRef<HTMLInputElement>(null);
   const t = copy[lang];
   useEffect(() => {
@@ -67,17 +64,14 @@ export default function HomePage() {
     } catch {}
   }, [lang]);
   useEffect(() => {
-    try {
-      localStorage.setItem("unitool-home-motion", paused ? "paused" : "on");
-    } catch {}
-  }, [paused]);
-  useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) =>
           e.target.classList.toggle("is-in-view", e.isIntersecting),
         ),
-      { rootMargin: "80px" },
+      // Keep illustration loops on the same delayed viewport threshold as the
+      // section choreography instead of starting them 80px early.
+      { rootMargin: "0px 0px -20% 0px" },
     );
     document
       .querySelectorAll(".home-art")
@@ -116,16 +110,29 @@ export default function HomePage() {
     searchRef.current?.focus({ preventScroll: true });
   };
   return (
-    <div ref={pageRef} className={`home-page ${paused ? "motion-paused" : ""}`}>
+    <div ref={pageRef} className="home-page">
       <a href="#main" className="skip-link">
         {t.skip}
       </a>
-      <SiteNavbar home lang={lang} onToggleLang={() => setLang(lang === 'ar' ? 'en' : 'ar')} actions={<><SiteAppearanceToggle theme={theme} onToggle={toggleTheme} lang={lang}/><button className="motion-toggle" aria-label={paused ? t.resume : t.pause} title={paused ? t.resume : t.pause} aria-pressed={paused} onClick={() => setPaused(v=>!v)}>{paused ? <Play size={16}/> : <Pause size={16}/>}</button></>} />
+      <SiteNavbar
+        home
+        lang={lang}
+        onToggleLang={() => setLang(lang === "ar" ? "en" : "ar")}
+        actions={
+          <SiteAppearanceToggle
+            theme={theme}
+            onToggle={toggleTheme}
+            lang={lang}
+          />
+        }
+      />
       <main id="main">
         <section
           className="home-hero home-container hero-workspace-layout"
           id="top"
+          data-scroll-scene
         >
+          <HomeShapes variant="hero" />
           <div className="hero-copy">
             <span className="hero-eyebrow">
               <i />
@@ -142,7 +149,11 @@ export default function HomePage() {
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
-                  <path d="M4 15Q175-8 366 10" />
+                  <path
+                    className="hero-underline-path"
+                    pathLength="1"
+                    d="M4 15Q175-8 366 10"
+                  />
                 </svg>
               </span>
             </h1>
@@ -185,14 +196,15 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          <HeroMotion lang={lang} paused={paused} />
+          <HeroMotion lang={lang} paused={false} />
           <a href="#tools" className="hero-scroll">
             <ArrowDown size={15} />
             {t.scroll}
             <span>SCROLL TO DISCOVER</span>
           </a>
         </section>
-        <div className="workspace-strip">
+        <div className="workspace-strip" data-scroll-scene>
+          <HomeShapes variant="strip" />
           <div className="home-container">
             <span>
               {t.strip}
@@ -202,7 +214,11 @@ export default function HomePage() {
               { ar: "أدوات يومية", en: "Everyday tools" },
               ...studios.map((s) => s.name),
             ].map((label, i) => (
-              <a key={i} href={i === 0 ? "#tools" : `#${studios[i - 1].id}`}>
+              <a
+                key={i}
+                href={i === 0 ? "#tools" : `#${studios[i - 1].id}`}
+                style={{ "--strip-order": i } as React.CSSProperties}
+              >
                 <span>0{i + 1}</span>
                 {label[lang]}
                 <Plus size={13} />
@@ -227,7 +243,8 @@ export default function HomePage() {
               <ArrowUpLeft size={17} />
             </a>
           </div>
-          <div className="tools-intro-card">
+          <div className="tools-intro-card" data-scroll-scene>
+            <HomeShapes variant="tools" />
             <div>
               <span className="small-pill">
                 <Layers3 size={14} />
@@ -298,13 +315,17 @@ export default function HomePage() {
                 </div>
                 <div
                   className="studio-art"
+                  data-scroll-scene
                   role="img"
                   aria-label={`${t.illustration}: ${s.name[lang]}`}
                 >
+                  <HomeShapes variant="studio" />
                   {s.id === "storage" ? (
                     <StorageArt lang={lang} />
                   ) : s.id === "cv" ? (
                     <CvStudioArt lang={lang} />
+                  ) : s.id === "teacherBoard" ? (
+                    <TeacherBoardArt lang={lang} />
                   ) : s.id === "sheets" ? (
                     <SheetsArt lang={lang} />
                   ) : s.id === "design" ? (
@@ -342,12 +363,17 @@ export default function HomePage() {
           className="home-section how-section"
           id="how"
         >
+          <HomeShapes variant="how" />
           <div className="home-container">
             <span className="section-eyebrow">{t.howEyebrow}</span>
             <h2>{t.howTitle}</h2>
             <div className="how-grid">
               {t.steps.map(([title, description], i) => (
-                <div key={title}>
+                <div
+                  key={title}
+                  data-scroll-scene
+                  style={{ "--step-index": i } as React.CSSProperties}
+                >
                   <span className="step-number">
                     0{i + 1}
                     <span>
@@ -369,6 +395,7 @@ export default function HomePage() {
           </div>
         </section>
         <section data-scroll-scene className="home-container final-cta">
+          <HomeShapes variant="cta" />
           <span className="cta-asterisk" aria-hidden="true">
             ✳
           </span>
@@ -383,7 +410,7 @@ export default function HomePage() {
           <div className="cta-ring second" />
         </section>
       </main>
-      <footer className="home-footer home-container">
+      <footer className="home-footer home-container" data-scroll-scene>
         <div className="footer-top">
           <a className="home-brand" href="#top" aria-label="UniTool">
             <BrandLogo width={128} height={32} className="restored-brand-logo" />

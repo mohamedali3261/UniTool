@@ -79,21 +79,19 @@ for (const width of [390, 768])
     await page.screenshot({ path: `test-results/home-scroll-${width}.png` });
     await context.close();
   });
-test("pause and live reduced-motion preference settle all scenes without hiding their content", async ({
+test("live reduced-motion preference settles all scenes without hiding their content", async ({
   page,
 }) => {
   await page.goto(base);
   const pdf = page.locator("#journey-storage");
-  await page.getByRole("button", { name: "Pause motion", exact: true }).click();
+  await expect(page.locator(".motion-toggle")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(pdf).toHaveCSS("--enter", "1");
   const first = await pdf.evaluate((el) =>
     el.style.getPropertyValue("--progress"),
   );
   await pdf.scrollIntoViewIfNeeded();
   await expect(pdf).toHaveCSS("--progress", first);
-  await page.getByRole("button", { name: "Play motion", exact: true }).click();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(pdf).toHaveCSS("--enter", "1");
   await expect(pdf.locator(".journey-stage")).toHaveCSS("position", "relative");
   for (const chapter of scrollChapters)
     await expect(

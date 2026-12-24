@@ -1050,6 +1050,7 @@ export function ToolArtwork({ id }: { id: string }): ReactNode {
   return (
     <svg
       className="preview-unique-svg"
+      data-artwork={id}
       viewBox="0 0 310 156"
       role="img"
       aria-hidden="true"

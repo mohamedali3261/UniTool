@@ -1,0 +1,398 @@
+/*
+ * Section-level choreography.
+ *
+ * The decorative shape layer is intentionally separate. These rules give each
+ * part of the homepage a job: reveal copy, move a real illustration, connect
+ * steps, or respond to a visitor's interaction. Scroll variables are written
+ * by useScrollMotion; ambient loops stay on individual properties so they do
+ * not overwrite the scroll transforms.
+ */
+
+/* Journey introduction: copy arrives in order and the scroll cue keeps moving. */
+[data-scroll-motion="ready"] .journey-intro > .section-eyebrow,
+[data-scroll-motion="ready"] .journey-intro > p {
+  transform: translateY(calc((1 - var(--enter, 1)) * 18px));
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+
+.home-page:not(.motion-paused)
+  .journey-intro[data-visible="true"]
+  > svg {
+  animation: ut-section-scroll-cue 2.2s ease-in-out infinite;
+}
+
+/* Workspace strip: a progress rule and a small, reversible lateral drift. */
+.workspace-strip > .home-container::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--site-accent-ink, #24795e),
+    transparent
+  );
+  opacity: 0.35;
+  transform: scaleX(var(--enter, 1));
+  transform-origin: left;
+  pointer-events: none;
+}
+
+[data-scroll-motion="ready"] .workspace-strip a {
+  translate: calc(var(--drift, 0px) * -0.07) 0;
+}
+
+/* Tools introduction: files gather, settle, then export one status at a time. */
+[data-scroll-motion="ready"] .tools-art[data-scroll-scene] {
+  transform: perspective(1000px) translateY(calc(var(--drift, 0px) * -0.16))
+    rotateY(calc(var(--turn, 0deg) * 0.22));
+  transform-origin: center;
+}
+
+.home-page:not(.motion-paused)
+  .tools-intro-card[data-visible="true"]
+  .file-back {
+  animation: ut-section-file-stack 4.8s ease-in-out infinite;
+}
+
+.home-page:not(.motion-paused)
+  .tools-intro-card[data-visible="true"]
+  .file-front {
+  animation: ut-section-file-front 4.8s ease-in-out infinite;
+}
+
+.home-page:not(.motion-paused)
+  .tools-intro-card[data-visible="true"]
+  .tools-bubble {
+  animation: ut-section-file-export 3.6s ease-in-out infinite;
+}
+
+.home-page:not(.motion-paused)
+  .tools-intro-card[data-visible="true"]
+  .file-done {
+  animation: ut-section-ready 3.2s ease-in-out infinite;
+}
+
+/* Directory: a stable grid with a new cascade whenever the result set changes. */
+[data-scroll-motion="ready"] .tool-directory[data-scroll-scene] {
+  transform: translateY(calc((1 - var(--enter, 1)) * 18px));
+}
+
+.home-page:not(.motion-paused) .directory-count {
+  animation: ut-section-count-in 0.35s var(--home-motion-ease) both;
+}
+
+.home-page:not(.motion-paused) .directory-tool {
+  animation-name: ut-section-directory-card;
+}
+
+[data-scroll-motion="ready"] .tool-grid .directory-tool .tool-icon {
+  transform: translateY(calc(var(--drift, 0px) * -0.035));
+}
+
+/* Studio cards: copy and artwork have separate depths during scroll. */
+[data-scroll-motion="ready"] .studio-art[data-scroll-scene] {
+  transform: perspective(1100px) translateY(calc(var(--drift, 0px) * -0.14))
+    rotateY(calc(var(--turn, 0deg) * 0.18));
+  transform-origin: center;
+}
+
+[data-scroll-motion="ready"]
+  .studio-card[data-scroll-scene]
+  .studio-card-top,
+[data-scroll-motion="ready"]
+  .studio-card[data-scroll-scene]
+  .studio-card-copy {
+  translate: 0 calc((1 - var(--enter, 1)) * 16px);
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+
+.studio-art {
+  transition: translate 0.35s var(--home-motion-ease);
+}
+
+.studio-card:hover .studio-art,
+.studio-card:focus-within .studio-art {
+  translate: 0 -4px;
+}
+
+/* How it works: connectors draw between steps instead of only bobbing icons. */
+.how-grid > div::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  inset-inline-start: 38px;
+  inset-inline-end: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--site-accent-ink, #24795e),
+    transparent
+  );
+  opacity: 0.35;
+  transform: scaleX(var(--enter, 1));
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.how-grid > div:last-child::before {
+  display: none;
+}
+
+html[dir="rtl"] .how-grid > div::before {
+  transform-origin: right;
+}
+
+[data-scroll-motion="ready"]
+  .how-section
+  > .home-container
+  > .home-privacy-note {
+  translate: 0 calc((1 - var(--enter, 1)) * 14px);
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+
+.home-page:not(.motion-paused)
+  .how-section[data-visible="true"]
+  .step-number
+  > span {
+  animation-name: ut-section-step;
+}
+
+/* Closing CTA: the rings counter-rotate gently with the scroll timeline. */
+.final-cta[data-visible="true"] .cta-ring {
+  rotate: calc(var(--turn, 0deg) * 1.1);
+}
+
+.final-cta[data-visible="true"] .cta-ring.second {
+  rotate: calc(var(--turn, 0deg) * -1.1);
+}
+
+/* Footer: links settle in and the return-to-top affordance remains alive. */
+[data-scroll-motion="ready"]
+  .home-footer[data-scroll-scene]
+  .footer-top
+  nav
+  > a {
+  translate: 0 calc((1 - var(--enter, 1)) * 12px);
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+
+.home-page:not(.motion-paused)
+  .home-footer[data-visible="true"]
+  .footer-bottom
+  > a
+  > svg {
+  animation: ut-section-footer-top 2.8s ease-in-out infinite;
+}
+
+@keyframes ut-section-scroll-cue {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 6px;
+  }
+}
+
+@keyframes ut-section-file-stack {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  40% {
+    translate: 18px 8px;
+    rotate: 7deg;
+  }
+  70% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes ut-section-file-front {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  40% {
+    translate: -6px -5px;
+    rotate: -2deg;
+  }
+  70% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes ut-section-file-export {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 0.65;
+  }
+  45% {
+    translate: 22px -18px;
+    rotate: 12deg;
+    opacity: 1;
+  }
+  70% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 0.65;
+  }
+}
+
+@keyframes ut-section-ready {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.75;
+  }
+  50% {
+    scale: 1.08;
+    opacity: 1;
+  }
+}
+
+@keyframes ut-section-directory-card {
+  from {
+    opacity: 0.65;
+    translate: 0 12px;
+    rotate: 1.5deg;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes ut-section-count-in {
+  from {
+    opacity: 0.35;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ut-section-step {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  45% {
+    translate: 0 -4px;
+    rotate: 8deg;
+    scale: 1.06;
+  }
+}
+
+@keyframes ut-section-footer-top {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+/* Keep the small-screen composition calm and avoid transformed overflow. */
+@media (max-width: 800px) {
+  [data-scroll-motion="ready"] .workspace-strip a {
+    translate: none;
+  }
+
+  [data-scroll-motion="ready"] .tools-art[data-scroll-scene],
+  [data-scroll-motion="ready"] .studio-art[data-scroll-scene] {
+    transform: translateY(calc(var(--drift, 0px) * -0.06));
+  }
+
+  .how-grid > div::before {
+    display: none;
+  }
+}
+
+/* Reduced motion lands on a complete, readable composition, not a half-state. */
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-motion="ready"] .journey-intro > .section-eyebrow,
+  [data-scroll-motion="ready"] .journey-intro > p,
+  [data-scroll-motion="ready"] .workspace-strip a,
+  [data-scroll-motion="ready"] .tools-art[data-scroll-scene],
+  [data-scroll-motion="ready"] .tool-directory[data-scroll-scene],
+  [data-scroll-motion="ready"] .studio-art[data-scroll-scene],
+  [data-scroll-motion="ready"]
+    .studio-card[data-scroll-scene]
+    .studio-card-top,
+  [data-scroll-motion="ready"]
+    .studio-card[data-scroll-scene]
+    .studio-card-copy,
+  [data-scroll-motion="ready"]
+    .how-section
+    > .home-container
+    > .home-privacy-note,
+  [data-scroll-motion="ready"]
+    .home-footer[data-scroll-scene]
+    .footer-top
+    nav
+    > a {
+    transform: none !important;
+    translate: none !important;
+    opacity: 1 !important;
+  }
+
+  .workspace-strip > .home-container::after,
+  .how-grid > div::before {
+    transform: scaleX(1) !important;
+  }
+
+  .final-cta[data-visible="true"] .cta-ring,
+  .final-cta[data-visible="true"] .cta-ring.second,
+  .studio-card:hover .studio-art,
+  .studio-card:focus-within .studio-art {
+    rotate: none !important;
+    translate: none !important;
+  }
+}
+
+/*
+ * Continuous motion is presentation-scoped, not page-wide background noise.
+ * The scroll observer supplies data-visible; the artwork observer supplies
+ * is-in-view. Pause both elements and pseudo-elements so no orbit, scanline,
+ * waveform, shape, or ambient loop keeps running offscreen.
+ */
+.home-page [data-scroll-scene]:not([data-visible="true"]),
+.home-page [data-scroll-scene]:not([data-visible="true"]) *,
+.home-page [data-scroll-scene]:not([data-visible="true"])::before,
+.home-page [data-scroll-scene]:not([data-visible="true"])::after,
+.home-page [data-scroll-scene]:not([data-visible="true"]) *::before,
+.home-page [data-scroll-scene]:not([data-visible="true"]) *::after,
+.home-page .home-art:not(.is-in-view),
+.home-page .home-art:not(.is-in-view) *,
+.home-page .home-art:not(.is-in-view)::before,
+.home-page .home-art:not(.is-in-view)::after,
+.home-page .home-art:not(.is-in-view) *::before,
+.home-page .home-art:not(.is-in-view) *::after,
+.home-page.motion-paused *,
+.home-page.motion-paused *::before,
+.home-page.motion-paused *::after,
+.home-page .hero-motion.is-still,
+.home-page .hero-motion.is-still *,
+.home-page .hero-motion.is-still::before,
+.home-page .hero-motion.is-still::after,
+.home-page .hero-motion.is-still *::before,
+.home-page .hero-motion.is-still *::after {
+  animation-play-state: paused !important;
+}

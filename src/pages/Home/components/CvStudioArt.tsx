@@ -48,8 +48,9 @@ export function CvStudioArt({ lang }: { lang: 'ar' | 'en' }) {
       />
 
       {/* Crisp Print-White A4 Paper Sheet */}
-      <g>
+      <g className="cv-art-sheet">
         <rect
+          className="cv-art-paper"
           x="92"
           y="50"
           width="196"
@@ -110,6 +111,7 @@ export function CvStudioArt({ lang }: { lang: 'ar' | 'en' }) {
         />
         <circle cx="334" cy="98" r="17" fill="none" stroke="#d5e6dd" strokeWidth="4" />
         <circle
+          className="cv-art-ats-ring"
           cx="334"
           cy="98"
           r="17"
@@ -132,6 +134,7 @@ export function CvStudioArt({ lang }: { lang: 'ar' | 'en' }) {
 
       {/* Cover Letter companion mini card */}
       <rect
+        className="cv-art-letter"
         x="306"
         y="146"
         width="124"

@@ -3,6 +3,7 @@ import { ArrowUpLeft, ArrowDown, MoveDownRight } from "lucide-react";
 import type { Language } from "../../data";
 import { scrollChapters } from "./chapters";
 import { ChapterArt } from "./ChapterArt";
+import { HomeShapes } from "../HomeShapes";
 import "./scroll.css";
 export function ScrollJourney({ lang }: { lang: Language }) {
   const ar = lang === "ar";
@@ -66,14 +67,25 @@ export function ScrollJourney({ lang }: { lang: Language }) {
             id={`journey-${s.id}`}
             className={`journey-chapter chapter-${s.id}`}
             data-scroll-scene
-            style={{ "--chapter-ink": s.color } as CSSProperties}
+            data-chapter={s.id}
+            style={
+              {
+                "--chapter-ink": s.color,
+                "--chapter-index": i,
+              } as CSSProperties
+            }
             aria-labelledby={`journey-heading-${s.id}`}
           >
             <div className="journey-stage">
+              <HomeShapes variant="chapter" />
+              <div className="chapter-ambient" aria-hidden="true">
+                <span className="chapter-ambient-orb" />
+                <span className="chapter-ambient-line" />
+              </div>
               <div className="chapter-watermark" aria-hidden="true">
                 {String(i + 1).padStart(2, "0")}
               </div>
-              <div className="journey-copy">
+              <div className="journey-copy" data-scroll-scene>
                 <span className="journey-kicker">{s.tag}</span>
                 <h2 id={`journey-heading-${s.id}`}>{ar ? s.ar : s.en}</h2>
                 <p>{ar ? s.bodyAr : s.bodyEn}</p>
@@ -88,7 +100,7 @@ export function ScrollJourney({ lang }: { lang: Language }) {
                     : "Keep scrolling. There is more to create."}
                 </span>
               </div>
-              <div className="journey-visual">
+              <div className="journey-visual" data-scroll-scene>
                 <ChapterArt kind={s.id} />
                 <span className="journey-visual-label">
                   {String(i + 1).padStart(2, "0")} — BUILT FOR YOUR NEXT IDEA

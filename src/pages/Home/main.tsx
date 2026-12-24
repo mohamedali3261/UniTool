@@ -3,4 +3,8 @@ import HomePage from "./index";
 import "./home.css";
 import "../../styles/studio-controls.css";
 import "../../styles/site-appearance.css";
+import "./motion-enhancements.css";
+import "./section-motion.css";
+import "./shapes.css";
+import "./navbar.css";
 createRoot(document.getElementById("root")!).render(<HomePage />);

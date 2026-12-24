@@ -7,7 +7,7 @@ async function library(page: import("@playwright/test").Page) {
   await expect(page.locator(".editor-shell")).toBeVisible();
   await expect(page.locator(".studio-elements-grid article")).toHaveCount(12);
 }
-test("motion hero cycles through every real tool and studio and respects pause", async ({
+test("motion hero cycles through every real tool and studio and respects reduced motion", async ({
   page,
 }) => {
   await page.goto(base);
@@ -31,7 +31,7 @@ test("motion hero cycles through every real tool and studio and respects pause",
   for (const tool of toolCategories.flatMap((c) => c.tools))
     expect(links.has(tool.href || `/app.html#${tool.id}`)).toBeTruthy();
   expect(links.has("/video-studio.html#elements")).toBeTruthy();
-  await page.getByRole("button", { name: "Pause motion", exact: true }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(hero).toHaveClass(/is-still/);
   await page.keyboard.press("Control+k");
   await expect(
