@@ -1,11 +1,10 @@
 /**
- * The UniTool logo on a transparent plate.
+ * The transparent UniTool lockup: the teal gear-and-wrench emblem on the left
+ * and the UniTool wordmark on the right in one horizontal image.
  *
- * `public/UniTool_logo.png` keeps its own alpha (the artwork has no background),
- * so the brand is drawn straight on the page. The dark theme swaps in
- * `UniTool_logo_dark.png`, where only the neutral dark "Tool" lettering is
- * lifted to a light ink — the blue mark and the coloured emblem stay untouched.
- * Both files are transparent PNGs, so no plate or box is ever painted behind it.
+ * Both theme assets keep their own alpha, so the brand is drawn straight on
+ * the page. The dark theme swaps in `UniTool_logo_dark.png` with lighter
+ * lettering; no plate or box is painted behind either version.
  */
 export function BrandLogo({
   width = 128,
@@ -18,9 +17,8 @@ export function BrandLogo({
 }) {
   return (
     <img
-      src="/UniTool_logo.png"
-      srcSet="/UniTool_logo.png 1x, /UniTool_logo_dark.png 1x"
-      data-dark-src="/UniTool_logo_dark.png"
+      src="/UniTool_logo.png?v=2"
+      data-dark-src="/UniTool_logo_dark.png?v=2"
       alt="UniTool"
       width={width}
       height={height}

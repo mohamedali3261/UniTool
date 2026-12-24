@@ -13,7 +13,7 @@ test("motion hero cycles through every real tool and studio and respects reduced
   await page.goto(base);
   await expect(page.locator(".home-header img.unitool-brand-logo")).toHaveAttribute(
     "src",
-    "/UniTool_logo.png",
+    "/UniTool_logo.png?v=2",
   );
   await expect(page.locator(".home-header .ut-nav-help")).toHaveCount(0);
   const hero = page.locator(".hero-motion"),

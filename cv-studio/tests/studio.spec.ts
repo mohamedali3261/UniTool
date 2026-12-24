@@ -12,7 +12,7 @@ test.describe('CV Studio — Appearance, Paper Isolation & Responsive Layout', (
 
       await page.goto('/cv-studio/');
       await expect(page.locator('[data-site-navbar]')).toBeVisible();
-      await expect(page.locator('[data-site-navbar] img')).toHaveAttribute('src', '/UniTool_logo.png');
+      await expect(page.locator('[data-site-navbar] img')).toHaveAttribute('src', '/UniTool_logo.png?v=2');
 
       // On mobile, switch to preview tab to inspect the live A4 paper sheet
       if (mobile) {

@@ -22,7 +22,7 @@ test("eight scroll-directed chapters cover every workspace and animate with real
   await expect(page.locator(".journey-chapter")).toHaveCount(8);
   await expect(page.locator(".home-header img.unitool-brand-logo")).toHaveAttribute(
     "src",
-    "/UniTool_logo.png",
+    "/UniTool_logo.png?v=2",
   );
   for (const chapter of scrollChapters) {
     const el = page.locator(`#journey-${chapter.id}`);
