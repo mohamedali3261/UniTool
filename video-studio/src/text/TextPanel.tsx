@@ -457,6 +457,7 @@ export function TextPanel({
             </button>
           </div>
         )}
+        </div>
       </div>
     </section>
   );
