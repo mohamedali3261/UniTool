@@ -75,10 +75,11 @@ test("quick picks cover each category; search and filters reveal tools, studios 
     page.locator('.directory-tool[href="/app.html#compress"]'),
   ).toBeVisible();
 });
-test("language and motion preferences persist; Arabic links and search stay usable", async ({
+test("language preference persists; Arabic links and search stay usable", async ({
   page,
 }) => {
   await page.goto(base);
+  await expect(page.locator(".home-header .motion-toggle")).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "One workspace.",
@@ -88,19 +89,15 @@ test("language and motion preferences persist; Arabic links and search stay usab
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "مساحة واحدة.",
   );
-  await page.getByRole("button", { name: "إيقاف الحركة", exact: true }).click();
-  await expect(page.locator(".home-page")).toHaveClass(/motion-paused/);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  await expect(page.locator(".home-page")).toHaveClass(/motion-paused/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page
     .getByRole("searchbox", { name: "ابحث عن أداة أو استوديو" })
     .fill("ضغط الصوت");
   await expect(
     page.locator('.directory-tool[href="/app.html#compress"]'),
   ).toBeVisible();
-  await page.getByRole("button", { name: "تشغيل الحركة", exact: true }).click();
-  await expect(page.locator(".home-page")).not.toHaveClass(/motion-paused/);
   await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

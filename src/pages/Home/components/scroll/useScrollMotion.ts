@@ -1,6 +1,11 @@
 import { useEffect, type RefObject } from "react";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
-/** Event-driven RAF, active chapters only. No scroll hijacking or per-frame React state. */
+// Reveal only after a section has meaningfully entered the viewport. The old
+// bottom-edge trigger made sections animate while they were still far away.
+const REVEAL_START = 0.8;
+const REVEAL_END = 0.35;
+
+/** Event-driven RAF, nearby sections only after initialization. */
 export function useScrollMotion(
   ref: RefObject<HTMLElement | null>,
   paused: boolean,
@@ -18,6 +23,7 @@ export function useScrollMotion(
     );
     let currentChapter = "";
     let frame = 0;
+    let initialize = true;
     const settled = () => {
       for (const el of nodes) {
         el.style.setProperty("--enter", "1");
@@ -53,19 +59,26 @@ export function useScrollMotion(
           else link.removeAttribute("aria-current");
         }
       }
-      for (const el of active) {
+      // The first paint includes offscreen nodes so they never fall back to a
+      // fully-revealed CSS state before their observer callback arrives.
+      const targets = initialize ? nodes : active;
+      initialize = false;
+      for (const el of targets) {
         const r = el.getBoundingClientRect();
         const progress = clamp((h - r.top) / (h + r.height));
-        const enter = clamp((h - r.top) / (h * 0.72));
+        const enter = clamp(
+          (h * REVEAL_START - r.top) /
+            (h * (REVEAL_START - REVEAL_END)),
+        );
         el.style.setProperty("--progress", progress.toFixed(4));
         el.style.setProperty("--enter", enter.toFixed(4));
         el.style.setProperty(
           "--drift",
-          `${((0.5 - progress) * 110).toFixed(2)}px`,
+          `${((0.5 - progress) * 110 * enter).toFixed(2)}px`,
         );
         el.style.setProperty(
           "--turn",
-          `${((0.5 - progress) * 24).toFixed(2)}deg`,
+          `${((0.5 - progress) * 24 * enter).toFixed(2)}deg`,
         );
         el.style.setProperty("--zoom", `${(0.86 + enter * 0.14).toFixed(4)}`);
         el.style.setProperty("--draw", `${(1 - enter).toFixed(4)}`);
@@ -89,7 +102,8 @@ export function useScrollMotion(
         }
         request();
       },
-      { rootMargin: "200px 0px" },
+      // Match the delayed reveal instead of activating 200px early.
+      { rootMargin: "0px 0px -20% 0px" },
     );
     nodes.forEach((el) => observer.observe(el));
     const preference = () => {
@@ -97,18 +111,32 @@ export function useScrollMotion(
         cancelAnimationFrame(frame);
         frame = 0;
         settled();
-      } else request();
+      } else {
+        initialize = true;
+        request();
+      }
     };
     const visibility = () => {
       if (document.hidden) {
         cancelAnimationFrame(frame);
         frame = 0;
-      } else request();
+      } else {
+        initialize = true;
+        request();
+      }
+    };
+    const resize = () => {
+      initialize = true;
+      request();
     };
     window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", request);
+    window.addEventListener("resize", resize);
     media.addEventListener("change", preference);
     document.addEventListener("visibilitychange", visibility);
+    // Paint the initial state before enabling the CSS choreography. This
+    // prevents a flash of fully visible offscreen sections on load/reload.
+    if (paused || media.matches) settled();
+    else paint();
     root.dataset.scrollMotion = "ready";
     preference();
     request();
@@ -116,7 +144,7 @@ export function useScrollMotion(
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("scroll", request);
-      window.removeEventListener("resize", request);
+      window.removeEventListener("resize", resize);
       media.removeEventListener("change", preference);
       document.removeEventListener("visibilitychange", visibility);
       delete root.dataset.scrollMotion;

@@ -339,7 +339,7 @@ html[data-site-theme="dark"] .journey-stage {
 }
 
 .scene-playhead {
-  transform: translateX(calc(var(--progress) * 380px));
+  transform: translateX(calc(var(--progress) * var(--enter) * 380px));
 }
 
 .logo-half.first {
@@ -352,7 +352,7 @@ html[data-site-theme="dark"] .journey-stage {
 
 .design-petal {
   transform-origin: 300px 290px;
-  transform: rotate(calc(var(--progress) * 90deg));
+  transform: rotate(calc(var(--progress) * var(--enter) * 90deg));
 }
 
 .voice-bar {

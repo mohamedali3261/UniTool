@@ -1,0 +1,371 @@
+/* Decorative geometry: clipped, non-interactive and theme-aware. */
+.home-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-shape {
+  position: absolute;
+  left: var(--shape-x);
+  top: var(--shape-y);
+  width: min(var(--shape-size), 16vw);
+  height: min(var(--shape-size), 16vw);
+  color: inherit;
+  opacity: var(--shape-opacity, 0.4);
+  transform: rotate(var(--shape-rotation, 0deg));
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.shape-ring,
+.shape-arc {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.shape-arc {
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.shape-dot {
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.shape-square {
+  border: 1px solid currentColor;
+  border-radius: 22%;
+  background: transparent;
+}
+
+.shape-triangle {
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.shape-star {
+  background: currentColor;
+  clip-path: polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 94%,
+    50% 72%,
+    21% 94%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+}
+
+.shape-hexagon {
+  background: currentColor;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.shape-plus::before,
+.shape-plus::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+  border-radius: 999px;
+}
+
+.shape-plus::before {
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.75px);
+  height: 1.5px;
+}
+
+.shape-plus::after {
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+}
+
+.shape-line {
+  width: min(calc(var(--shape-size) * 2), 24vw);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    currentColor,
+    transparent
+  );
+  transform-origin: left center;
+}
+
+.home-shapes-hero,
+.home-shapes-film,
+.home-shapes-directory,
+.home-shapes-how {
+  color: var(--site-accent-ink, #24795e);
+}
+
+.home-shapes-strip {
+  color: var(--site-muted, #586f60);
+}
+
+.home-shapes-tools {
+  color: #9b83d4;
+}
+
+.home-shapes-studio {
+  color: var(--studio-color, var(--site-accent-ink, #24795e));
+}
+
+.home-shapes-cta {
+  color: var(--home-lime, #24795e);
+}
+
+.home-shapes-chapter {
+  color: var(--chapter-fg, var(--site-accent-ink, #24795e));
+}
+
+html[data-site-theme="dark"] .home-shapes-tools {
+  color: #c4b0ff;
+}
+
+.home-page:not(.motion-paused) .home-shape {
+  animation: ut-home-shape-drift var(--shape-duration, 6s) ease-in-out infinite;
+  animation-delay: var(--shape-delay, 0s);
+}
+
+.home-page:not(.motion-paused) .home-shape.shape-ring,
+.home-page:not(.motion-paused) .home-shape.shape-arc {
+  animation-name: ut-home-shape-spin;
+}
+
+@keyframes ut-home-shape-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--shape-rotation, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -9px, 0)
+      rotate(calc(var(--shape-rotation, 0deg) + 6deg));
+  }
+}
+
+@keyframes ut-home-shape-spin {
+  from {
+    transform: rotate(var(--shape-rotation, 0deg));
+  }
+  to {
+    transform: rotate(calc(var(--shape-rotation, 0deg) + 360deg));
+  }
+}
+
+/* Keep every decorative layer behind the actual content. */
+.home-hero > .hero-copy,
+.home-hero > .hero-motion {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hero > .hero-scroll {
+  z-index: 1;
+}
+
+.workspace-strip {
+  position: relative;
+  isolation: isolate;
+}
+
+.workspace-strip > .home-container {
+  position: relative;
+  z-index: 1;
+}
+
+.motion-film-stage > .film-scene {
+  z-index: 1;
+}
+
+.tools-intro-card {
+  isolation: isolate;
+}
+
+.tools-intro-card > div:not(.home-shapes):not(.file-formats) {
+  position: relative;
+  z-index: 1;
+}
+
+.tools-intro-card > .file-formats {
+  z-index: 1;
+}
+
+.tool-directory {
+  position: relative;
+  isolation: isolate;
+}
+
+.tool-directory > :not(.home-shapes) {
+  position: relative;
+  z-index: 1;
+}
+
+.studio-art > .home-shapes {
+  z-index: 0;
+}
+
+.studio-art > :not(.home-shapes) {
+  position: relative;
+  z-index: 1;
+}
+
+.how-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.how-section > .home-container {
+  position: relative;
+  z-index: 1;
+}
+
+.final-cta > :not(.home-shapes):not(.cta-ring) {
+  position: relative;
+  z-index: 1;
+}
+
+.journey-stage > .home-shapes {
+  z-index: 0;
+}
+
+/* Additional micro-interactions, kept off the scroll transform itself. */
+.studio-card {
+  transition:
+    border-color 0.3s,
+    translate 0.3s var(--home-motion-ease),
+    box-shadow 0.3s ease;
+}
+
+.directory-tool {
+  transition:
+    background 0.2s,
+    translate 0.25s var(--home-motion-ease),
+    border-color 0.2s,
+    box-shadow 0.25s ease;
+}
+
+.directory-tool .tool-icon {
+  transition: transform 0.25s var(--home-motion-ease);
+}
+
+.home-btn > svg,
+.journey-open > svg,
+.studio-open > span > svg {
+  transition: translate 0.25s var(--home-motion-ease);
+}
+
+.footer-top nav > a {
+  position: relative;
+}
+
+.footer-top nav > a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--home-motion-ease);
+}
+
+@media (hover: hover) {
+  .studio-card:hover,
+  .studio-card:focus-within {
+    translate: 0 -4px;
+    box-shadow: 0 18px 42px #152b2214;
+  }
+
+  .directory-tool:hover,
+  .directory-tool:focus-visible {
+    translate: 0 -4px;
+    box-shadow: 0 12px 30px #152b2212;
+  }
+
+  .directory-tool:hover .tool-icon,
+  .directory-tool:focus-visible .tool-icon {
+    transform: rotate(-7deg) scale(1.08);
+  }
+
+  .home-btn:hover > svg,
+  .journey-open:hover > svg,
+  .studio-open:hover > span > svg {
+    translate: 2px -2px;
+  }
+
+  .footer-top nav > a:hover::after,
+  .footer-top nav > a:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+html[data-site-theme="dark"] .studio-card:hover,
+html[data-site-theme="dark"] .studio-card:focus-within {
+  box-shadow: 0 20px 48px #0005;
+}
+
+html[data-site-theme="dark"] .directory-tool:hover,
+html[data-site-theme="dark"] .directory-tool:focus-visible {
+  box-shadow: 0 14px 34px #0004;
+}
+
+@media (max-width: 700px) {
+  .home-shape {
+    width: min(var(--shape-size), 22vw);
+    height: min(var(--shape-size), 22vw);
+  }
+
+  .shape-line {
+    width: min(calc(var(--shape-size) * 2), 30vw);
+  }
+
+  .home-shapes-studio .home-shape:nth-child(n + 5),
+  .home-shapes-directory .home-shape:nth-child(n + 5),
+  .home-shapes-cta .home-shape:nth-child(n + 8),
+  .home-shapes-hero .home-shape:nth-child(n + 9) {
+    display: none;
+  }
+
+  /* Keep the small-screen headline and result count clear of decorations. */
+  .home-shapes-hero .shape-triangle,
+  .home-shapes-directory .shape-triangle,
+  .home-shapes-how .shape-triangle,
+  .home-shapes-cta .shape-triangle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-shape,
+  .home-page:not(.motion-paused) .home-shape {
+    animation: none !important;
+    transform: rotate(var(--shape-rotation, 0deg));
+  }
+
+  .studio-card,
+  .directory-tool,
+  .directory-tool .tool-icon,
+  .home-btn > svg,
+  .journey-open > svg,
+  .studio-open > span > svg,
+  .footer-top nav > a::after {
+    transition: none !important;
+  }
+}

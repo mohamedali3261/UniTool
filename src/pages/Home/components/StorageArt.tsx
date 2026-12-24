@@ -8,6 +8,7 @@ export function StorageArt({ lang }: { lang: "ar" | "en" }) {
       aria-hidden="true"
     >
       <rect
+        className="storage-frame"
         x="60"
         y="45"
         width="380"
@@ -18,24 +19,57 @@ export function StorageArt({ lang }: { lang: "ar" | "en" }) {
         strokeWidth="2"
       />
       <path
+        className="storage-folder"
         d="M110 100v115h280V100H270l-25-25H110v25Z"
         fill="var(--art-accent-soft, #d7ede3)"
         stroke="var(--art-accent, #24795e)"
         strokeWidth="3"
       />
-      <g fill="var(--art-accent, #24795e)">
+      <g className="storage-files" fill="var(--art-accent, #24795e)">
         {[0, 1, 2].map((i) => (
-          <rect key={i} x={145 + i * 76} y="128" width="52" height="57" rx="8" />
+          <rect
+            key={i}
+            className={`storage-file storage-file-${i}`}
+            x={145 + i * 76}
+            y="128"
+            width="52"
+            height="57"
+            rx="8"
+            style={{ transformOrigin: `${171 + i * 76}px 157px` }}
+          />
         ))}
       </g>
       <path
+        className="storage-download"
         d="M250 24v55m-15-16 15 16 15-16"
         stroke="var(--art-accent, #24795e)"
         strokeWidth="5"
         fill="none"
         strokeLinecap="round"
       />
+      <g className="storage-zip">
+        <rect
+          x="354"
+          y="32"
+          width="86"
+          height="30"
+          rx="9"
+          fill="var(--art-accent, #24795e)"
+        />
+        <text
+          x="397"
+          y="52"
+          textAnchor="middle"
+          fill="var(--art-on-accent, #ffffff)"
+          fontSize="11"
+          fontWeight="800"
+          letterSpacing="1"
+        >
+          ZIP
+        </text>
+      </g>
       <text
+        className="storage-caption"
         x="250"
         y="242"
         textAnchor="middle"

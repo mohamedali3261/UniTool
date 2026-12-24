@@ -25,7 +25,12 @@ export function ChapterArt({ kind }: { kind: Kind }) {
           <path d="M40 0H0V40" stroke="currentColor" strokeOpacity=".1" />
         </pattern>
       </defs>
-      <rect width="800" height="580" fill={`url(#journey-grid-${kind})`} />
+      <rect
+        className="journey-grid"
+        width="800"
+        height="580"
+        fill={`url(#journey-grid-${kind})`}
+      />
       <circle
         className="journey-orbit"
         cx="400"

@@ -1,7 +1,13 @@
-import { useMemo, useState, type RefObject } from "react";
+import {
+  useMemo,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import { Search, X, ArrowUpLeft, ChevronDown, LayoutGrid } from "lucide-react";
 import { toolCategories, totalToolCount } from "../../ToolsHome/data";
 import { copy, studios, type Language } from "../data";
+import { HomeShapes } from "./HomeShapes";
 export function ToolDirectory({
   lang,
   searchRef,
@@ -67,8 +73,9 @@ export function ToolDirectory({
     searchRef.current?.focus();
   };
   return (
-    <div className="tool-directory">
-      <div className="directory-search">
+    <div className="tool-directory home-art" data-scroll-scene>
+      <HomeShapes variant="directory" />
+      <div className="directory-search" data-scroll-scene>
         <Search size={21} />
         <input
           ref={searchRef}
@@ -92,7 +99,7 @@ export function ToolDirectory({
           <kbd>/</kbd>
         )}
       </div>
-      <div className="directory-filter-row">
+      <div className="directory-filter-row" data-scroll-scene>
         <div
           className="directory-filters"
           role="group"
@@ -130,12 +137,13 @@ export function ToolDirectory({
           ))}
         </div>
       )}
-      <div className="tool-grid">
-        {visible.map((tool) => (
+      <div className="tool-grid" data-scroll-scene>
+        {visible.map((tool, index) => (
           <a
             key={tool.id}
             href={tool.href || `/app.html#${tool.id}`}
             className={`directory-tool tone-${tool.category}`}
+            style={{ "--tool-order": index } as CSSProperties}
           >
             <span className="tool-icon">
               <tool.icon size={20} strokeWidth={1.7} />

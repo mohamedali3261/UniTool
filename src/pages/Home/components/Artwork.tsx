@@ -225,7 +225,7 @@ export function SvgArt() {
       </div>
       <div className="svg-code">
         <span>
-          <i /> live.svg
+          <i className="svg-code-dot" /> live.svg
         </span>
         <code>
           <em>&lt;svg</em> viewBox="0 0 24 24"<em>&gt;</em>
@@ -278,7 +278,7 @@ export function ReaderArt({ lang }: { lang: Language }) {
       <div className="reader-playback">
         <Play fill="currentColor" size={12} />
         <span>00:24</span>
-        <div />
+        <div className="reader-progress" />
         <b>1.5×</b>
       </div>
     </div>
@@ -294,6 +294,7 @@ export function SheetsArt({ lang }: { lang: Language }) {
       aria-hidden="true"
     >
       <rect
+        className="sheets-frame"
         x="46"
         y="34"
         width="408"
@@ -304,6 +305,7 @@ export function SheetsArt({ lang }: { lang: Language }) {
         strokeWidth="2"
       />
       <rect
+        className="sheets-formula"
         x="68"
         y="54"
         width="234"
@@ -312,6 +314,7 @@ export function SheetsArt({ lang }: { lang: Language }) {
         fill="var(--art-accent-soft, #d7ede3)"
       />
       <text
+        className="sheets-formula-text"
         x="82"
         y="75"
         fontSize="14"
@@ -324,6 +327,7 @@ export function SheetsArt({ lang }: { lang: Language }) {
         [0, 1, 2].map((c) => (
           <rect
             key={`${r}-${c}`}
+            className="sheets-cell"
             x={68 + c * 80}
             y={98 + r * 40}
             width="72"
@@ -344,6 +348,7 @@ export function SheetsArt({ lang }: { lang: Language }) {
         )),
       )}
       <text
+        className="sheets-result"
         x="264"
         y="199"
         textAnchor="middle"
@@ -354,6 +359,7 @@ export function SheetsArt({ lang }: { lang: Language }) {
         24,850
       </text>
       <rect
+        className="sheets-chart"
         x="316"
         y="54"
         width="116"
@@ -365,15 +371,18 @@ export function SheetsArt({ lang }: { lang: Language }) {
       {[48, 76, 62, 108].map((h, i) => (
         <rect
           key={i}
+          className={`sheets-column sheets-column-${i}`}
           x={332 + i * 23}
           y={196 - h}
           width="15"
           height={h}
           rx="4"
           fill={i === 3 ? "var(--art-accent, #24795e)" : "#8cc8b0"}
+          style={{ transformOrigin: `${339 + i * 23}px 196px` }}
         />
       ))}
       <text
+        className="sheets-caption"
         x="250"
         y="246"
         textAnchor="middle"
@@ -389,7 +398,11 @@ export function SheetsArt({ lang }: { lang: Language }) {
 }
 export function ToolsArt() {
   return (
-    <div className="tools-art home-art" aria-hidden="true">
+    <div
+      className="tools-art home-art"
+      data-scroll-scene
+      aria-hidden="true"
+    >
       <div className="tools-file file-back">
         <Image size={24} />
         <span>image.png</span>

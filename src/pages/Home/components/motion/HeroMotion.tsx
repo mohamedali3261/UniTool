@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpLeft, Layers3, MousePointer2 } from "lucide-react";
 import type { Language } from "../../data";
 import { heroScenes } from "./scenes";
+import { HomeShapes } from "../HomeShapes";
 import "./motion.css";
 
 export function HeroMotion({
@@ -90,6 +91,7 @@ export function HeroMotion({
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
       className={`hero-motion ${running ? "is-running" : "is-still"} phase-${phase}`}
+      data-phase={phase}
       aria-label={
         ar ? "عرض موشن جرافيك لأدوات UniTool" : "UniTool tools motion showcase"
       }
@@ -111,6 +113,8 @@ export function HeroMotion({
       </div>
       <div className="motion-film-stage">
         <div className="film-aura" />
+        <HomeShapes variant="film" />
+        <span className="film-scanline" aria-hidden="true" />
         <svg
           className="film-orbits"
           viewBox="0 0 1000 480"

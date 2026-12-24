@@ -1,0 +1,956 @@
+/*
+ * Homepage motion layer.
+ * Scroll position drives the large choreography; these small ambient loops add
+ * personality without replacing native scrolling or intercepting input.
+ */
+.home-page {
+  --home-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Hero: a restrained entrance, a drawn underline and a living film stage. */
+.home-page:not(.motion-paused) .hero-copy > * {
+  animation: ut-home-hero-copy-in 0.72s var(--home-motion-ease) both;
+}
+.home-page:not(.motion-paused) .hero-copy > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.home-page:not(.motion-paused) .hero-copy > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.home-page:not(.motion-paused) .hero-copy > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.home-page:not(.motion-paused) .hero-copy > :nth-child(5) {
+  animation-delay: 0.32s;
+}
+.home-page:not(.motion-paused) .hero-copy > :nth-child(6) {
+  animation-delay: 0.4s;
+}
+.home-page:not(.motion-paused) .hero-motion {
+  animation: ut-home-hero-frame-in 0.9s var(--home-motion-ease) both;
+}
+.hero-underline-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.home-page:not(.motion-paused) .hero-underline-path {
+  animation: ut-home-underline-draw 1.1s var(--home-motion-ease) 0.42s both;
+}
+.home-page:not(.motion-paused) .hero-scroll > svg {
+  animation: ut-home-scroll-hint 1.8s ease-in-out infinite;
+}
+.hero-motion.is-running .film-scene {
+  animation: ut-home-scene-in 0.55s var(--home-motion-ease) both;
+}
+.hero-motion.is-running .film-aura {
+  animation: ut-home-aura-breathe 6s ease-in-out infinite;
+}
+.hero-motion.is-running .film-orbits {
+  animation:
+    film-line 12s linear infinite,
+    ut-home-orbit-glow 4s ease-in-out infinite;
+}
+.hero-motion.is-running .film-preview-content .preview-unique-svg {
+  animation: ut-home-preview-float 4.8s ease-in-out infinite;
+}
+.hero-motion.is-running .film-cursor > svg {
+  animation: ut-home-cursor-bob 1.6s ease-in-out infinite;
+}
+.film-scanline {
+  position: absolute;
+  z-index: 1;
+  top: -40%;
+  left: 0;
+  right: 0;
+  height: 35%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--hm-accent) 9%, transparent),
+    transparent
+  );
+}
+.hero-motion.is-running .film-scanline {
+  animation: ut-home-film-scan 5.5s ease-in-out infinite;
+}
+.hero-motion.is-still .film-scanline {
+  opacity: 0;
+}
+.film-tool.tool-current::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 7px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--hm-accent);
+  opacity: 0;
+  transform-origin: left;
+  pointer-events: none;
+}
+.hero-motion.is-running .film-tool.tool-current::after {
+  opacity: 0.75;
+  animation: ut-home-tool-progress 2.4s var(--home-motion-ease) both;
+}
+
+/* The workspace strip participates in the same scroll timeline. */
+[data-scroll-motion="ready"] .workspace-strip[data-scroll-scene] {
+  transform: translateY(calc((1 - var(--enter, 1)) * 18px));
+  opacity: calc(0.65 + var(--enter, 1) * 0.35);
+}
+[data-scroll-motion="ready"] .workspace-strip a {
+  transform: translateY(calc((1 - var(--enter, 1)) * 12px));
+  opacity: calc(0.7 + var(--enter, 1) * 0.3);
+}
+.workspace-strip a > svg {
+  transition: transform 0.25s var(--home-motion-ease);
+}
+.workspace-strip a:hover > svg,
+.workspace-strip a:focus-visible > svg {
+  transform: rotate(90deg) translate(2px, -2px);
+}
+
+/* Scroll chapters: ambient vector movement plus copy/visual reveals. */
+.chapter-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.chapter-ambient-orb {
+  position: absolute;
+  top: 8%;
+  right: 7%;
+  width: 260px;
+  height: 260px;
+  border: 1px dashed color-mix(in srgb, var(--chapter-fg) 24%, transparent);
+  border-radius: 50%;
+  opacity: 0.45;
+}
+.chapter-ambient-line {
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--chapter-fg) 28%, transparent),
+    transparent
+  );
+  opacity: 0.35;
+  transform-origin: left;
+}
+.journey-chapter:not([data-visible="true"]) * {
+  animation-play-state: paused !important;
+}
+.journey-chapter[data-visible="true"] .chapter-ambient-orb {
+  animation: ut-home-chapter-orb 16s linear infinite;
+}
+.journey-chapter[data-visible="true"] .chapter-ambient-line {
+  animation: ut-home-chapter-line 5s ease-in-out infinite alternate;
+}
+.journey-orbit {
+  transform-box: view-box;
+  transform-origin: 400px 290px;
+}
+.journey-chapter[data-visible="true"] .journey-orbit {
+  animation: ut-home-orbit-spin 28s linear infinite;
+}
+.journey-grid {
+  opacity: calc(0.35 + var(--enter, 1) * 0.65);
+}
+.journey-chapter[data-visible="true"] .fly-piece {
+  animation: ut-home-piece-float 5s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .piece-1,
+.journey-chapter[data-visible="true"] .piece-3,
+.journey-chapter[data-visible="true"] .piece-5 {
+  animation-delay: -1.4s;
+}
+.journey-chapter[data-visible="true"] .piece-2,
+.journey-chapter[data-visible="true"] .piece-4 {
+  animation-delay: -2.8s;
+}
+.journey-chapter[data-visible="true"] .scene-badge {
+  animation: ut-home-badge-float 4.5s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .scene-core {
+  animation: ut-home-core-pulse 4s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .chart-column {
+  animation: ut-home-chart-pulse 3.2s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .draw-path {
+  animation: ut-home-path-glow 3.8s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .scene-playhead {
+  animation: ut-home-playhead-glow 2.8s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .design-petal {
+  animation: ut-home-petal-breathe 5s ease-in-out infinite alternate;
+}
+.journey-chapter[data-visible="true"] .logo-half {
+  animation: ut-home-logo-breathe 4s ease-in-out infinite alternate;
+}
+[data-scroll-motion="ready"]
+  .journey-copy[data-scroll-scene]
+  :is(.journey-kicker, h2, p, .journey-open, .journey-next) {
+  transform: translateY(calc((1 - var(--enter, 1)) * 24px));
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+[data-scroll-motion="ready"] .journey-visual-label {
+  opacity: calc(0.45 + var(--enter, 1) * 0.55);
+}
+
+/* Section headings and the tools introduction. */
+[data-scroll-motion="ready"] .home-section > .section-heading > div > *,
+[data-scroll-motion="ready"] .home-section > .section-heading > .subtle-link,
+[data-scroll-motion="ready"] .home-section > .section-heading > .studio-count {
+  transform: translateY(calc((1 - var(--enter, 1)) * 28px));
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+[data-scroll-motion="ready"] .tools-intro-card[data-scroll-scene] {
+  transform: perspective(1200px) translateY(calc((1 - var(--enter, 1)) * 45px))
+    rotateX(calc((1 - var(--enter, 1)) * 5deg));
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+.home-page:not(.motion-paused) .tools-bubble {
+  animation: ut-home-bubble 3.2s ease-in-out infinite;
+}
+.home-page:not(.motion-paused) .file-back {
+  animation: ut-home-file-back 5s ease-in-out infinite alternate;
+}
+.home-page:not(.motion-paused) .file-formats span {
+  animation: ut-home-format 3s ease-in-out infinite alternate;
+}
+.home-page:not(.motion-paused) .file-formats span:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.home-page:not(.motion-paused) .file-formats span:nth-child(3) {
+  animation-delay: -1.2s;
+}
+.home-page:not(.motion-paused) .file-formats span:nth-child(4) {
+  animation-delay: -1.8s;
+}
+.home-page:not(.motion-paused) .file-formats span:nth-child(5) {
+  animation-delay: -2.4s;
+}
+.home-page:not(.motion-paused) .file-formats span:nth-child(6) {
+  animation-delay: -3s;
+}
+
+/* Directory: cards arrive in a quick cascade and retain their hover motion. */
+[data-scroll-motion="ready"] .directory-search[data-scroll-scene],
+[data-scroll-motion="ready"] .directory-filter-row[data-scroll-scene],
+[data-scroll-motion="ready"] .tool-grid[data-scroll-scene] {
+  transform: translateY(calc((1 - var(--enter, 1)) * 28px));
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+.home-page:not(.motion-paused) .directory-tool {
+  animation: ut-home-directory-card 0.42s var(--home-motion-ease) both;
+  animation-delay: calc(var(--tool-order, 0) * 35ms);
+}
+.directory-search:focus-within {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--site-accent-ink) 10%, transparent);
+}
+.directory-filters > button > svg {
+  transition: transform 0.25s var(--home-motion-ease);
+}
+.directory-filters > button:hover > svg,
+.directory-filters > button[aria-pressed="true"] > svg {
+  transform: rotate(-8deg) scale(1.08);
+}
+.studio-search-matches a {
+  animation: ut-home-directory-card 0.42s var(--home-motion-ease) both;
+}
+
+/* Studio cards get a soft spotlight; each illustration has its own loop. */
+.studio-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 20%,
+    color-mix(in srgb, var(--studio-color) 12%, transparent),
+    transparent 62%
+  );
+  transition: opacity 0.35s ease;
+}
+.studio-card:hover::before,
+.studio-card:focus-within::before {
+  opacity: 1;
+}
+.studio-card > * {
+  position: relative;
+  z-index: 1;
+}
+.studio-card:hover .studio-icon,
+.studio-card:focus-within .studio-icon {
+  animation: ut-home-studio-icon 1.8s var(--home-motion-ease) infinite alternate;
+}
+.storage-art-svg,
+.sheets-art-svg,
+.cv-studio-art-svg {
+  overflow: visible;
+}
+.storage-file {
+  transform-box: view-box;
+  animation: ut-home-storage-file 3.6s ease-in-out infinite alternate;
+}
+.storage-file-1 {
+  animation-delay: -0.8s;
+}
+.storage-file-2 {
+  animation-delay: -1.6s;
+}
+.storage-download {
+  animation: ut-home-download 2.8s ease-in-out infinite;
+}
+.storage-zip {
+  transform-box: view-box;
+  transform-origin: 397px 47px;
+  animation: ut-home-zip-pop 3.4s ease-in-out infinite alternate;
+}
+.storage-caption {
+  animation: ut-home-caption 4s ease-in-out infinite alternate;
+}
+.sheets-formula {
+  animation: ut-home-formula-pulse 3s ease-in-out infinite alternate;
+}
+.sheets-cell {
+  animation: ut-home-cell-flash 4s ease-in-out infinite alternate;
+}
+.sheets-cell:nth-child(3n) {
+  animation-delay: -1.3s;
+}
+.sheets-column {
+  transform-box: view-box;
+  animation: ut-home-sheet-column 3.8s var(--home-motion-ease) infinite alternate;
+}
+.sheets-column-1 {
+  animation-delay: -0.7s;
+}
+.sheets-column-2 {
+  animation-delay: -1.4s;
+}
+.sheets-column-3 {
+  animation-delay: -2.1s;
+}
+.sheets-result {
+  animation: ut-home-result-pulse 3.4s ease-in-out infinite alternate;
+}
+.cv-art-sheet {
+  animation: ut-home-cv-sheet 6s ease-in-out infinite alternate;
+}
+.cv-art-ats-ring {
+  transform-box: view-box;
+  transform-origin: 334px 98px;
+  animation: ut-home-ats-spin 5s linear infinite;
+}
+.cv-art-letter {
+  animation: ut-home-letter-float 4.5s ease-in-out infinite alternate;
+}
+.teacher-board-art-svg {
+  overflow: visible;
+}
+.teacher-board-geometry {
+  animation: ut-home-geometry-float 4s ease-in-out infinite alternate;
+}
+.teacher-board-line {
+  animation: ut-home-board-line 3s ease-in-out infinite alternate;
+}
+.teacher-board-formula {
+  transform-box: view-box;
+  transform-origin: 340px 118px;
+  animation: ut-home-formula-card 3.6s ease-in-out infinite alternate;
+}
+.teacher-board-pen {
+  animation: ut-home-board-pen 3.2s ease-in-out infinite alternate;
+}
+.teacher-board-caption {
+  animation: ut-home-caption 4s ease-in-out infinite alternate;
+}
+.design-art .selection-corners {
+  animation: ut-home-selection 3s ease-in-out infinite alternate;
+}
+.video-art .video-play {
+  animation: ut-home-play-pulse 2.8s ease-in-out infinite;
+}
+.video-art .art-track > i {
+  animation: ut-home-track-shimmer 2.6s ease-in-out infinite alternate;
+}
+.video-art .art-track > i:nth-child(2) {
+  animation-delay: -0.8s;
+}
+.video-art .art-track > i:nth-child(3) {
+  animation-delay: -1.6s;
+}
+.svg-code-dot {
+  animation: ut-home-live-dot 1.8s ease-in-out infinite;
+}
+.svg-code > code::after {
+  content: "▋";
+  display: inline-block;
+  margin-inline-start: 5px;
+  color: var(--art-accent);
+  animation: ut-home-caret 1s steps(2, jump-none) infinite;
+}
+.reader-progress::before {
+  animation: ut-home-reader-progress 6s ease-in-out infinite;
+}
+
+/* How-it-works and closing CTA. */
+[data-scroll-motion="ready"] .how-grid > div[data-scroll-scene] {
+  transform: translateY(calc((1 - var(--enter, 1)) * 55px));
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+.how-grid > div::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--site-accent-ink),
+    transparent
+  );
+  opacity: 0.35;
+  transform: scaleX(var(--enter, 1));
+  transform-origin: left;
+}
+.home-page:not(.motion-paused) .how-section[data-visible="true"] .step-number > span {
+  animation: ut-home-step-icon 3.6s ease-in-out infinite alternate;
+}
+.home-page:not(.motion-paused) .how-section[data-visible="true"] .how-grid > div:nth-child(2) .step-number > span {
+  animation-delay: -1.2s;
+}
+.home-page:not(.motion-paused) .how-section[data-visible="true"] .how-grid > div:nth-child(3) .step-number > span {
+  animation-delay: -2.4s;
+}
+[data-scroll-motion="ready"] .final-cta > :is(.section-eyebrow, h2, p, .home-btn) {
+  translate: 0 calc((1 - var(--enter, 1)) * 24px);
+  opacity: calc(0.55 + var(--enter, 1) * 0.45);
+}
+.final-cta[data-visible="true"] .cta-asterisk {
+  animation: ut-home-cta-spin 14s linear infinite;
+}
+.final-cta[data-visible="true"] .cta-ring {
+  animation: ut-home-ring-breathe 8s ease-in-out infinite;
+}
+.final-cta[data-visible="true"] .cta-ring.second {
+  animation-delay: -4s;
+}
+.home-page:not(.motion-paused) .final-cta[data-visible="true"] .home-btn.primary {
+  animation: ut-home-cta-button 3s ease-in-out infinite;
+}
+[data-scroll-motion="ready"] .home-footer[data-scroll-scene] {
+  transform: translateY(calc((1 - var(--enter, 1)) * 24px));
+  opacity: calc(0.65 + var(--enter, 1) * 0.35);
+}
+.home-footer .footer-bottom > a > svg {
+  transition: transform 0.25s var(--home-motion-ease);
+}
+.home-footer .footer-bottom > a:hover > svg {
+  transform: translateY(-3px);
+}
+
+/* Keyframes are deliberately separate from scroll transforms: `translate`,
+ * `scale` and `rotate` can compose with the existing SVG choreography. */
+@keyframes ut-home-hero-copy-in {
+  from {
+    opacity: 0.88;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ut-home-hero-frame-in {
+  from {
+    opacity: 0.92;
+    transform: translateY(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ut-home-underline-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ut-home-scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+@keyframes ut-home-scene-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ut-home-aura-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes ut-home-orbit-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-preview-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes ut-home-cursor-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes ut-home-film-scan {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15%,
+  85% {
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateY(390%);
+  }
+}
+@keyframes ut-home-tool-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes ut-home-chapter-orb {
+  to {
+    transform: rotate(360deg) scale(1.04);
+  }
+}
+@keyframes ut-home-chapter-line {
+  from {
+    transform: scaleX(0.25);
+    opacity: 0.2;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0.65;
+  }
+}
+@keyframes ut-home-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ut-home-piece-float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -8px;
+  }
+}
+@keyframes ut-home-badge-float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -6px;
+  }
+}
+@keyframes ut-home-core-pulse {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-chart-pulse {
+  from {
+    opacity: 0.62;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-path-glow {
+  from {
+    stroke-opacity: 0.45;
+  }
+  to {
+    stroke-opacity: 1;
+  }
+}
+@keyframes ut-home-playhead-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-petal-breathe {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-logo-breathe {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-bubble {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.08);
+  }
+}
+@keyframes ut-home-file-back {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -7px;
+  }
+}
+@keyframes ut-home-format {
+  from {
+    opacity: 0.45;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes ut-home-directory-card {
+  from {
+    opacity: 0.65;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes ut-home-studio-icon {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -3px;
+  }
+}
+@keyframes ut-home-storage-file {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -5px;
+  }
+}
+@keyframes ut-home-download {
+  from {
+    translate: 0 -3px;
+  }
+  to {
+    translate: 0 4px;
+  }
+}
+@keyframes ut-home-zip-pop {
+  from {
+    transform: scale(0.92) rotate(-4deg);
+  }
+  to {
+    transform: scale(1.04) rotate(2deg);
+  }
+}
+@keyframes ut-home-caption {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-formula-pulse {
+  from {
+    fill-opacity: 0.65;
+  }
+  to {
+    fill-opacity: 1;
+  }
+}
+@keyframes ut-home-cell-flash {
+  from {
+    fill-opacity: 0.72;
+  }
+  to {
+    fill-opacity: 1;
+  }
+}
+@keyframes ut-home-sheet-column {
+  from {
+    transform: scaleY(0.82);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes ut-home-result-pulse {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-cv-sheet {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes ut-home-ats-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ut-home-letter-float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes ut-home-selection {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@keyframes ut-home-play-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--art-accent) 28%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes ut-home-track-shimmer {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-live-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes ut-home-caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ut-home-reader-progress {
+  0%,
+  100% {
+    width: 18%;
+  }
+  50% {
+    width: 82%;
+  }
+}
+@keyframes ut-home-step-icon {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes ut-home-cta-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ut-home-ring-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.04);
+  }
+}
+@keyframes ut-home-cta-button {
+  0%,
+  100% {
+    box-shadow: 0 5px 22px #c6dd7e0b;
+  }
+  50% {
+    box-shadow: 0 8px 30px #c6dd7e26;
+  }
+}
+
+@keyframes ut-home-geometry-float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -5px;
+  }
+}
+@keyframes ut-home-board-line {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+  to {
+    stroke-dashoffset: 20;
+    opacity: 1;
+  }
+}
+@keyframes ut-home-formula-card {
+  from {
+    transform: scale(0.96);
+    opacity: 0.72;
+  }
+  to {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+@keyframes ut-home-board-pen {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  to {
+    translate: 8px -6px;
+    rotate: 5deg;
+  }
+}
+
+/* Reduced motion always lands on a fully readable, static composition. */
+@media (prefers-reduced-motion: reduce) {
+  .home-page *,
+  .home-page *::before,
+  .home-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero-underline-path {
+    stroke-dashoffset: 0 !important;
+  }
+  [data-scroll-motion="ready"] .workspace-strip[data-scroll-scene],
+  [data-scroll-motion="ready"] .workspace-strip a,
+  [data-scroll-motion="ready"] .home-section > .section-heading > div > *,
+  [data-scroll-motion="ready"] .home-section > .section-heading > .subtle-link,
+  [data-scroll-motion="ready"] .home-section > .section-heading > .studio-count,
+  [data-scroll-motion="ready"] .tools-intro-card[data-scroll-scene],
+  [data-scroll-motion="ready"] .directory-search[data-scroll-scene],
+  [data-scroll-motion="ready"] .directory-filter-row[data-scroll-scene],
+  [data-scroll-motion="ready"] .tool-grid[data-scroll-scene],
+  [data-scroll-motion="ready"] .how-grid > div[data-scroll-scene],
+  [data-scroll-motion="ready"] .home-footer[data-scroll-scene],
+  [data-scroll-motion="ready"] .journey-copy[data-scroll-scene] :is(.journey-kicker, h2, p, .journey-open, .journey-next) {
+    transform: none !important;
+    translate: none !important;
+    opacity: 1 !important;
+  }
+  .final-cta > :is(.section-eyebrow, h2, p, .home-btn) {
+    translate: none !important;
+    opacity: 1 !important;
+  }
+  .chapter-ambient-line {
+    transform: none !important;
+  }
+  .sheets-column,
+  .cv-art-ats-ring,
+  .storage-zip {
+    transform: none !important;
+  }
+}
