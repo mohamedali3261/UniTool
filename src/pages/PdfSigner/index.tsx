@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { HowItWorks } from './components/HowItWorks';
 import {
   FileSignature, Upload, Loader2, AlertTriangle, X,
   PenLine, Type, Eraser, MousePointerClick, FileText, Check,
@@ -322,6 +323,7 @@ export function PdfSigner({ t, lang, onNavigate }: Props) {
                   e.target.value = '';
                 }}
               />
+              <HowItWorks lang={lang} />
             </>
           ) : (
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06]">
