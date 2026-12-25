@@ -147,7 +147,7 @@ export function PdfUnlock({ lang }: PdfUnlockProps) {
             </section>
           )}
 
-          {error && <div role="alert" className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-[10px] text-red-300">{error}</div>}
+          {error && <div role="alert" style={{ color: "var(--tools-ink, #7f1d1d)" }} className="p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-[10px] font-semibold">{error}</div>}
         </main>
 
         <aside className="w-full lg:w-80 shrink-0 bg-[#14171C] border-t lg:border-t-0 lg:border-s border-[#2D3139] overflow-y-auto settings-scroll p-4 space-y-4">

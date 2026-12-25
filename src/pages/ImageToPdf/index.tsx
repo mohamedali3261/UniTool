@@ -479,7 +479,6 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
           src={cropTarget.dataUrl}
           name={cropTarget.name}
           lang={lang}
-          accent="red"
           canRestore={!!cropTarget.originalDataUrl}
           onApply={applyCrop}
           onRestore={resetCrop}

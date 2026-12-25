@@ -411,7 +411,6 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
           src={cropTarget.dataUrl}
           name={cropTarget.name}
           lang={lang}
-          accent="orange"
           canRestore={!!cropTarget.originalDataUrl}
           onApply={applyCrop}
           onRestore={resetCrop}
