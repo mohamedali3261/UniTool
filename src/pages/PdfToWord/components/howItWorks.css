@@ -1,9 +1,11 @@
 /* PDF → Word explainer. Loop length: 6s.
-   --dir is 1 for LTR and -1 for RTL; --tx/--ty are each file's end offset. */
+   Timeline: 0–12% PDF slides in, 12–46% scan line reads the page,
+   46–60% Word and TXT files fly out, 60–92% hold with the results.
+   --dir is 1 (LTR) or -1 (RTL); --tx/--ty are each file's end offset. */
 
-.w-hi {
+.w2-how {
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
   margin: 0 auto 1.5rem;
   display: flex;
   flex-direction: column;
@@ -11,140 +13,69 @@
   gap: 0.75rem;
 }
 
-.w-hi-stage {
+.w2-stage {
   position: relative;
   width: 100%;
-  height: 170px;
+  height: 186px;
   border-radius: 1rem;
-  background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.14), transparent 70%), #0F1115;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(37, 99, 235, 0.16), transparent 60%),
+    radial-gradient(circle at 80% 70%, rgba(36, 121, 94, 0.18), transparent 60%),
+    #0F1115;
   border: 1px solid #2D3139;
   overflow: hidden;
 }
 
-.w-hi-sheet {
+/* Source PDF page (real photo). */
+.w2-pdf {
   position: absolute;
-  inset-inline-start: 22px;
   top: 50%;
-  width: 92px;
-  height: 118px;
-  margin-top: -59px;
-  padding: 14px 10px;
+  inset-inline-start: 18px;
+  width: 104px;
+  height: 138px;
+  margin: -69px 0 0 0;
+  padding: 0;
   border-radius: 6px;
+  overflow: hidden;
   background: #ffffff;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  animation: w-hi-sheet 6s ease-in-out infinite;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  animation: w2-pdf 6s cubic-bezier(.4, 0, .2, 1) infinite;
 }
 
-.w-hi-chip {
-  align-self: flex-start;
+.w2-pdf img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.w2-pdf-chip {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  z-index: 2;
   padding: 2px 6px;
   border-radius: 4px;
   background: #dc2626;
   color: #fff;
-  font: 700 8px/1.2 ui-monospace, monospace;
-  margin-bottom: 4px;
+  font: 800 8px/1.2 ui-monospace, monospace;
 }
 
-.w-hi-line {
-  display: block;
-  height: 5px;
-  border-radius: 3px;
-  background: #cbd5e1;
-  align-self: flex-start;
-}
-
-/* Word document card: white page, blue header, text lines. */
-.w-hi-file {
+/* Scan line that reads the page top to bottom. */
+.w2-scan {
   position: absolute;
-  inset-inline-start: 128px;
-  top: 50%;
-  margin: 0;
-  border-radius: 8px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  opacity: 0;
-  animation: w-hi-out 6s ease-in-out infinite;
-}
-
-.w-hi-docx {
-  width: 96px;
-  height: 92px;
-  margin-top: -54px;
-  background: #ffffff;
-  border: 1px solid #c7d2fe;
-  display: flex;
-  flex-direction: column;
-}
-
-.w-hi-doc-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 6px;
-  background: #2563eb;
-}
-
-.w-hi-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  background: #ffffff;
-  color: #1d4ed8;
-  font: 800 10px/1 ui-sans-serif, system-ui, sans-serif;
-}
-
-.w-hi-doc-title {
-  color: #ffffff;
-  font: 700 9px/1 ui-sans-serif, system-ui, sans-serif;
-}
-
-.w-hi-doc-body {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px 7px;
-}
-
-.w-hi-doc-line {
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: #94a3b8;
-}
-
-.w-hi-txt {
-  width: 74px;
-  height: 84px;
-  margin-top: 6px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-}
-
-.w-hi-txt-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 8px;
-}
-
-.w-hi-txt-line {
-  display: block;
+  inset-inline: 0;
+  top: 0;
   height: 3px;
-  border-radius: 2px;
-  background: #64748b;
-  width: 90%;
+  background: linear-gradient(90deg, transparent, #57b192, transparent);
+  box-shadow: 0 0 10px #57b192;
+  opacity: 0;
+  animation: w2-scan 6s linear infinite;
 }
-.w-hi-txt-line:nth-child(2) { width: 70%; }
-.w-hi-txt-line:nth-child(3) { width: 80%; }
 
-.w-hi-file figcaption {
+.w2-pdf figcaption {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
@@ -157,14 +88,129 @@
   text-overflow: ellipsis;
 }
 
-.w-hi-captions {
+/* Output file cards: start at the page's centre and fly toward the end side. */
+.w2-file {
+  position: absolute;
+  top: 50%;
+  margin: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  animation: w2-out 6s cubic-bezier(.3, 1.1, .5, 1) infinite;
+}
+
+.w2-docx {
+  inset-inline-start: 150px;
+  width: 116px;
+  margin-top: -62px;
+  background: #ffffff;
+  border: 1px solid #c7d2fe;
+}
+
+.w2-doc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  background: #2563eb;
+}
+
+.w2-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #1d4ed8;
+  font: 800 10px/1 ui-sans-serif, system-ui, sans-serif;
+}
+
+.w2-doc-title {
+  color: #ffffff;
+  font: 700 9px/1 ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w2-doc-preview {
+  display: block;
+  width: 100%;
+  height: 42px;
+  object-fit: cover;
+}
+
+.w2-doc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 7px 8px;
+}
+
+.w2-doc-line {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #94a3b8;
+}
+
+.w2-txt {
+  inset-inline-start: 150px;
+  width: 96px;
+  margin-top: 0;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.w2-txt-preview {
+  display: block;
+  width: 100%;
+  height: 22px;
+  object-fit: cover;
+}
+
+.w2-txt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 5px 7px 14px;
+}
+
+.w2-txt-line {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: #64748b;
+  width: 90%;
+}
+.w2-txt-line:nth-child(2) { width: 72%; }
+.w2-txt-line:nth-child(3) { width: 82%; }
+
+.w2-file figcaption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #f9fafb;
+  font: 600 8px/1.2 ui-monospace, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w2-captions {
   position: relative;
   height: 20px;
   width: 100%;
   text-align: center;
 }
 
-.w-hi-cap {
+.w2-cap {
   position: absolute;
   inset-inline: 0;
   top: 0;
@@ -172,37 +218,48 @@
   font-weight: 600;
   color: #d1d5db;
   opacity: 0;
-  animation: w-hi-cap 6s ease-in-out infinite;
+  animation: w2-cap 6s ease-in-out infinite;
 }
-.w-hi-cap-0 { animation-delay: 0s; }
-.w-hi-cap-1 { animation-delay: -4s; }
-.w-hi-cap-2 { animation-delay: -2s; }
+/* Caption windows: 0–2s, 2–4s, 4–6s (negative delays align them to the loop). */
+.w2-cap-0 { animation-delay: 0s; }
+.w2-cap-1 { animation-delay: -4s; }
+.w2-cap-2 { animation-delay: -2s; }
 
-@keyframes w-hi-sheet {
-  0%   { opacity: 1; transform: scale(1); }
-  20%  { opacity: 1; transform: scale(1); }
-  32%  { opacity: 0; transform: scale(0.92); }
-  92%  { opacity: 0; transform: scale(0.92); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes w-hi-out {
-  0%, 26%  { opacity: 0; transform: translate(calc(var(--dir) * -40px), 0) scale(0.4); }
-  40%      { opacity: 1; transform: translate(calc(var(--dir) * -20px), 0) scale(0.8); }
-  56%, 80% { opacity: 1; transform: translate(calc(var(--dir) * var(--tx)), var(--ty)) scale(1); }
-  92%, 100% { opacity: 0; transform: translate(calc(var(--dir) * var(--tx)), var(--ty)) scale(1); }
+@keyframes w2-pdf {
+  0%       { opacity: 0; transform: translate(calc(var(--dir) * -60px), 0) scale(0.96); }
+  12%      { opacity: 1; transform: translate(0, 0) scale(1); }
+  46%      { opacity: 1; transform: translate(0, 0) scale(1); }
+  56%, 100% { opacity: 0.35; transform: translate(0, 0) scale(0.94); }
 }
 
-@keyframes w-hi-cap {
+@keyframes w2-scan {
+  0%, 12%  { opacity: 0; top: 0; }
+  16%      { opacity: 1; top: 0; }
+  44%      { opacity: 1; top: 100%; }
+  46%, 100% { opacity: 0; top: 100%; }
+}
+
+@keyframes w2-out {
+  0%, 46%  { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  58%      { opacity: 1; transform: translate(calc(var(--dir) * var(--tx, 60px)), var(--ty, 0)) scale(1.03); }
+  64%, 92% { opacity: 1; transform: translate(calc(var(--dir) * var(--tx, 60px)), var(--ty, 0)) scale(1); }
+  100%     { opacity: 0; transform: translate(calc(var(--dir) * var(--tx, 60px)), var(--ty, 0)) scale(1); }
+}
+
+@keyframes w2-cap {
   0%, 33%   { opacity: 0; }
   6%, 28%   { opacity: 1; }
   34%, 100% { opacity: 0; }
 }
 
+.w2-docx { --tx: 70px; --ty: -20px; animation-delay: 0.1s; }
+.w2-txt  { --tx: 70px; --ty: 29px;  animation-delay: 0.25s; }
+
 @media (prefers-reduced-motion: reduce) {
-  .w-hi * { animation: none !important; }
-  .w-hi-sheet { opacity: 1; }
-  .w-hi-file { opacity: 1; transform: translate(calc(var(--dir) * var(--tx)), var(--ty)); }
-  .w-hi-cap-0 { opacity: 1; }
-  .w-hi-cap-1, .w-hi-cap-2 { display: none; }
+  .w2-how * { animation: none !important; }
+  .w2-pdf { opacity: 1; }
+  .w2-scan { display: none; }
+  .w2-file { opacity: 1; transform: translate(calc(var(--dir) * var(--tx)), var(--ty)); }
+  .w2-cap-0 { opacity: 1; }
+  .w2-cap-1, .w2-cap-2 { display: none; }
 }
