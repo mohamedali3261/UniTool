@@ -1,4 +1,4 @@
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, Trash2, AlertCircle } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 
 interface Props {
@@ -6,44 +6,48 @@ interface Props {
   hasPages: boolean;
   loading: boolean;
   error: string | null;
+  dragOver: boolean;
   onFiles: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onClearAll: () => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
 }
 
 export const ACCEPTED_TYPES = '.pdf,image/*';
 
-export function UploadPanel({ lang, hasPages, loading, error, onFiles, onClearAll }: Props) {
+export function UploadPanel({ lang, hasPages, loading, error, dragOver, onFiles, onClearAll, fileInputRef }: Props) {
+  const ar = lang === 'ar';
   return (
-    <div className="p-3 border-b border-[#2D3139] sm:p-4">
+    <div className="p-4 border-b border-[#2D3139] space-y-3">
       <label className={cn(
-        "flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed border-[#2D3139] rounded-lg cursor-pointer hover:border-orange-500/50 transition-colors bg-[#0F1115]",
-        hasPages ? "border-orange-500/30" : ""
+        'flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center bg-[#0F1115]',
+        dragOver ? 'border-orange-400 bg-orange-500/10' : hasPages ? 'border-orange-500/30 hover:border-orange-500/60' : 'border-orange-500/40 hover:border-orange-400',
       )}>
-        <ImagePlus size={20} className={hasPages ? "text-orange-500" : "text-gray-500"} />
-        <span className="text-[9px] font-mono text-gray-400 text-center leading-relaxed">
-          {hasPages
-            ? (lang === 'ar' ? 'إضافة المزيد من الملفات' : 'Add more files')
-            : (lang === 'ar' ? 'اختر صور أو ملف PDF' : 'Select images or PDF')}
+        <span className="w-10 h-10 rounded-full bg-orange-500/15 flex items-center justify-center">
+          <ImagePlus size={20} className="text-orange-400" />
         </span>
-        <span className="text-[7px] font-mono text-gray-600">
-          {lang === 'ar' ? 'يدعم PDF, PNG, JPG, WEBP, GIF, BMP' : 'Supports PDF, PNG, JPG, WEBP, GIF, BMP'}
+        <span className="text-sm font-semibold text-gray-100">
+          {hasPages ? (ar ? 'أضف ملفات أخرى' : 'Add more files') : (ar ? 'اختر ملف PDF أو صورًا' : 'Choose a PDF or images')}
         </span>
-        <input type="file" accept={ACCEPTED_TYPES} multiple className="hidden" onChange={onFiles} />
+        <span className="text-[11px] text-gray-500">{ar ? 'أو اسحبها هنا' : 'or drop them here'}</span>
+        <span className="text-[10px] font-mono text-gray-600">PDF · PNG · JPG · WEBP · GIF · BMP</span>
+        <input ref={fileInputRef} type="file" accept={ACCEPTED_TYPES} multiple className="hidden" onChange={onFiles} />
       </label>
-      {error && <p className="text-[8px] text-red-400 mt-2 font-mono">{error}</p>}
+
+      {error && (
+        <p role="alert" className="flex items-start gap-2 text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg p-2.5">
+          <AlertCircle size={14} className="shrink-0 mt-px" />{error}
+        </p>
+      )}
       {loading && (
-        <div className="flex items-center gap-2 mt-3 text-[8px] text-gray-400 font-mono">
-          <Loader2 size={10} className="animate-spin" />
-          {lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}
+        <div className="flex items-center gap-2 text-xs text-gray-400">
+          <Loader2 size={13} className="animate-spin" />
+          {ar ? 'جاري قراءة الملف...' : 'Reading file...'}
         </div>
       )}
       {hasPages && (
-        <button
-          onClick={onClearAll}
-          className="w-full mt-3 py-2 flex items-center justify-center gap-1.5 text-[8px] font-mono text-red-400 hover:text-red-300 border border-red-900/30 hover:border-red-500/50 rounded-md transition-all bg-red-950/20"
-        >
-          <Trash2 size={10} />
-          {lang === 'ar' ? 'مسح الكل' : 'Clear all'}
+        <button type="button" onClick={onClearAll}
+          className="w-full h-9 flex items-center justify-center gap-1.5 text-[11px] text-red-300 hover:text-red-200 border border-red-900/40 hover:border-red-500/50 rounded-lg bg-red-950/20 transition-colors">
+          <Trash2 size={12} />{ar ? 'مسح الكل' : 'Clear all'}
         </button>
       )}
     </div>

@@ -8,7 +8,10 @@ import { PDFDocument } from 'pdf-lib';
 import { cn } from '../../lib/utils';
 import { downloadBlob } from '../../utils/download';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/build/pdf.worker.min.mjs',
+  import.meta.url
+).toString();
 
 interface Props {
   t: any;
