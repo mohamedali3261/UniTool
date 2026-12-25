@@ -2,7 +2,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { ExportOptions, ImageFormat, PageImage } from './types';
 import { downloadDataUrl, downloadUrl as downloadUrlSafe } from '../../utils/download';
-export { parsePageRange, uniqueName } from './pageRange';
+export { parsePageRange, uniqueName } from '../../utils/pageRange';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePageRange, uniqueName } from '../pageRange';
+import { parsePageRange, uniqueName } from '../../../utils/pageRange';
 
 test('parsePageRange accepts ranges, single pages and mixed separators', () => {
   assert.deepEqual(parsePageRange('1-3, 5', 10), { pages: [1, 2, 3, 5] });
