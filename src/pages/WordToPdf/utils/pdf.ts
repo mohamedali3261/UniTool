@@ -1,75 +1,93 @@
 import mammoth from 'mammoth';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import { PAGE_MM, MARGIN_MM, type WordPdfOptions } from '../types';
 
-export async function convertWordToHtml(file: File): Promise<{ html: string; messages: unknown[] }> {
-  const arrayBuffer = await file.arrayBuffer();
-  const result = await mammoth.convertToHtml({ arrayBuffer });
-  return { html: result.value, messages: result.messages };
+export { downloadBlob } from '../../../utils/download';
+
+const MM_TO_PX = 96 / 25.4;
+
+export interface ConvertedWord {
+  html: string;
+  warnings: string[];
+  /** Share of Arabic letters in the text, used to pick the direction in "auto" mode. */
+  arabicShare: number;
 }
 
-export async function generatePdfBlob(element: HTMLElement): Promise<Blob> {
+/** Reads a .docx file and returns HTML plus any conversion warnings (unsupported content). */
+export async function convertWordToHtml(file: File): Promise<ConvertedWord> {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.convertToHtml({ arrayBuffer });
+  const warnings = result.messages.map(m => m.message);
+  const text = result.value.replace(/<[^>]+>/g, ' ');
+  const letters = [...text].filter(ch => /\p{L}/u.test(ch));
+  const arabic = letters.filter(ch => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(ch)).length;
+  return { html: result.value, warnings, arabicShare: letters.length ? arabic / letters.length : 0 };
+}
+
+/** Pixel size of the sheet for the chosen paper, orientation and margins (CSS px at 96 dpi). */
+export function sheetGeometry(opts: WordPdfOptions) {
+  const base = PAGE_MM[opts.pageSize];
+  const wMm = opts.landscape ? base.h : base.w;
+  const hMm = opts.landscape ? base.w : base.h;
+  const margin = MARGIN_MM[opts.margin];
+  return {
+    widthPx: Math.round(wMm * MM_TO_PX),
+    minHeightPx: Math.round(hMm * MM_TO_PX),
+    /** Horizontal padding only: top and bottom margins are added per page while slicing. */
+    paddingPx: Math.round(margin * MM_TO_PX),
+    wMm,
+    hMm,
+    margin,
+  };
+}
+
+/**
+ * Renders the sheet element to PDF pages. The element already has the page's
+ * width and margins as padding, so each slice is a full-width band of the page.
+ */
+export async function generatePdfBlob(element: HTMLElement, opts: WordPdfOptions): Promise<{ blob: Blob; pages: number }> {
   const canvas = await html2canvas(element, {
-    scale: 2,
+    scale: opts.quality,
     useCORS: true,
     logging: false,
     backgroundColor: '#ffffff',
   });
 
-  const imgData = canvas.toDataURL('image/png');
-  const imgWidth = canvas.width;
-  const imgHeight = canvas.height;
-
+  const geo = sheetGeometry(opts);
   const pdf = new jsPDF({
-    orientation: imgWidth > imgHeight ? 'landscape' : 'portrait',
+    orientation: opts.landscape ? 'landscape' : 'portrait',
     unit: 'mm',
-    format: 'a4',
+    format: opts.pageSize,
   });
 
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-  const margin = 10;
-  const usableWidth = pdfWidth - margin * 2;
-  const usableHeight = pdfHeight - margin * 2;
+  const pageW = geo.wMm;
+  const pageH = geo.hMm;
+  const usableH = pageH - geo.margin * 2;
+  const contentW = pageW - geo.margin * 2;
+  // The canvas is already scaled by `quality`; map its width to the usable content width.
+  const pxPerMm = canvas.width / pageW;
+  const sliceHeightPx = Math.floor(usableH * pxPerMm);
 
-  const ratio = Math.min(usableWidth / imgWidth, usableHeight / imgHeight);
-  const scaledWidth = imgWidth * ratio;
-  const scaledHeight = imgHeight * ratio;
-
-  const xOffset = margin + (usableWidth - scaledWidth) / 2;
-  const yOffset = margin;
-
-  if (scaledHeight <= usableHeight) {
-    pdf.addImage(imgData, 'PNG', xOffset, yOffset, scaledWidth, scaledHeight);
-  } else {
-    const pageCanvasHeight = usableHeight / ratio;
-    let sourceY = 0;
-    let pageIdx = 0;
-
-    while (sourceY < imgHeight) {
-      if (pageIdx > 0) pdf.addPage();
-
-      const sliceHeight = Math.min(pageCanvasHeight, imgHeight - sourceY);
-
-      const pageCanvas = document.createElement('canvas');
-      pageCanvas.width = imgWidth;
-      pageCanvas.height = sliceHeight;
-      const ctx = pageCanvas.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, imgWidth, sliceHeight);
-        ctx.drawImage(canvas, 0, sourceY, imgWidth, sliceHeight, 0, 0, imgWidth, sliceHeight);
-      }
-
-      const pageData = pageCanvas.toDataURL('image/png');
-      pdf.addImage(pageData, 'PNG', margin, margin, usableWidth, sliceHeight * ratio);
-
-      sourceY += sliceHeight;
-      pageIdx++;
+  let sourceY = 0;
+  let first = true;
+  while (sourceY < canvas.height) {
+    if (!first) pdf.addPage();
+    first = false;
+    const h = Math.min(sliceHeightPx, canvas.height - sourceY);
+    const slice = document.createElement('canvas');
+    slice.width = canvas.width;
+    slice.height = h;
+    const ctx = slice.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, slice.width, h);
+      ctx.drawImage(canvas, 0, sourceY, canvas.width, h, 0, 0, canvas.width, h);
     }
+    const hMm = h / pxPerMm;
+    pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', geo.margin, geo.margin, contentW, hMm);
+    sourceY += h;
   }
 
-  return pdf.output('blob');
+  return { blob: pdf.output('blob'), pages: pdf.getNumberOfPages() };
 }
-
-export { downloadBlob } from '../../../utils/download';
