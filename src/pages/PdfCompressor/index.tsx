@@ -11,6 +11,7 @@ import { compressPdfFile, formatBytes } from './utils';
 import { UploadPanel } from './components/UploadPanel';
 import { ExportPanel } from './components/ExportPanel';
 import { FileCard } from './components/FileCard';
+import { HowItWorks } from './components/HowItWorks';
 
 interface Props {
   t: any;
@@ -223,8 +224,9 @@ export function PdfCompressor({ lang }: Props) {
           {dragging && <div className="fixed inset-0 z-50 pointer-events-none border-4 border-dashed border-emerald-400/70 bg-emerald-500/5" />}
 
           {files.length === 0 ? (
-            <div className="py-16 text-center space-y-2">
-              <Files size={28} className="mx-auto text-gray-700" />
+            <div className="py-10 text-center space-y-2">
+              <HowItWorks lang={lang} />
+              <Files size={24} className="mx-auto text-gray-700" />
               <p className="text-sm text-gray-300 font-semibold">{ar ? 'لا توجد ملفات بعد' : 'No files yet'}</p>
               <p className="text-xs text-gray-500">{ar ? 'أضف ملف PDF أو أكثر لتبدأ الضغط.' : 'Add one or more PDFs to start compressing.'}</p>
             </div>

@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils';
 import { downloadBlob } from '../../utils/download';
 import type { PdfFile, PdfMergerProps, MergeOptions } from './types';
 import { readPdfFiles, mergePdfFiles, formatSize, selectedPages } from './utils';
+import { HowItWorks } from './components/HowItWorks';
 
 export function PdfMerger({ lang }: PdfMergerProps) {
   const ar = lang === 'ar';
@@ -123,7 +124,8 @@ export function PdfMerger({ lang }: PdfMergerProps) {
           </label>
 
           {files.length === 0 ? (
-            <div className="py-14 text-center space-y-2">
+            <div className="py-8 text-center space-y-2">
+              <HowItWorks lang={lang} />
               <p className="text-sm font-semibold text-gray-300">{ar ? 'أضف ملفين على الأقل' : 'Add at least two files'}</p>
               <p className="text-xs text-gray-500">{ar ? 'ستظهر الملفات هنا بالترتيب الذي ستُدمج به.' : 'Files appear here in the order they will be merged.'}</p>
             </div>
