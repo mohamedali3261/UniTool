@@ -41,6 +41,7 @@
 
 .p-hi-chip {
   align-self: flex-start;
+  white-space: nowrap;
   padding: 2px 6px;
   border-radius: 4px;
   background: #dc2626;
@@ -141,4 +142,83 @@
   .p-hi-out { opacity: 1; transform: translate(calc(var(--dir) * var(--tx)), var(--ty)); }
   .p-hi-cap-0 { opacity: 1; }
   .p-hi-cap-1, .p-hi-cap-2 { display: none; }
+}
+
+/* Upgrade: conversion progress bar and a DPI pill that cycles through values. */
+.p-hi-progress {
+  position: absolute;
+  inset-inline: 22%;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.1);
+  overflow: hidden;
+  opacity: 0;
+  animation: p-hi-progress-show 6s ease-in-out infinite;
+}
+.p-hi-progress span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0d9488, #34d399);
+  transform-origin: 0 50%;
+  animation: p-hi-progress-fill 6s ease-in-out infinite;
+}
+[dir='rtl'] .p-hi-progress span { transform-origin: 100% 50%; }
+.p-hi-dpi {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 14px;
+  top: 2px;
+  display: inline-grid;
+  padding: 3px 8px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  direction: ltr;
+}
+.p-hi-dpi i {
+  font-style: normal;
+  grid-area: 1 / 1;
+  line-height: 1.4em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0d9488;
+  text-align: center;
+  opacity: 0;
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(1, end);
+}
+.p-hi-dpi i:nth-child(1) { animation-name: p-hi-dpi-1; }
+.p-hi-dpi i:nth-child(2) { animation-name: p-hi-dpi-2; }
+.p-hi-dpi i:nth-child(3) { animation-name: p-hi-dpi-3; }
+@keyframes p-hi-progress-show {
+  0%, 26% { opacity: 0; }
+  30%, 84% { opacity: 1; }
+  92%, 100% { opacity: 0; }
+}
+@keyframes p-hi-progress-fill {
+  0%, 30% { transform: scaleX(0); }
+  70% { transform: scaleX(1); }
+  100% { transform: scaleX(1); }
+}
+@keyframes p-hi-dpi-1 {
+  0%, 30% { opacity: 0; }
+  31%, 45% { opacity: 1; }
+  46%, 100% { opacity: 0; }
+}
+@keyframes p-hi-dpi-2 {
+  0%, 46% { opacity: 0; }
+  47%, 61% { opacity: 1; }
+  62%, 100% { opacity: 0; }
+}
+@keyframes p-hi-dpi-3 {
+  0%, 62% { opacity: 0; }
+  63%, 84% { opacity: 1; }
+  85%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p-hi-progress, .p-hi-dpi { display: none; }
 }

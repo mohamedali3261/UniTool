@@ -33,6 +33,11 @@ export function HowItWorks({ lang }: Props) {
           <span className="p-hi-line" style={{ width: '48%' }} />
         </div>
 
+        <div className="p-hi-progress" aria-hidden="true"><span /></div>
+        <span className="p-hi-dpi">
+          <i>72</i><i>150</i><i>300</i>
+        </span>
+
         {OUTPUTS.map(o => (
           <figure
             key={o.file}
