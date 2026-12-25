@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Engineer Mohamed Ali — software and product engineer portfolio with live color previews." />
+    <meta name="theme-color" content="#0071e3" />
+    <title>Engineer Mohamed Ali — Portfolio</title>
+    <link rel="icon" href="/UniTool_logo.png?v=2" />
+    <script>
+      try {
+        var keys = ["unitool.portfolio.theme.v1", "unitool.tools.theme.v1", "designcraft_theme_v1", "unitool.video.theme.v1"];
+        for (var i = 0; i < keys.length; i += 1) {
+          var value = localStorage.getItem(keys[i]);
+          if (value === "light" || value === "dark") { document.documentElement.dataset.siteTheme = value; break; }
+        }
+        if (localStorage.getItem("unitool-lang") === "ar") { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; }
+      } catch (error) { /* Storage is optional. */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/pages/Portfolio/main.tsx"></script>
+  </body>
+</html>

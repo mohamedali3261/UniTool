@@ -23,6 +23,8 @@
     "test:font-lab": "tsx --test font-lab/tests/*.test.ts font-lab/tests/*.test.tsx",
     "test:font-lab:browser": "playwright test --config font-lab/tests/playwright.config.ts",
     "test:site-appearance": "playwright test --config playwright.site-appearance.config.ts",
+    "test:colors": "tsx --test src/pages/Colors/tests/*.test.ts",
+    "test:portfolio": "tsx --test src/pages/Portfolio/tests/*.test.ts",
     "test:tools:browser": "playwright test --config playwright.tools.config.ts",
     "test:home": "playwright test --config playwright.home.config.ts",
     "test:elements": "tsx --test src/pages/Elements/tests/*.test.ts",

@@ -1,0 +1,18 @@
+.palette-preview-page .preview-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; padding-bottom: 28px; }
+.palette-preview-page .preview-page-header h1 { max-width: 760px; margin: 12px 0; font-size: clamp(32px, 4vw, 54px); line-height: 1.1; letter-spacing: -.04em; }
+.palette-preview-page .preview-page-header p { max-width: 720px; margin: 0; color: var(--site-muted, #586f60); font-size: 14px; line-height: 1.8; }
+.preview-page-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.preview-page-links a { text-decoration: none; }
+.preview-page-palette { padding: 18px; border: 1px solid var(--site-line, #e2e8e1); border-radius: 16px; background: var(--site-panel, #fff); }
+.preview-page-palette-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; color: var(--site-muted, #586f60); font-size: 11px; font-weight: 700; }
+.preview-page-palette-heading select { min-height: 34px; padding: 6px 9px; border: 1px solid var(--site-line, #e2e8e1); border-radius: 7px; background: var(--site-raised, #f0f4ee); color: var(--site-ink, #243d31); font-size: 11px; }
+.preview-page-swatches { display: flex; overflow: hidden; border-radius: 10px; direction: ltr; }
+.preview-page-swatches button { display: grid; flex: 1; min-width: 0; grid-template-rows: 62px 28px; padding: 0; border: 0; border-inline-end: 1px solid #fff5; background: var(--site-raised, #f0f4ee); color: var(--site-ink, #243d31); cursor: pointer; }
+.preview-page-swatches button:last-child { border-inline-end: 0; }
+.preview-page-swatches button > span { display: block; width: 100%; height: 62px; }
+.preview-page-swatches code { align-self: center; padding: 5px; font-family: "JetBrains Mono", monospace; font-size: 9px; text-align: center; }
+.preview-page-swatches button:hover code, .preview-page-swatches button:focus-visible code { color: var(--site-accent-ink, #24795e); }
+.palette-preview-page .website-section { padding-top: 38px; }
+.preview-page-link { min-height: 36px; padding: 7px 10px; font-size: 10px; text-decoration: none; }
+@media (max-width: 800px) { .palette-preview-page .preview-page-header { align-items: flex-start; flex-direction: column; } .preview-page-links { justify-content: flex-start; } }
+@media (max-width: 560px) { .preview-page-palette { padding: 12px; } .preview-page-palette-heading { align-items: flex-start; flex-direction: column; } .preview-page-swatches { overflow-x: auto; } .preview-page-swatches button { flex: 0 0 105px; } .preview-page-links { flex-direction: column; align-items: stretch; } }
