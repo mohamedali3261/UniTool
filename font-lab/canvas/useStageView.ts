@@ -8,6 +8,8 @@ export interface StageViewport {
   pan: { x: number; y: number };
   upm: number;
   padding: number;
+  /** Visible glyph bounds; when present, the stage centres this box. */
+  focus?: { x1: number; y1: number; x2: number; y2: number } | null;
 }
 
 export interface Mapper {
@@ -18,15 +20,21 @@ export interface Mapper {
   originY: number;
 }
 
-/** Fit-the-em scale: the em box always fits the viewport with breathing room. */
-export function viewMapper({ width, height, zoom, pan, upm, padding }: StageViewport): Mapper {
+/** Fit-the-em scale; an optional focus box controls the translation centre. */
+export function viewMapper({ width, height, zoom, pan, upm, padding, focus }: StageViewport): Mapper {
   const usableWidth = Math.max(80, width - padding * 2);
   const usableHeight = Math.max(80, height - padding * 2);
   const base = Math.min(usableWidth / upm, usableHeight / upm);
   const scale = base * zoom;
-  // the em box is centred: x=0 sits half an em left of the viewport centre
-  const originX = width / 2 + pan.x - (upm / 2) * scale;
-  const originY = height / 2 + pan.y + (upm / 2) * scale;
+  const hasFocus = Boolean(
+    focus &&
+      [focus.x1, focus.y1, focus.x2, focus.y2].every(Number.isFinite) &&
+      (focus.x2 !== focus.x1 || focus.y2 !== focus.y1),
+  );
+  const centerX = hasFocus && focus ? (focus.x1 + focus.x2) / 2 : upm / 2;
+  const centerY = hasFocus && focus ? (focus.y1 + focus.y2) / 2 : upm / 2;
+  const originX = width / 2 + pan.x - centerX * scale;
+  const originY = height / 2 + pan.y + centerY * scale;
   return {
     scale,
     originX,
@@ -37,12 +45,25 @@ export function viewMapper({ width, height, zoom, pan, upm, padding }: StageView
 }
 
 export function useStageMapper(viewport: StageViewport) {
-  return useMemo(() => viewMapper(viewport), [viewport.width, viewport.height, viewport.zoom, viewport.pan.x, viewport.pan.y, viewport.upm, viewport.padding]);
+  const focus = viewport.focus;
+  return useMemo(() => viewMapper(viewport), [
+    viewport.width,
+    viewport.height,
+    viewport.zoom,
+    viewport.pan.x,
+    viewport.pan.y,
+    viewport.upm,
+    viewport.padding,
+    focus?.x1,
+    focus?.y1,
+    focus?.x2,
+    focus?.y2,
+  ]);
 }
 
 /** Wheel zoom that keeps the point under the cursor fixed. */
 export function zoomAround(
-  viewport: { zoom: number; pan: { x: number; y: number }; upm: number; padding: number; width: number; height: number },
+  viewport: StageViewport,
   nextZoom: number,
   pointer: { x: number; y: number },
 ) {

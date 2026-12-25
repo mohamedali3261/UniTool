@@ -100,21 +100,25 @@ export function MetricGuides({
       {guides.map((guide) => {
         const start = mapper.toScreen(-metrics.unitsPerEm * 0.1, guide.y);
         const end = mapper.toScreen(metrics.unitsPerEm * 1.1, guide.y);
-        // keep labels inside the canvas even when a metric sits outside the em box
-        const labelY = Math.min(height - 6, Math.max(12, start.y - 5));
+        // Off-canvas metrics stay as guides, but their labels must not pile up
+        // at the edge when the stage is centred on a glyph.
+        const labelY = start.y - 5;
+        const showLabel = labelY >= 12 && labelY <= height - 6;
         return (
           <g key={guide.id} className={`fl-metric fl-metric-${guide.tone}`}>
             <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} />
             {/* explicit direction keeps the label inside the canvas in both languages */}
-            <text
-              x={ar ? width - 10 : 10}
-              y={labelY}
-              textAnchor={ar ? 'end' : 'start'}
-              direction="ltr"
-              className="fl-metric-label"
-            >
-              {ar ? guide.ar : guide.en} · {Math.round(guide.y)}
-            </text>
+            {showLabel ? (
+              <text
+                x={ar ? width - 10 : 10}
+                y={labelY}
+                textAnchor={ar ? 'end' : 'start'}
+                direction="ltr"
+                className="fl-metric-label"
+              >
+                {ar ? guide.ar : guide.en} · {Math.round(guide.y)}
+              </text>
+            ) : null}
           </g>
         );
       })}

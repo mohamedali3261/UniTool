@@ -74,7 +74,16 @@ export function OutlineStage(props: OutlineStageProps) {
     return () => observer.disconnect();
   }, []);
 
-  const mapper = useStageMapper({ ...size, zoom, pan, upm, padding: 46 });
+  // Snapshot the current outline when the glyph/font changes. Deliberately do
+  // not depend on shape.contours: document edits and drag previews must not move
+  // the viewport under the pointer while the user is editing nodes.
+  const focusBox = useMemo(() => {
+    const points = shape.contours.flatMap((contour) => contour.points);
+    return points.length ? bboxOf(points) : null;
+    // props.original also changes when a different font is loaded, even if the
+    // glyph name happens to be the same.
+  }, [shape.name, props.original]);
+  const mapper = useStageMapper({ ...size, zoom, pan, upm, padding: 46, focus: focusBox });
   const shownContours = dragPreview ?? shape.contours;
   const pathData = useMemo(() => contoursToRawPathData(shownContours), [shownContours]);
   const ghostPath = useMemo(() => contoursToRawPathData(props.original), [props.original]);
@@ -252,14 +261,14 @@ export function OutlineStage(props: OutlineStageProps) {
     if (!event.ctrlKey && !event.metaKey && !event.altKey) {
       const point = pointAt(event);
       const next = zoom * (event.deltaY > 0 ? 0.92 : 1.08);
-      const result = zoomAround({ ...size, zoom, pan, upm, padding: 46 }, Math.min(8, Math.max(0.25, next)), point);
+      const result = zoomAround({ ...size, zoom, pan, upm, padding: 46, focus: focusBox }, Math.min(8, Math.max(0.25, next)), point);
       props.onZoom(result.zoom, result.pan);
       return;
     }
     event.preventDefault();
     const point = pointAt(event);
     const next = zoom * (event.deltaY > 0 ? 0.9 : 1.1);
-    const result = zoomAround({ ...size, zoom, pan, upm, padding: 46 }, Math.min(8, Math.max(0.25, next)), point);
+    const result = zoomAround({ ...size, zoom, pan, upm, padding: 46, focus: focusBox }, Math.min(8, Math.max(0.25, next)), point);
     props.onZoom(result.zoom, result.pan);
   };
 

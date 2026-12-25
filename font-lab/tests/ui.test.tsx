@@ -335,6 +335,25 @@ test('the live preview uses the edited font family', async () => {
   assert.ok(size);
 });
 
+test('the preview composes words and sentences in the existing live canvas', async () => {
+  await switchTab('Preview');
+  assert.equal(qa('.fl-preview-canvas').length, 1, 'there is only one live preview');
+  const input = q<HTMLInputElement>('.fl-compose-input')!;
+  const setComposer = async (value: string) => {
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, value);
+      input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    });
+  };
+  await setComposer('كلمة');
+  await click(qa('.fl-compose-actions .fl-btn').find((button) => button.textContent?.includes('Add word')) ?? null);
+  assert.ok(q('.fl-preview-canvas p')?.textContent?.includes('كلمة'));
+  await setComposer('جملة');
+  await click(qa('.fl-compose-actions .fl-btn').find((button) => button.textContent?.includes('Add sentence')) ?? null);
+  assert.ok(q('.fl-preview-canvas p')?.textContent?.includes('\nجملة'));
+});
+
 test('font library shows all bundled fonts with licences', async () => {
   await switchTab('Fonts');
   const cards = qa('.fl-font-card');

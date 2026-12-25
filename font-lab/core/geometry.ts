@@ -62,6 +62,29 @@ export function bboxOf(points: GlyphPoint[]) {
   return { x1, y1, x2, y2 };
 }
 
+export interface GlyphPreviewFrame {
+  x: number;
+  y: number;
+  size: number;
+}
+
+/**
+ * A square, y-flipped SVG viewport around the visible glyph rather than the
+ * whole em box. The same frame is used by thumbnails and PNG export so both
+ * stay centred without changing the font coordinates.
+ */
+export function glyphPreviewFrame(contours: GlyphContour[], upm: number, paddingRatio = 0.12): GlyphPreviewFrame {
+  const points = contours.flatMap((contour) => contour.points);
+  const em = Math.max(1, upm);
+  if (points.length === 0) return { x: 0, y: 0, size: em };
+  const box = bboxOf(points);
+  const padding = Number.isFinite(paddingRatio) ? Math.max(0, paddingRatio) : 0.12;
+  const side = Math.max(1, box.x2 - box.x1, box.y2 - box.y1, em * 0.05) * (1 + padding * 2);
+  const centerX = (box.x1 + box.x2) / 2;
+  const centerY = em - (box.y1 + box.y2) / 2;
+  return { x: centerX - side / 2, y: centerY - side / 2, size: side };
+}
+
 export function translate(contours: GlyphContour[], dx: number, dy: number, selected: Set<string> | null): GlyphContour[] {
   return contours.map((contour, contourIndex) => ({
     ...contour,

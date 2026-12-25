@@ -114,7 +114,7 @@ export function reduce(state: LabState, action: LabAction): LabState {
       };
     }
     case 'select':
-      return { ...state, selection: { glyph: action.glyph, nodes: [], contour: null } };
+      return { ...state, selection: { glyph: action.glyph, nodes: [], contour: null }, pan: { x: 0, y: 0 } };
     case 'selectNodes':
       return { ...state, selection: { ...state.selection, nodes: action.nodes, contour: action.contour ?? null } };
     case 'tool':

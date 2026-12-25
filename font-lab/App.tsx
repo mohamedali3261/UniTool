@@ -47,7 +47,8 @@ function LabShell() {
   const { state, dispatch, font, ar, loading, error, t } = useFontLab();
   const [tab, setTab] = useState<TabId>('edit');
   const [notice, setNotice] = useState<string | null>(null);
-  const [showShortcuts, setShowShortcuts] = useState(true);
+  // Keep the workspace quiet by default; the keyboard button still opens it.
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   // the shared site chrome follows the studio theme, like every other workspace
   useDocumentAppearance(state.theme, 'font-lab');
@@ -199,7 +200,14 @@ function LabShell() {
             {ar ? entry.ar : entry.en}
           </button>
         ))}
-        <button type="button" className="fl-tabs-shortcuts" onClick={() => setShowShortcuts((value) => !value)} aria-pressed={showShortcuts} title={ar ? 'اختصارات' : 'Shortcuts'}>
+        <button
+          type="button"
+          className="fl-tabs-shortcuts"
+          onClick={() => setShowShortcuts((value) => !value)}
+          aria-pressed={showShortcuts}
+          aria-label={ar ? (showShortcuts ? 'إخفاء الاختصارات' : 'إظهار الاختصارات') : (showShortcuts ? 'Hide shortcuts' : 'Show shortcuts')}
+          title={ar ? 'اختصارات' : 'Shortcuts'}
+        >
           <Keyboard size={14} />
         </button>
       </nav>
