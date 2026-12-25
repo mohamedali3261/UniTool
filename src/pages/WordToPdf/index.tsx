@@ -203,20 +203,26 @@ export function WordToPdf({ lang }: Props) {
           </div>
         </aside>
 
-        <main className={cn(
-          'flex-1 flex flex-col min-h-0 overflow-hidden bg-[#0B0D10]',
-          mobileTab === 'preview' || mobileTab === 'export' ? 'flex' : 'hidden sm:flex',
-        )}>
+        <main
+          style={{ background: 'var(--tools-page, #0B0D10)' }}
+          className={cn(
+            'flex-1 flex flex-col min-h-0 overflow-hidden',
+            mobileTab === 'preview' || mobileTab === 'export' ? 'flex' : 'hidden sm:flex',
+          )}
+        >
           {!file ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
-              <div className="w-20 h-24 rounded-md bg-white/[0.04] border border-white/10 flex flex-col gap-2 p-3">
-                <span className="h-1.5 w-2/3 rounded bg-white/15" />
-                <span className="h-1 w-full rounded bg-white/10" />
-                <span className="h-1 w-full rounded bg-white/10" />
-                <span className="h-1 w-5/6 rounded bg-white/10" />
+              <div
+                className="w-20 h-24 rounded-md border flex flex-col gap-2 p-3"
+                style={{ background: 'var(--tools-surface, #171A20)', borderColor: 'var(--tools-line, rgba(255,255,255,0.1))' }}
+              >
+                <span className="h-1.5 w-2/3 rounded" style={{ background: 'var(--tools-line, rgba(255,255,255,0.15))' }} />
+                <span className="h-1 w-full rounded" style={{ background: 'var(--tools-line, rgba(255,255,255,0.1))' }} />
+                <span className="h-1 w-full rounded" style={{ background: 'var(--tools-line, rgba(255,255,255,0.1))' }} />
+                <span className="h-1 w-5/6 rounded" style={{ background: 'var(--tools-line, rgba(255,255,255,0.1))' }} />
               </div>
-              <p className="text-sm font-semibold text-gray-200">{ar ? 'لا يوجد مستند بعد' : 'No document yet'}</p>
-              <p className="text-xs text-gray-500 max-w-xs">{ar ? 'ارفع ملف .docx لترى معاينة الصفحة هنا قبل التحويل.' : 'Upload a .docx to see a page preview here before converting.'}</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--tools-ink, #e5e7eb)' }}>{ar ? 'لا يوجد مستند بعد' : 'No document yet'}</p>
+              <p className="text-xs max-w-xs" style={{ color: 'var(--tools-muted, #9ca3af)' }}>{ar ? 'ارفع ملف .docx لترى معاينة الصفحة هنا قبل التحويل.' : 'Upload a .docx to see a page preview here before converting.'}</p>
               <p className="flex items-center gap-1.5 text-[10px] text-gray-600"><Info size={11} />{ar ? 'تتم القراءة داخل متصفحك، ولا يُرفع الملف.' : 'Reading happens in your browser. Nothing is uploaded.'}</p>
             </div>
           ) : loading ? (
