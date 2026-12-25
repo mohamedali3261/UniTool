@@ -7,6 +7,7 @@ import {
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { cn } from '../../lib/utils';
 import type { FileHandoff } from '../../types/app';
+import { HowItWorks } from './components/HowItWorks';
 import { downloadBlob, downloadDataUrl, downloadText as downloadTextFile } from '../../utils/download';
 
 interface Props {
@@ -1774,8 +1775,8 @@ export function DocumentScanner({ lang, fileHandoff, onFileHandoffConsumed }: Pr
             {pages.length === 0 ? (
               <div className="h-full flex items-center justify-center">
                 <div className="text-center max-w-xs">
-                  <div className="w-16 h-16 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center mx-auto mb-4"><ScanLine size={26} className="text-teal-500/60" /></div>
-                  <p className="text-[11px] font-bold text-gray-300 mb-1">{lang === 'ar' ? 'ابدأ المسح' : 'Start scanning'}</p>
+                  <HowItWorks lang={lang} />
+                  <p className="text-[11px] font-bold text-gray-300 mb-1 mt-2">{lang === 'ar' ? 'ابدأ المسح' : 'Start scanning'}</p>
                   <p className="text-[9px] font-mono text-gray-600">{lang === 'ar' ? 'صوّر بالكاميرا أو ارفع صور المستندات' : 'Capture with camera or upload document photos'}</p>
                 </div>
               </div>
