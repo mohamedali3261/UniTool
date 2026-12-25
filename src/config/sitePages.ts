@@ -8,6 +8,8 @@ export const sitePages = [
   { href: "/app.html", ar: "الأدوات", en: "Tools" },
   { href: "/font-lab/", ar: "معمل الخطوط", en: "Font Lab" },
   { href: "/designcraft.html", ar: "مصمم الجرافيك", en: "Design Craft" },
+  { href: "/colors.html", ar: "استوديو الألوان", en: "Color Studio" },
+  { href: "/mohamed-ali.html", ar: "بروفايل محمد علي", en: "Mohamed Ali Portfolio" },
   { href: "/the-audio-reader.html", ar: "القارئ الصوتي", en: "Audio Reader" },
   { href: "/unitool-svg.html", ar: "UniTool SVG", en: "UniTool SVG" },
   { href: "/logo-designer/", ar: "مصمم الشعارات", en: "Logo Designer" },

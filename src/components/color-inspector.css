@@ -1,0 +1,7 @@
+.color-inspector{position:fixed;z-index:10000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);padding:7px 8px;border:1px solid var(--site-line,#d8ded8);border-radius:10px;background:var(--site-panel,#fff);color:var(--site-ink,#243d31);box-shadow:0 12px 35px #0003;font-family:"Inter",Tahoma,Arial,sans-serif;transform:translateX(-50%);pointer-events:auto}
+.color-inspector-swatch{display:block;flex:0 0 auto;width:22px;height:22px;border:1px solid #0002;border-radius:6px}
+.color-inspector code{direction:ltr;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;white-space:nowrap}
+.color-inspector button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:28px;padding:4px 7px;border:1px solid var(--site-line,#d8ded8);border-radius:6px;background:var(--site-raised,#f0f4ee);color:var(--site-ink,#243d31);font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer}
+.color-inspector button:hover{border-color:#438c6f;color:#24795e}
+html[dir="rtl"] .color-inspector{font-family:Tahoma,"Inter",Arial,sans-serif}
+@media(max-width:480px){.color-inspector{gap:5px;padding:6px}.color-inspector code{font-size:10px}.color-inspector button{padding:4px 5px;font-size:9px}}

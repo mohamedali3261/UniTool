@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Choose curated website palettes and test WCAG contrast with UniTool Color Studio." />
+    <meta name="theme-color" content="#0071e3" />
+    <title>UniTool — Color Studio</title>
+    <link rel="icon" href="/UniTool_logo.png?v=2" />
+    <script>
+      try {
+        var themeKeys = ["unitool.colors.theme.v1", "unitool.tools.theme.v1", "designcraft_theme_v1", "unitool.video.theme.v1"];
+        for (var themeIndex = 0; themeIndex < themeKeys.length; themeIndex += 1) {
+          var savedTheme = localStorage.getItem(themeKeys[themeIndex]);
+          if (savedTheme === "light" || savedTheme === "dark") { document.documentElement.dataset.siteTheme = savedTheme; break; }
+        }
+        if (localStorage.getItem("unitool-lang") === "ar") { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; }
+      } catch (error) { /* The app remains usable without storage. */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/pages/Colors/main.tsx"></script>
+  </body>
+</html>
