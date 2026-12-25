@@ -25,18 +25,35 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 62px;
-  height: 46px;
-  margin: -23px 0 0 -31px;
+  width: 96px;
+  height: 72px;
+  margin: -36px 0 0 -48px;
   border-radius: 8px;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  background: #111;
   opacity: 0;
   animation: ut-tile-move 6s ease-in-out infinite;
 }
-.ut-tile-a { background: linear-gradient(135deg, #34d399, #0d9488); }
-.ut-tile-b { background: linear-gradient(135deg, #f59e0b, #ef4444); }
-.ut-tile-c { background: linear-gradient(135deg, #60a5fa, #6366f1); }
+.ut-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ut-tile figcaption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #f9fafb;
+  font: 600 8px/1.2 ui-monospace, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .ut-page {
   position: absolute;
@@ -65,11 +82,12 @@
 }
 .ut-page-line:first-child { margin-top: 2px; }
 
-.ut-page-thumb {
+.ut-page-photo {
   display: block;
-  height: 40px;
+  width: 100%;
+  height: 46px;
+  object-fit: cover;
   border-radius: 4px;
-  background: linear-gradient(135deg, #34d399, #0d9488 55%, #6366f1);
 }
 
 .ut-badge {
