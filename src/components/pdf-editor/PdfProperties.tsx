@@ -150,7 +150,7 @@ export const PdfProperties: React.FC<Props> = ({
               <input type="range" min="0" max="360" value={selectedElement.rotation || 0}
                 onChange={(e) => onUpdateElement(selectedElement.id, { rotation: parseInt(e.target.value) })}
                 className="flex-1 h-1 bg-[#2D3139] rounded-lg appearance-none cursor-pointer accent-blue-500" />
-              <span className="text-[9px] font-mono text-blue-400 w-8 text-right">{selectedElement.rotation || 0}°</span>
+              <span className="text-[9px] font-mono text-blue-400 w-8 text-end">{selectedElement.rotation || 0}°</span>
             </div>
           </div>
 
@@ -160,7 +160,7 @@ export const PdfProperties: React.FC<Props> = ({
               <input type="range" min="0" max="1" step="0.01" value={selectedElement.opacity !== undefined ? selectedElement.opacity : 1}
                 onChange={(e) => onUpdateElement(selectedElement.id, { opacity: parseFloat(e.target.value) })}
                 className="flex-1 h-1 bg-[#2D3139] rounded-lg appearance-none cursor-pointer accent-blue-500" />
-              <span className="text-[9px] font-mono text-blue-400 w-8 text-right">{Math.round((selectedElement.opacity !== undefined ? selectedElement.opacity : 1) * 100)}%</span>
+              <span className="text-[9px] font-mono text-blue-400 w-8 text-end">{Math.round((selectedElement.opacity !== undefined ? selectedElement.opacity : 1) * 100)}%</span>
             </div>
           </div>
 

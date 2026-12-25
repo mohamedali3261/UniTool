@@ -271,7 +271,7 @@ export function OfficeCompressor({ t, lang }: Props) {
 
       <div className="flex flex-1 overflow-hidden">
         <aside className={cn(
-          "w-full sm:w-64 bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto",
+          "w-full sm:w-64 bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto",
           mobileTab === 'upload' || mobileTab === 'export' ? "flex" : "hidden sm:flex"
         )}>
           <div className={cn(mobileTab === 'upload' ? "block" : "hidden sm:block")}>
@@ -459,7 +459,7 @@ export function OfficeCompressor({ t, lang }: Props) {
                         )}
                       </div>
                       <div className={cn(
-                        "absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-all",
+                        "absolute top-1.5 end-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-all",
                         selectedIds.has(f.id) ? (f.keptOriginal ? "bg-red-500" : "bg-sky-500") : "bg-black/40 group-hover:bg-black/60"
                       )}>
                         {selectedIds.has(f.id) ? <CheckSquare size={12} className="text-white" /> : <Square size={12} className="text-white/60" />}
@@ -467,14 +467,14 @@ export function OfficeCompressor({ t, lang }: Props) {
                       {f.compressedBlob && (
                         <button
                           onClick={e => { e.stopPropagation(); downloadSingle(f); }}
-                          className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-sky-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                          className="absolute top-1.5 start-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-sky-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
                         >
                           <Download size={10} className="text-white" />
                         </button>
                       )}
                       <button
                         onClick={e => { e.stopPropagation(); removeFile(f.id); }}
-                        className="absolute top-8 left-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-red-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                        className="absolute top-8 start-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-red-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
                       >
                         <Trash2 size={9} className="text-white" />
                       </button>

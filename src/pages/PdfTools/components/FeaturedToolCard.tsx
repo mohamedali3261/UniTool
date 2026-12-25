@@ -16,7 +16,7 @@ export function FeaturedToolCard({ tool, lang, onNavigate }: Props) {
       animate={{ y: 0, opacity: 1 }}
       transition={{ delay: 0, type: 'spring', stiffness: 300, damping: 25 }}
       onClick={() => onNavigate(tool.id)}
-      className="group relative w-full text-left mb-3"
+      className="group relative w-full text-start mb-3"
     >
       <div className={cn(
         "relative rounded-2xl overflow-hidden transition-all duration-300 border",
@@ -25,7 +25,7 @@ export function FeaturedToolCard({ tool, lang, onNavigate }: Props) {
         "backdrop-blur-sm hover:shadow-xl", tool.glow,
         "hover:-translate-y-0.5"
       )}>
-        <div className="absolute -bottom-6 -left-6 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
+        <div className="absolute -bottom-6 -start-6 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
           <tool.icon size={140} className="text-white" />
         </div>
         <div className="relative z-10 p-5 sm:p-6 flex items-center gap-5">

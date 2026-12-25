@@ -10,6 +10,7 @@ import { PDF_PRESETS, type PresetId } from './utils/presets';
 import { UploadPanel } from './components/UploadPanel';
 import { ImageCard } from './components/ImageCard';
 import { SettingsPanel } from './components/SettingsPanel';
+import { HowItWorks } from './components/HowItWorks';
 import { downloadBlob } from '../../utils/download';
 
 interface Props {
@@ -410,9 +411,7 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
           {images.length === 0 ? (
             <div className="flex-1 flex items-center justify-center p-6">
               <div className="w-full max-w-md text-center">
-                <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-5">
-                  <FileText size={28} className="text-emerald-400" />
-                </div>
+                <HowItWorks lang={lang} />
                 <h2 className="text-base font-bold text-white mb-1">{ar ? 'لم تُضف أي صور بعد' : 'No images yet'}</h2>
                 <p className="text-xs text-gray-500 mb-6">{ar ? 'ابدأ بإحدى الطرق التالية' : 'Start with one of these'}</p>
                 <ol className="space-y-2 text-start mb-6">

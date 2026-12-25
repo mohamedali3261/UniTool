@@ -631,7 +631,7 @@ export function VideoToGif({ t, lang }: Props) {
 
       <div className="flex flex-1 overflow-hidden flex-col sm:flex-row">
         <aside className={cn(
-          "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
+          "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
           mobileTab === 'upload' ? "flex" : "hidden sm:flex"
         )}>
           {renderSettingsContent()}

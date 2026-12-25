@@ -830,7 +830,7 @@ export function VideoCutter({
 
               {/* Live Active Segment HUD Pill */}
               {activeSegmentAtCursor && (
-                <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                <div className="absolute top-3 start-3 end-3 flex items-center justify-between gap-2 pointer-events-none">
                   <span
                     className={cn(
                       'px-2.5 py-1 rounded-full text-[10px] font-mono font-bold backdrop-blur-md border',

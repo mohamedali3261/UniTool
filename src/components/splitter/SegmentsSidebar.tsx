@@ -54,7 +54,7 @@ export function SegmentsSidebar({
   lang,
 }: SegmentsSidebarProps) {
   return (
-    <div className="w-full lg:w-80 bg-[#0A0C0F] lg:border-l border-[#2D3139] flex flex-col shrink-0 flex-1 lg:flex-none">
+    <div className="w-full lg:w-80 bg-[#0A0C0F] lg:border-s border-[#2D3139] flex flex-col shrink-0 flex-1 lg:flex-none">
       {/* Header */}
       <div className="p-2.5 sm:p-4 border-b border-[#2D3139] bg-gradient-to-br from-[#14171C] to-[#0A0C0F]">
         <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">

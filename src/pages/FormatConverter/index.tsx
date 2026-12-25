@@ -337,7 +337,7 @@ export function FormatConverter({ t, lang, onNavigate }: Props) {
                       onChange={e => setQuality(Number(e.target.value))}
                       className="flex-1 h-1 accent-emerald-500"
                     />
-                    <span className="text-[9px] font-mono text-emerald-300 w-8 text-right">{quality}%</span>
+                    <span className="text-[9px] font-mono text-emerald-300 w-8 text-end">{quality}%</span>
                   </div>
                 )}
                 <div className="flex items-center gap-2 flex-wrap">

@@ -98,7 +98,7 @@ export function AudioWorkspace({
 
       {/* Sidebar Left: Queue */}
       <aside className={cn(
-        "w-full sm:w-72 bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 transition-all",
+        "w-full sm:w-72 bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 transition-all",
         activeTab === 'queue' ? "flex flex-1" : "hidden sm:flex"
       )}>
         <div className="p-3 border-b border-[#2D3139] flex flex-col gap-2 bg-[#1A1D23] sm:p-4">
@@ -245,7 +245,7 @@ export function AudioWorkspace({
 
       {/* Sidebar Right: Controls */}
       <aside className={cn(
-        "w-full sm:w-80 bg-[#14171C] border-l border-[#2D3139] flex flex-col shrink-0 transition-all",
+        "w-full sm:w-80 bg-[#14171C] border-s border-[#2D3139] flex flex-col shrink-0 transition-all",
         activeTab === 'settings' ? "flex flex-1" : "hidden lg:flex"
       )}>
         <SettingsPanel 

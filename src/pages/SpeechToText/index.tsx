@@ -528,7 +528,7 @@ export function SpeechToText({ t, lang }: SpeechToTextProps) {
                 ) : (
                   <div>
                     <p className="text-gray-200 whitespace-pre-wrap">{currentText}<span className="text-gray-500">{interimText}</span></p>
-                    {!interimText && <span className="inline-block w-1.5 h-3.5 bg-emerald-500 animate-pulse ml-0.5 align-middle" />}
+                    {!interimText && <span className="inline-block w-1.5 h-3.5 bg-emerald-500 animate-pulse ms-0.5 align-middle" />}
                   </div>
                 )}
               </div>
@@ -537,7 +537,7 @@ export function SpeechToText({ t, lang }: SpeechToTextProps) {
                 ref={textareaRef}
                 value={editingText}
                 onChange={handleTextEdit}
-                className={`flex-1 bg-transparent p-3 font-mono text-xs leading-relaxed text-gray-200 resize-none outline-none placeholder:text-gray-600 ${paused ? 'border-l-2 border-yellow-500/50' : ''}`}
+                className={`flex-1 bg-transparent p-3 font-mono text-xs leading-relaxed text-gray-200 resize-none outline-none placeholder:text-gray-600 ${paused ? 'border-s-2 border-yellow-500/50' : ''}`}
                 placeholder={lang === 'ar' ? 'سيظهر النص هنا...' : 'Transcript will appear here...'}
                 dir="auto"
               />
@@ -615,7 +615,7 @@ export function SpeechToText({ t, lang }: SpeechToTextProps) {
         </div>
 
         {/* Right: Controls */}
-        <div className={`lg:w-72 border-t lg:border-t-0 lg:border-l border-[#2D3139] bg-[#14171C] flex-col overflow-y-auto ${mobileTab === 'controls' ? 'flex' : 'hidden'} lg:flex`}>
+        <div className={`lg:w-72 border-t lg:border-t-0 lg:border-s border-[#2D3139] bg-[#14171C] flex-col overflow-y-auto ${mobileTab === 'controls' ? 'flex' : 'hidden'} lg:flex`}>
           <div className="flex-1 p-2 sm:p-3 space-y-2 sm:space-y-3">
 
             {/* Support Warning */}
@@ -698,7 +698,7 @@ export function SpeechToText({ t, lang }: SpeechToTextProps) {
               >
                 <div className={cn(
                   "absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all",
-                  punctuationEnabled ? "left-[18px]" : "left-0.5"
+                  punctuationEnabled ? "start-[18px]" : "start-0.5"
                 )} />
               </button>
             </div>

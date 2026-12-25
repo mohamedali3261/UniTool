@@ -676,7 +676,7 @@ export function AudioSplitter({ t, lang }: AudioSplitterProps) {
               <ListMusic size={14} />
               {lang === 'ar' ? 'مقاطع' : 'Segments'}
               {segments.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded text-[8px] font-bold">{segments.length}</span>
+                <span className="ms-1 px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded text-[8px] font-bold">{segments.length}</span>
               )}
             </button>
           </div>

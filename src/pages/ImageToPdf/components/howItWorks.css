@@ -1,0 +1,146 @@
+/* Images → PDF explainer motion graphic. Loop length: 6s.
+   --dir is 1 for LTR and -1 for RTL; --sx/--sy are each tile's start offset. */
+
+.ut-how {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ut-how-stage {
+  position: relative;
+  width: 100%;
+  height: 170px;
+  border-radius: 1rem;
+  background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.12), transparent 70%), #0F1115;
+  border: 1px solid #2D3139;
+  overflow: hidden;
+}
+
+.ut-tile {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62px;
+  height: 46px;
+  margin: -23px 0 0 -31px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  animation: ut-tile-move 6s ease-in-out infinite;
+}
+.ut-tile-a { background: linear-gradient(135deg, #34d399, #0d9488); }
+.ut-tile-b { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+.ut-tile-c { background: linear-gradient(135deg, #60a5fa, #6366f1); }
+
+.ut-page {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 128px;
+  margin: -64px 0 0 -48px;
+  padding: 14px 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  opacity: 0;
+  animation: ut-page-in 6s ease-out infinite;
+}
+
+.ut-page-line {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: #cbd5e1;
+  align-self: flex-start;
+}
+.ut-page-line:first-child { margin-top: 2px; }
+
+.ut-page-thumb {
+  display: block;
+  height: 40px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #34d399, #0d9488 55%, #6366f1);
+}
+
+.ut-badge {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-end: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font: 700 11px/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  animation: ut-badge-pop 6s ease-out infinite;
+}
+
+.ut-how-captions {
+  position: relative;
+  height: 20px;
+  width: 100%;
+  text-align: center;
+}
+
+.ut-cap {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d1d5db;
+  opacity: 0;
+  animation: ut-cap 6s ease-in-out infinite;
+}
+.ut-cap-0 { animation-delay: 0s; }
+.ut-cap-1 { animation-delay: -4s; } /* visible ~2.4-3.7s */
+.ut-cap-2 { animation-delay: -2s; } /* visible ~4.4-5.7s */
+
+@keyframes ut-tile-move {
+  0%   { opacity: 0; transform: translate(calc(var(--dir) * var(--sx)), var(--sy)) scale(0.9); }
+  18%  { opacity: 1; transform: translate(0, 0) scale(1); }
+  40%  { opacity: 1; transform: translate(0, 0) scale(1); }
+  50%  { opacity: 0; transform: translate(0, 0) scale(0.1); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.1); }
+}
+
+@keyframes ut-page-in {
+  0%   { opacity: 0; transform: scale(0.9); }
+  48%  { opacity: 0; transform: scale(0.9); }
+  56%  { opacity: 1; transform: scale(1.03); }
+  62%  { opacity: 1; transform: scale(1); }
+  90%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes ut-badge-pop {
+  0%, 62%  { opacity: 0; transform: scale(0.4); }
+  70%      { opacity: 1; transform: scale(1.15); }
+  76%, 90% { opacity: 1; transform: scale(1); }
+  100%     { opacity: 0; transform: scale(1); }
+}
+
+@keyframes ut-cap {
+  0%, 33%  { opacity: 0; }
+  6%, 28%  { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ut-how * { animation: none !important; }
+  .ut-page { opacity: 1; }
+  .ut-badge { opacity: 1; }
+  .ut-cap-0 { opacity: 1; }
+  .ut-cap-1, .ut-cap-2 { display: none; }
+}

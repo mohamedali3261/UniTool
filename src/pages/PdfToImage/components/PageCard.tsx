@@ -29,13 +29,13 @@ export function PageCard({ page, selected, lang, onToggle, onRemove, onDownload,
         className="w-full h-auto"
         draggable={false}
       />
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
+      <div className="absolute bottom-0 start-0 end-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
         <span className="text-[8px] font-mono text-white truncate block leading-tight">
           {page.name}
         </span>
       </div>
       <div className={cn(
-        "absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-all",
+        "absolute top-1.5 end-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-all",
         selected
           ? "bg-orange-500"
           : "bg-black/40 group-hover:bg-black/60"
@@ -47,7 +47,7 @@ export function PageCard({ page, selected, lang, onToggle, onRemove, onDownload,
         )}
       </div>
 
-      <div className="absolute top-1.5 left-1.5 flex flex-col gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-all">
+      <div className="absolute top-1.5 start-1.5 flex flex-col gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-all">
         <button
           onClick={e => { e.stopPropagation(); onCrop(); }}
           className="w-5 h-5 rounded-full bg-black/40 hover:bg-orange-500 flex items-center justify-center transition-all"
@@ -72,7 +72,7 @@ export function PageCard({ page, selected, lang, onToggle, onRemove, onDownload,
       </div>
 
       {page.originalDataUrl && (
-        <div className="absolute bottom-7 right-1.5 px-1 py-0.5 rounded bg-orange-500/90 text-[7px] font-mono text-white">
+        <div className="absolute bottom-7 end-1.5 px-1 py-0.5 rounded bg-orange-500/90 text-[7px] font-mono text-white">
           {lang === 'ar' ? 'مقصوص' : 'Cropped'}
         </div>
       )}

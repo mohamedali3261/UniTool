@@ -29,7 +29,7 @@ export function Header({ lang, fileCount, mobileTab, onTabChange }: Props) {
             mobileTab === tab ? 'text-white border-b-2 border-emerald-500' : 'text-gray-500'
           )}>
             {tab === 'upload' ? (lang === 'ar' ? 'رفع' : 'Upload') : tab === 'files' ? (lang === 'ar' ? 'الملفات' : 'Files') : (lang === 'ar' ? 'دمج' : 'Merge')}
-            {tab === 'files' && fileCount > 0 && <span className="ml-1 text-emerald-400">({fileCount})</span>}
+            {tab === 'files' && fileCount > 0 && <span className="ms-1 text-emerald-400">({fileCount})</span>}
           </button>
         ))}
       </div>

@@ -16,10 +16,10 @@ export function ToolCard({ tool, lang, onNavigate, delay }: Props) {
       animate={{ y: 0, opacity: 1 }}
       transition={{ delay, type: 'spring', stiffness: 300, damping: 25 }}
       onClick={() => onNavigate(tool.id)}
-      className="group relative text-left"
+      className="group relative text-start"
     >
       <div className={cn("relative rounded-2xl overflow-hidden transition-all duration-300 border h-full", tool.border, "bg-gradient-to-br", tool.color, "backdrop-blur-sm hover:shadow-xl", tool.glow, "hover:-translate-y-0.5")}>
-        <div className="absolute -bottom-4 -left-4 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity"><tool.icon size={80} className="text-white" /></div>
+        <div className="absolute -bottom-4 -start-4 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity"><tool.icon size={80} className="text-white" /></div>
         <div className="relative z-10 p-4 flex items-center gap-3">
           <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 shadow-lg", tool.iconBg)}><tool.icon size={20} className="text-white" /></div>
           <div className="flex-1 min-w-0">

@@ -223,7 +223,7 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
 
       <div className="flex flex-1 overflow-hidden">
         <aside className={cn(
-          "w-full sm:w-64 bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto",
+          "w-full sm:w-64 bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto",
           mobileTab === 'upload' || mobileTab === 'export' ? "flex" : "hidden sm:flex"
         )}>
           <div className={cn(mobileTab === 'upload' ? "block" : "hidden sm:block")}>
