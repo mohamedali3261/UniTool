@@ -1,5 +1,6 @@
 import { Download, FileText, FileDown, ScanText } from 'lucide-react';
 import type { PdfPage } from '../types';
+import { HowItWorks } from './HowItWorks';
 
 interface Props {
   lang: 'ar' | 'en';
@@ -14,14 +15,17 @@ export function PagesPreview({ lang, pages, loading, resultBlob, resultName, onD
   const ar = lang === 'ar';
   if (pages.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center space-y-2">
-          <FileText size={32} className="text-gray-700 mx-auto" />
-          <p className="text-[10px] text-gray-600 font-mono">
-            {loading
-              ? (ar ? 'جاري تحليل ملف PDF...' : 'Analyzing PDF...')
-              : (ar ? 'ارفع ملف PDF للبدء' : 'Upload a PDF to get started')}
-          </p>
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-md text-center">
+          {loading ? (
+            <p className="text-[10px] text-gray-500 font-mono">{ar ? 'جاري تحليل ملف PDF...' : 'Analyzing PDF...'}</p>
+          ) : (
+            <>
+              <HowItWorks lang={lang} />
+              <h2 className="text-base font-bold text-white mb-1">{ar ? 'لم تُضف ملفًا بعد' : 'No file yet'}</h2>
+              <p className="text-xs text-gray-500">{ar ? 'ارفع ملف PDF للبدء' : 'Upload a PDF to get started'}</p>
+            </>
+          )}
         </div>
       </div>
     );
