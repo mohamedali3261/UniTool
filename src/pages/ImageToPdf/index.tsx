@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, ImagePlus, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { FileHandoff } from '../../types/app';
 import { ImageCropModal } from '../../components/image-crop/ImageCropModal';
 import type { CropResult } from '../../components/image-crop/ImageCropModal';
 import type { ImageItem, PdfSettings, SettingsSnapshot } from './types';
-import { buildPdf, safeFileName } from './utils/pdf';
+import { buildPdf, safeFileName, formatBytes } from './utils/pdf';
+import { PDF_PRESETS, type PresetId } from './utils/presets';
 import { UploadPanel } from './components/UploadPanel';
 import { ImageCard } from './components/ImageCard';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -19,6 +20,7 @@ interface Props {
 }
 
 const SETTINGS_KEY = 'unitool-img2pdf-settings';
+const MAX_IMAGES = 300;
 
 const DEFAULT_SETTINGS: PdfSettings = {
   pageSize: 'fit',
@@ -37,6 +39,7 @@ const DEFAULT_SETTINGS: PdfSettings = {
 };
 
 export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) {
+  const ar = lang === 'ar';
   const [images, setImages] = useState<ImageItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -46,18 +49,29 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
   const [dragOver, setDragOver] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [settings, setSettings] = useState<PdfSettings>(DEFAULT_SETTINGS);
+  const [presetId, setPresetId] = useState<PresetId | null>(null);
+  const [lastOutputBytes, setLastOutputBytes] = useState<number | null>(null);
   const [mobileTab, setMobileTab] = useState<'upload' | 'images' | 'export'>('upload');
   const [cropTarget, setCropTarget] = useState<ImageItem | null>(null);
 
   const idRef = useRef(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastHandoffId = useRef<number | null>(null);
-  const dropRef = useRef<HTMLDivElement>(null);
 
+  // Manual edits detach the active preset so the highlight stays honest.
   const updateSettings = useCallback((patch: Partial<PdfSettings>) => {
     setSettings(prev => ({ ...prev, ...patch }));
+    setPresetId(null);
   }, []);
 
+  const applyPreset = (id: PresetId) => {
+    const preset = PDF_PRESETS.find(p => p.id === id);
+    if (!preset) return;
+    setSettings(prev => ({ ...prev, ...preset.patch }));
+    setPresetId(id);
+  };
+
+  // Restore saved settings once.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(SETTINGS_KEY);
@@ -75,9 +89,9 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
       if (s.bgColor) patch.bgColor = s.bgColor;
       if (typeof s.showPageNumbers === 'boolean') patch.showPageNumbers = s.showPageNumbers;
       if (s.fileName) patch.fileName = s.fileName;
-      updateSettings(patch);
-    } catch { /* ignore */ }
-  }, [updateSettings]);
+      setSettings(prev => ({ ...prev, ...patch }));
+    } catch { /* ignore corrupt settings */ }
+  }, []);
 
   useEffect(() => {
     try {
@@ -132,25 +146,25 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
     const withExt = files.filter(f => !f.type.startsWith('image/') && /\.(png|jpe?g|webp|bmp|gif|avif)$/i.test(f.name));
     const all = [...valid, ...withExt];
     if (all.length === 0) {
-      setError(lang === 'ar' ? 'لم يتم العثور على صور صالحة (PNG/JPG/WEBP/BMP/GIF)' : 'No valid images found (PNG/JPG/WEBP/BMP/GIF)');
+      setError(ar ? 'لم يتم العثور على صور صالحة (PNG، JPG، WEBP، BMP، GIF)' : 'No valid images found (PNG, JPG, WEBP, BMP, GIF)');
       return;
     }
-    if (images.length + all.length > 300) {
-      setError(lang === 'ar' ? 'الحد الأقصى 300 صورة' : 'Max 300 images');
+    if (images.length + all.length > MAX_IMAGES) {
+      setError(ar ? `الحد الأقصى ${MAX_IMAGES} صورة` : `Max ${MAX_IMAGES} images`);
       return;
     }
     setError(null);
     setLoading(true);
     try {
       const newImages: ImageItem[] = [];
-      for (const f of all.slice(0, 300 - images.length)) {
+      for (const f of all.slice(0, MAX_IMAGES - images.length)) {
         try {
           const item = await loadImage(f);
           newImages.push({ ...item, id: idRef.current++ });
-        } catch { /* skip corrupt */ }
+        } catch { /* skip corrupt file */ }
       }
       if (newImages.length === 0) {
-        setError(lang === 'ar' ? 'تعذر قراءة الصور' : 'Could not read images');
+        setError(ar ? 'تعذّر قراءة الصور' : 'Could not read the images');
       } else {
         setImages(prev => [...prev, ...newImages]);
         setMobileTab('images');
@@ -158,7 +172,7 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
     } finally {
       setLoading(false);
     }
-  }, [lang, images.length]);
+  }, [ar, images.length]);
 
   const handleFiles = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) void importFiles(Array.from(e.target.files));
@@ -203,13 +217,15 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
     setImages(prev => prev.map(i => i.id === id ? { ...i, rotation: (i.rotation + 90) % 360 } : i));
   };
 
+  const rotateAll = () => setImages(prev => prev.map(i => ({ ...i, rotation: (i.rotation + 90) % 360 })));
+
   const renameImage = (id: number, name: string) => {
     setImages(prev => prev.map(i => i.id === id ? { ...i, name } : i));
   };
 
-  const clearAll = () => { setImages([]); setError(null); };
+  const clearAll = () => { setImages([]); setError(null); setLastOutputBytes(null); };
   const reverseOrder = () => setImages(prev => [...prev].reverse());
-  const sortByName = () => setImages(prev => [...prev].sort((a, b) => a.name.localeCompare(b.name, lang === 'ar' ? 'ar' : 'en')));
+  const sortByName = () => setImages(prev => [...prev].sort((a, b) => a.name.localeCompare(b.name, ar ? 'ar' : 'en', { numeric: true })));
 
   const moveImage = (index: number, direction: 'up' | 'down') => {
     setImages(prev => {
@@ -233,8 +249,6 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
     });
     setDragIndex(index);
   };
-
-  const openCrop = (image: ImageItem) => setCropTarget(image);
 
   const applyCrop = (result: CropResult) => {
     if (!cropTarget) return;
@@ -274,6 +288,7 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
       const bytes = await buildPdf(images, settings, setProgress);
       setProgress(100);
       const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });
+      setLastOutputBytes(blob.size);
       if (mode === 'preview') {
         const url = URL.createObjectURL(blob);
         window.open(url, '_blank');
@@ -281,48 +296,68 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
       } else {
         downloadBlob(blob, safeFileName(settings.fileName));
       }
-      setSuccess(lang === 'ar' ? `تم إنشاء PDF بنجاح (${images.length} صورة)` : `PDF created (${images.length} images)`);
+      setSuccess(ar
+        ? `تم إنشاء PDF بنجاح (${images.length} صورة، ${formatBytes(blob.size)})`
+        : `PDF created (${images.length} images, ${formatBytes(blob.size)})`);
     } catch (err) {
       console.error(err);
-      setError(lang === 'ar' ? 'فشل إنشاء PDF — جرّب تقليل الجودة أو عدد الصور' : 'Failed to generate PDF — try lower quality or fewer images');
+      setError(ar
+        ? 'فشل إنشاء الملف. جرّب تقليل جودة الصور أو عدد الصور'
+        : 'Could not create the PDF. Try lowering the quality or using fewer images');
     } finally {
       setGenerating(false);
       setProgress(0);
     }
   };
 
+  // Ctrl/Cmd + Enter exports the PDF.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        void generatePdf('download');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   const totalBytes = images.reduce((sum, i) => sum + (i.sizeBytes || 0), 0);
+  const pageCount = Math.ceil(images.length / settings.imagesPerPage);
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden" ref={dropRef}
+    <div
+      className="relative flex flex-col flex-1 overflow-hidden"
       onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-      onDragLeave={() => setDragOver(false)}
+      onDragLeave={e => { if (e.currentTarget === e.target) setDragOver(false); }}
       onDrop={e => { e.preventDefault(); setDragOver(false); const f = Array.from(e.dataTransfer.files || []); if (f.length) void importFiles(f); }}
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-[#0F1115]/50 shrink-0 sm:px-4 sm:py-3">
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 sm:w-8 sm:h-8">
-          <FileText size={14} className="text-white" />
+      <header className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06] bg-[#0F1115]/60 shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <FileText size={17} className="text-white" />
         </div>
-        <div className="flex-1">
-          <h1 className="text-xs font-bold text-white sm:text-sm">{lang === 'ar' ? 'صور لـ PDF' : 'Image to PDF'}</h1>
-          <p className="text-[8px] text-gray-500 font-mono sm:text-[9px]">{lang === 'ar' ? 'اسحب الصور هنا أو الصق (Ctrl+V) — رتّب، دوّر، خصّص ثم صدّر' : 'Drop images or paste (Ctrl+V) — arrange, rotate, customize, export'}</p>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-sm font-bold text-white sm:text-base">{ar ? 'صور إلى PDF' : 'Images to PDF'}</h1>
+          <p className="text-[11px] text-gray-500 truncate">
+            {ar ? 'ارفع الصور، رتّبها، اختر قالبًا، ثم صدّر ملف PDF واحدًا' : 'Upload images, arrange them, pick a preset, then export a single PDF'}
+          </p>
         </div>
         {images.length > 0 && (
-          <span className="text-[9px] font-mono text-gray-400 bg-white/5 border border-white/10 rounded-full px-2.5 py-1">
-            {images.length} 🖼️ · {images.reduce((s, i) => s + i.sizeBytes, 0) > 0 ? `${Math.round(totalBytes / 1024)} KB` : '0 B'}
+          <span className="hidden sm:inline-flex text-[11px] font-mono text-gray-300 bg-white/5 border border-white/10 rounded-full px-3 py-1">
+            {images.length} {ar ? 'صورة' : 'images'} · {pageCount} {ar ? 'صفحة' : 'pages'} · {formatBytes(totalBytes)}
           </span>
         )}
-      </div>
+      </header>
 
       <div className="flex border-b border-[#2D3139] bg-[#14171C] sm:hidden shrink-0">
         {[
-          { id: 'upload', label: lang === 'ar' ? 'رفع' : 'Upload' },
-          { id: 'images', label: lang === 'ar' ? `صور (${images.length})` : `Images (${images.length})` },
-          { id: 'export', label: lang === 'ar' ? 'تصدير' : 'Export' },
+          { id: 'upload', label: ar ? '1 · رفع' : '1 · Upload' },
+          { id: 'images', label: ar ? `2 · الصور (${images.length})` : `2 · Images (${images.length})` },
+          { id: 'export', label: ar ? '3 · الإعدادات' : '3 · Settings' },
         ].map(tab => (
-          <button key={tab.id} onClick={() => setMobileTab(tab.id as any)}
-            className={cn("flex-1 py-2.5 font-mono text-[7px] uppercase tracking-widest transition-colors",
-              mobileTab === tab.id ? "text-emerald-500 bg-[#1A1D23]" : "text-gray-500")}>
+          <button key={tab.id} type="button" onClick={() => setMobileTab(tab.id as typeof mobileTab)}
+            className={cn('flex-1 py-3 text-xs font-semibold transition-colors',
+              mobileTab === tab.id ? 'text-emerald-400 bg-[#1A1D23] border-b-2 border-emerald-500' : 'text-gray-500')}>
             {tab.label}
           </button>
         ))}
@@ -330,13 +365,14 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
 
       {dragOver && (
         <div className="absolute inset-0 z-50 bg-emerald-600/10 backdrop-blur-sm border-2 border-dashed border-emerald-500 m-3 rounded-2xl flex items-center justify-center pointer-events-none">
-          <p className="text-emerald-400 font-bold text-sm">{lang === 'ar' ? 'أفلت الصور هنا 📥' : 'Drop images here 📥'}</p>
+          <p className="text-emerald-300 font-bold text-base flex items-center gap-2"><ImagePlus size={18} />{ar ? 'أفلت الصور هنا' : 'Drop images here'}</p>
         </div>
       )}
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className={cn("w-full sm:w-80 bg-[#14171C] border-r border-[#2D3139] flex-col shrink-0 overflow-y-auto", mobileTab === 'upload' || mobileTab === 'export' ? "flex" : "hidden sm:flex")}>
-          <div className={cn(mobileTab === 'upload' ? "block" : "hidden sm:block")}>
+        <aside className={cn('w-full sm:w-[340px] bg-[#14171C] border-e border-[#2D3139] flex-col shrink-0 overflow-y-auto',
+          mobileTab === 'upload' || mobileTab === 'export' ? 'flex' : 'hidden sm:flex')}>
+          <div className={cn(mobileTab === 'upload' ? 'block' : 'hidden sm:block')}>
             <UploadPanel
               lang={lang}
               imageCount={images.length}
@@ -347,18 +383,21 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
               onFiles={handleFiles}
               onReverse={reverseOrder}
               onSortByName={sortByName}
+              onRotateAll={rotateAll}
               onClearAll={clearAll}
               fileInputRef={fileInputRef}
             />
           </div>
-
-          <div className={cn("flex-col flex-1", mobileTab === 'export' ? "flex" : "hidden sm:flex")}>
+          <div className={cn('flex-1', mobileTab === 'export' ? 'block' : 'hidden sm:block')}>
             <SettingsPanel
               lang={lang}
               settings={settings}
               onChange={updateSettings}
+              presetId={presetId}
+              onPreset={applyPreset}
               imageCount={images.length}
               totalBytes={totalBytes}
+              lastOutputBytes={lastOutputBytes}
               generating={generating}
               progress={progress}
               onDownload={() => generatePdf('download')}
@@ -367,30 +406,47 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
           </div>
         </aside>
 
-        <section className={cn("flex-1 overflow-y-auto bg-[#0A0C0F]", mobileTab === 'images' ? "flex flex-col" : "hidden sm:flex sm:flex-col")}>
+        <section className={cn('flex-1 overflow-y-auto bg-[#0A0C0F]', mobileTab === 'images' ? 'flex flex-col' : 'hidden sm:flex sm:flex-col')}>
           {images.length === 0 ? (
             <div className="flex-1 flex items-center justify-center p-6">
-              <div className="text-center max-w-xs">
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
-                  <FileText size={26} className="text-emerald-500/60" />
+              <div className="w-full max-w-md text-center">
+                <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-5">
+                  <FileText size={28} className="text-emerald-400" />
                 </div>
-                <p className="text-[11px] font-bold text-gray-300 mb-1">{lang === 'ar' ? 'اسحب الصور هنا' : 'Drop images here'}</p>
-                <p className="text-[9px] font-mono text-gray-600 leading-relaxed">{lang === 'ar' ? 'أو الصق من الحافظة (Ctrl+V) — يمكنك إعادة الترتيب بالسحب' : 'Or paste from clipboard (Ctrl+V) — drag to reorder'}</p>
-                <button onClick={() => fileInputRef.current?.click()} className="mt-4 px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-[10px] font-mono font-bold hover:bg-emerald-500 transition-all">
-                  {lang === 'ar' ? '📁 اختر صور' : '📁 Browse images'}
+                <h2 className="text-base font-bold text-white mb-1">{ar ? 'لم تُضف أي صور بعد' : 'No images yet'}</h2>
+                <p className="text-xs text-gray-500 mb-6">{ar ? 'ابدأ بإحدى الطرق التالية' : 'Start with one of these'}</p>
+                <ol className="space-y-2 text-start mb-6">
+                  {[
+                    { t: ar ? 'اختر الصور أو اسحبها إلى الصفحة' : 'Choose images or drag them onto the page' },
+                    { t: ar ? 'رتّبها بالسحب، ودوّرها، أو قصّها' : 'Reorder by dragging, then rotate or crop' },
+                    { t: ar ? 'اختر قالبًا ثم اضغط تحميل PDF' : 'Pick a preset and press Download PDF' },
+                  ].map((s, i) => (
+                    <li key={i} className="flex items-center gap-3 bg-[#0F1115] border border-[#2D3139] rounded-lg px-3 py-2.5">
+                      <span className="w-6 h-6 shrink-0 rounded-full bg-emerald-600/20 text-emerald-400 text-xs font-bold flex items-center justify-center">{i + 1}</span>
+                      <span className="text-xs text-gray-300">{s.t}</span>
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-5 h-10 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-500/20">
+                  <ImagePlus size={14} />{ar ? 'اختر صور' : 'Choose images'}
                 </button>
+                <p className="text-[10px] text-gray-600 mt-4">{ar ? 'يمكنك اللصق بـ Ctrl+V أيضًا' : 'You can also paste with Ctrl+V'}</p>
               </div>
             </div>
           ) : (
-            <div className="p-3 sm:p-4">
-              <div className="flex items-center gap-2 mb-3 text-[9px] font-mono text-gray-500 flex-wrap">
-                <span>{images.length} {lang === 'ar' ? 'صورة' : 'images'}</span>
-                <span className="text-gray-700">|</span>
-                <span className="text-emerald-400/70">{settings.pageSize.toUpperCase()} · {settings.imagesPerPage}/{lang === 'ar' ? 'صفحة' : 'page'} · {settings.fitMode}</span>
-                <span className="text-gray-700">|</span>
-                <span className="text-gray-600">{lang === 'ar' ? 'اسحب لإعادة الترتيب' : 'drag to reorder'}</span>
+            <div className="p-4 sm:p-5">
+              <div className="flex items-center gap-2 mb-4 text-[11px] text-gray-400 flex-wrap">
+                <span className="font-semibold text-gray-200">{images.length} {ar ? 'صورة' : 'images'}</span>
+                <span className="text-gray-700">·</span>
+                <span className="text-emerald-400/80 font-mono">
+                  {settings.pageSize === 'fit' && settings.imagesPerPage === 1 ? (ar ? 'تلقائي' : 'Auto') : settings.pageSize.toUpperCase()}
+                  {' · '}{settings.imagesPerPage}/{ar ? 'صفحة' : 'page'}
+                </span>
+                <span className="text-gray-700">·</span>
+                <span className="text-gray-500">{ar ? 'اسحب لإعادة الترتيب' : 'Drag to reorder'}</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-3">
                 {images.map((img, index) => (
                   <ImageCard
                     key={img.id}
@@ -401,7 +457,7 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
                     bgColor={settings.bgColor}
                     grayscale={settings.grayscale}
                     isDragging={dragIndex === index}
-                    onCrop={() => openCrop(img)}
+                    onCrop={() => setCropTarget(img)}
                     onRotate={() => rotateImage(img.id)}
                     onDuplicate={() => duplicateImage(img.id)}
                     onRemove={() => removeImage(img.id)}

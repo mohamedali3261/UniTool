@@ -94,12 +94,15 @@ export const buildPdf = async (
     const fSwap = first.rotation === 90 || first.rotation === 270;
     const fw = fSwap ? first.height : first.width;
     const fh = fSwap ? first.width : first.height;
-    const { width: pageW, height: pageH } = getPageSize(settings.pageSize, settings.orientation, fw, fh, settings.margin);
+    // "Fit" only makes sense for one image per page; multi-image pages use A4.
+    const effectiveSize: PageSizeKey = settings.pageSize === 'fit' && perPage > 1 ? 'a4' : settings.pageSize;
+    const { width: pageW, height: pageH } = getPageSize(effectiveSize, settings.orientation, fw, fh, settings.margin);
     const page = pdfDoc.addPage([pageW, pageH]);
     pageCounter++;
     page.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: hexToPdfRgb(settings.bgColor) });
 
-    const cols = perPage === 1 ? 1 : 2;
+    // 1 per page: single cell. 2 per page: stacked vertically. 4 per page: 2x2 grid.
+    const cols = perPage === 4 ? 2 : 1;
     const rows = perPage === 1 ? 1 : 2;
     const gap = Math.min(settings.margin, 24);
     const cellW = (pageW - settings.margin * 2 - gap * (cols - 1)) / cols;
