@@ -20,10 +20,10 @@ export function UploadPanel({ lang, hasPages, loading, error, dragOver, onFiles,
     <div className="p-4 border-b border-[#2D3139] space-y-3">
       <label className={cn(
         'flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center bg-[#0F1115]',
-        dragOver ? 'border-orange-400 bg-orange-500/10' : hasPages ? 'border-orange-500/30 hover:border-orange-500/60' : 'border-orange-500/40 hover:border-orange-400',
+        dragOver ? 'border-emerald-400 bg-emerald-500/10' : hasPages ? 'border-emerald-500/30 hover:border-emerald-500/60' : 'border-emerald-500/40 hover:border-emerald-400',
       )}>
-        <span className="w-10 h-10 rounded-full bg-orange-500/15 flex items-center justify-center">
-          <ImagePlus size={20} className="text-orange-400" />
+        <span className="w-10 h-10 rounded-full bg-emerald-500/15 flex items-center justify-center">
+          <ImagePlus size={20} className="text-emerald-400" />
         </span>
         <span className="text-sm font-semibold text-gray-100">
           {hasPages ? (ar ? 'أضف ملفات أخرى' : 'Add more files') : (ar ? 'اختر ملف PDF أو صورًا' : 'Choose a PDF or images')}

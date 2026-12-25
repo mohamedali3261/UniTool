@@ -591,7 +591,7 @@ export function SpeechToText({ t, lang }: SpeechToTextProps) {
                 className={cn(
                   "flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-all font-bold text-[10px] uppercase tracking-wider shadow-lg",
                   isListening
-                    ? "bg-gradient-to-r from-yellow-600 to-orange-600 text-white shadow-yellow-500/20"
+                    ? "bg-gradient-to-r from-yellow-600 to-emerald-600 text-white shadow-yellow-500/20"
                     : paused
                       ? "bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-green-500/20"
                       : "bg-gradient-to-r from-emerald-600 to-blue-600 text-white shadow-emerald-500/20",
@@ -637,7 +637,7 @@ export function SpeechToText({ t, lang }: SpeechToTextProps) {
               className={cn(
                 "w-full flex items-center justify-center gap-2 py-2.5 sm:py-4 rounded-lg transition-all font-bold text-[10px] sm:text-xs uppercase tracking-wider shadow-lg",
                 isListening
-                  ? "bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 text-white shadow-yellow-500/30"
+                  ? "bg-gradient-to-r from-yellow-600 to-emerald-600 hover:from-yellow-500 hover:to-emerald-500 text-white shadow-yellow-500/30"
                   : paused
                     ? "bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white shadow-green-500/30"
                     : "bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white shadow-emerald-500/30",

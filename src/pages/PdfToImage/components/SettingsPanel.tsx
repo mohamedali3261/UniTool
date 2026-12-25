@@ -27,14 +27,14 @@ interface Props {
   onSendToTool: (target: FileHandoffTarget) => void;
 }
 
-const inputCls = 'w-full bg-[#14171C] border border-[#2D3139] rounded-lg px-3 py-2 text-xs text-white placeholder:text-gray-600 focus:border-orange-500/60 outline-none transition-colors';
+const inputCls = 'w-full bg-[#14171C] border border-[#2D3139] rounded-lg px-3 py-2 text-xs text-white placeholder:text-gray-600 focus:border-emerald-500/60 outline-none transition-colors';
 
 function Section({ step, title, icon: Icon, children }: { step: number; title: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
     <section className="bg-[#0F1115] border border-[#2D3139] rounded-xl p-4 space-y-3">
       <h3 className="text-xs font-semibold text-gray-100 flex items-center gap-2">
-        <span className="w-5 h-5 rounded-full bg-orange-600/20 text-orange-400 text-[10px] font-mono flex items-center justify-center">{step}</span>
-        <Icon size={13} className="text-orange-500" />
+        <span className="w-5 h-5 rounded-full bg-emerald-600/20 text-emerald-400 text-[10px] font-mono flex items-center justify-center">{step}</span>
+        <Icon size={13} className="text-emerald-500" />
         {title}
       </h3>
       {children}
@@ -66,7 +66,7 @@ function Segmented<T extends string | number>({
           className={cn(
             'h-9 rounded-lg border text-[11px] font-semibold transition-all',
             value === o.value
-              ? 'bg-orange-600/20 border-orange-500/50 text-orange-300'
+              ? 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300'
               : 'bg-[#14171C] border-[#2D3139] text-gray-400 hover:text-gray-200 hover:border-gray-500',
           )}
         >
@@ -103,11 +103,11 @@ export function SettingsPanel({
                 aria-pressed={active}
                 className={cn(
                   'text-start p-2.5 rounded-lg border transition-all',
-                  active ? 'bg-orange-600/15 border-orange-500/50' : 'bg-[#0F1115] border-[#2D3139] hover:border-gray-500',
+                  active ? 'bg-emerald-600/15 border-emerald-500/50' : 'bg-[#0F1115] border-[#2D3139] hover:border-gray-500',
                 )}
               >
                 <span className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-100">
-                  <Icon size={12} className={active ? 'text-orange-400' : 'text-gray-500'} />
+                  <Icon size={12} className={active ? 'text-emerald-400' : 'text-gray-500'} />
                   {ar ? p.labelAr : p.labelEn}
                 </span>
                 <span className="block text-[10px] text-gray-500 mt-0.5 leading-snug">{ar ? p.descAr : p.descEn}</span>
@@ -154,7 +154,7 @@ export function SettingsPanel({
               <span className="text-[11px] font-mono text-gray-300">{Math.round(options.quality * 100)}%</span>
             </div>
             <input type="range" min={0.3} max={1} step={0.02} value={options.quality} aria-label={ar ? 'الجودة' : 'Quality'}
-              onChange={e => onChange({ quality: +e.target.value })} className="w-full accent-orange-500" />
+              onChange={e => onChange({ quality: +e.target.value })} className="w-full accent-emerald-500" />
           </div>
         )}
       </Section>
@@ -173,7 +173,7 @@ export function SettingsPanel({
               className={inputCls}
             />
             <button type="button" onClick={onApplyRange} disabled={totalCount === 0}
-              className="px-3 rounded-lg border border-[#2D3139] bg-[#14171C] text-xs text-gray-200 hover:border-orange-500/50 disabled:opacity-40 shrink-0">
+              className="px-3 rounded-lg border border-[#2D3139] bg-[#14171C] text-xs text-gray-200 hover:border-emerald-500/50 disabled:opacity-40 shrink-0">
               {ar ? 'تحديد' : 'Select'}
             </button>
           </div>
@@ -182,7 +182,7 @@ export function SettingsPanel({
         <div className="flex items-center justify-between text-[11px] text-gray-400">
           <span>{ar ? 'المحدد' : 'Selected'}: <span className="font-mono text-gray-200">{selectedCount}/{totalCount}</span></span>
           <button type="button" onClick={onToggleAll} disabled={totalCount === 0}
-            className="flex items-center gap-1.5 text-orange-400 hover:text-orange-300 disabled:opacity-40">
+            className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 disabled:opacity-40">
             {allSelected ? <Square size={12} /> : <CheckSquare size={12} />}
             {allSelected ? (ar ? 'إلغاء الكل' : 'Clear selection') : (ar ? 'تحديد الكل' : 'Select all')}
           </button>
@@ -190,13 +190,13 @@ export function SettingsPanel({
       </Section>
 
       {progress && (
-        <div className="bg-[#0F1115] border border-orange-500/30 rounded-xl p-4" role="status">
-          <div className="flex justify-between text-[11px] text-orange-300 mb-2">
+        <div className="bg-[#0F1115] border border-emerald-500/30 rounded-xl p-4" role="status">
+          <div className="flex justify-between text-[11px] text-emerald-300 mb-2">
             <span>{ar ? 'جاري التصدير...' : 'Exporting...'}</span>
             <span className="font-mono">{progress.done}/{progress.total}</span>
           </div>
           <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-orange-600 to-amber-500 transition-all"
+            <div className="h-full bg-gradient-to-r from-emerald-600 to-amber-500 transition-all"
               style={{ width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 0}%` }} />
           </div>
         </div>
@@ -227,7 +227,7 @@ export function SettingsPanel({
           className={cn(
             'w-full h-11 flex items-center justify-center gap-2 text-xs font-bold rounded-lg transition-all',
             hasSelection && !busy
-              ? 'bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-500/20'
+              ? 'bg-gradient-to-r from-emerald-600 to-amber-600 text-white hover:from-emerald-500 hover:to-amber-500 shadow-lg shadow-emerald-500/20'
               : 'bg-[#2D3139] text-gray-500 cursor-not-allowed',
           )}
         >

@@ -282,7 +282,7 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
       }}
     >
       <header className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06] bg-[#0F1115]/60 shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-600 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
           <FileType2 size={17} className="text-white" />
         </div>
         <div className="flex-1 min-w-0">
@@ -306,15 +306,15 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
         ].map(tab => (
           <button key={tab.id} type="button" onClick={() => setMobileTab(tab.id as typeof mobileTab)}
             className={cn('flex-1 py-3 text-xs font-semibold transition-colors',
-              mobileTab === tab.id ? 'text-orange-400 bg-[#1A1D23] border-b-2 border-orange-500' : 'text-gray-500')}>
+              mobileTab === tab.id ? 'text-emerald-400 bg-[#1A1D23] border-b-2 border-emerald-500' : 'text-gray-500')}>
             {tab.label}
           </button>
         ))}
       </div>
 
       {dragOver && (
-        <div className="absolute inset-0 z-50 bg-orange-600/10 backdrop-blur-sm border-2 border-dashed border-orange-500 m-3 rounded-2xl flex items-center justify-center pointer-events-none">
-          <p className="text-orange-300 font-bold text-base flex items-center gap-2"><ImagePlus size={18} />{ar ? 'أفلت الملفات هنا' : 'Drop files here'}</p>
+        <div className="absolute inset-0 z-50 bg-emerald-600/10 backdrop-blur-sm border-2 border-dashed border-emerald-500 m-3 rounded-2xl flex items-center justify-center pointer-events-none">
+          <p className="text-emerald-300 font-bold text-base flex items-center gap-2"><ImagePlus size={18} />{ar ? 'أفلت الملفات هنا' : 'Drop files here'}</p>
         </div>
       )}
 
@@ -335,7 +335,7 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
               fileInputRef={fileInputRef}
             />
             {success && (
-              <p role="status" className="mx-4 mb-4 text-xs text-orange-200 bg-orange-500/10 border border-orange-500/20 rounded-lg p-2.5">{success}</p>
+              <p role="status" className="mx-4 mb-4 text-xs text-emerald-200 bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2.5">{success}</p>
             )}
           </div>
           <div className={cn('flex-1', mobileTab === 'export' ? 'block' : 'hidden sm:block')}>
@@ -371,7 +371,7 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
                 <h2 className="text-base font-bold text-white mb-1">{ar ? 'لم تُضف ملفًا بعد' : 'No file yet'}</h2>
                 <p className="text-xs text-gray-500 mb-6">{ar ? 'اختر ملف PDF أو صورًا للبدء' : 'Choose a PDF or images to start'}</p>
                 <button type="button" onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-5 h-10 rounded-lg bg-gradient-to-r from-orange-600 to-amber-600 text-white text-xs font-bold hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-500/20">
+                  className="inline-flex items-center gap-2 px-5 h-10 rounded-lg bg-gradient-to-r from-emerald-600 to-amber-600 text-white text-xs font-bold hover:from-emerald-500 hover:to-amber-500 shadow-lg shadow-emerald-500/20">
                   <Layers size={14} />{ar ? 'اختر الملفات' : 'Choose files'}
                 </button>
                 <p className="text-[10px] text-gray-600 mt-4">{ar ? 'يمكنك أيضًا السحب أو اللصق' : 'You can also drag or paste files'}</p>
@@ -382,7 +382,7 @@ export function PdfToImage({ lang, onSendFilesToTool }: Props) {
               <div className="flex items-center gap-2 mb-4 text-[11px] text-gray-400 flex-wrap">
                 <span className="font-semibold text-gray-200">{pages.length} {ar ? 'صفحة' : 'pages'}</span>
                 <span className="text-gray-700">·</span>
-                <span className="text-orange-400/80 font-mono">{options.format.toUpperCase()} · {options.dpi} DPI</span>
+                <span className="text-emerald-400/80 font-mono">{options.format.toUpperCase()} · {options.dpi} DPI</span>
                 <span className="text-gray-700">·</span>
                 <span className="text-gray-500">{ar ? 'انقر لتحديد الصفحات' : 'Click pages to select'}</span>
               </div>

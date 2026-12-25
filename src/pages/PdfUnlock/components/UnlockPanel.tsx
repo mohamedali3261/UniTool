@@ -17,7 +17,7 @@ export function UnlockPanel({ lang, unlocking, error, success, onUnlock }: Props
       <button onClick={onUnlock} disabled={unlocking} className={cn(
         "w-full py-3 rounded-xl font-bold text-[11px] font-mono transition-all",
         !unlocking
-          ? "bg-gradient-to-r from-amber-600 to-orange-600 text-white hover:shadow-lg hover:shadow-amber-500/20"
+          ? "bg-gradient-to-r from-amber-600 to-emerald-600 text-white hover:shadow-lg hover:shadow-amber-500/20"
           : "bg-white/[0.06] text-gray-500 cursor-wait"
       )}>
         {unlocking ? <Loader2 size={16} className="animate-spin mx-auto" /> : (

@@ -49,7 +49,7 @@ export const navItems: NavItem[] = [
   { id: 'imageTools', labelAr: 'أدوات الصور', labelEn: 'Image Tools', icon: LayoutGrid, color: 'from-pink-600 to-rose-600', activeBg: 'bg-pink-600/15 ring-1 ring-pink-500/30', group: 'images' },
   { id: 'videoCutter', labelAr: 'قص الفيديو والسكتات', labelEn: 'Video & Silence Cutter', icon: Scissors, color: 'from-emerald-600 to-teal-600', activeBg: 'bg-emerald-600/15 ring-1 ring-emerald-500/30', group: 'media' },
   { id: 'videoMerger', labelAr: 'دمج الفيديوهات', labelEn: 'Merge Videos', icon: Combine, color: 'from-sky-600 to-blue-600', activeBg: 'bg-sky-600/15 ring-1 ring-sky-500/30', group: 'media' },
-  { id: 'videoToGif', labelAr: 'تحويل الفيديو لـ GIF', labelEn: 'Video to GIF', icon: Film, color: 'from-amber-600 to-orange-600', activeBg: 'bg-amber-600/15 ring-1 ring-amber-500/30', group: 'media' },
+  { id: 'videoToGif', labelAr: 'تحويل الفيديو لـ GIF', labelEn: 'Video to GIF', icon: Film, color: 'from-amber-600 to-emerald-600', activeBg: 'bg-amber-600/15 ring-1 ring-amber-500/30', group: 'media' },
   { id: 'videoSubtitles', labelAr: 'ترجمة الفيديو', labelEn: 'Video Subtitles', icon: Subtitles, color: 'from-cyan-600 to-teal-600', activeBg: 'bg-cyan-600/15 ring-1 ring-cyan-500/30', group: 'media' },
   { id: 'videoLogo', labelAr: 'إضافة لوجو للفيديو', labelEn: 'Video Logo', icon: Plus, color: 'from-emerald-600 to-teal-600', activeBg: 'bg-emerald-600/15 ring-1 ring-emerald-500/30', group: 'media' },
   { id: 'videoFrames', labelAr: 'استخراج إطارات الفيديو', labelEn: 'Video Frame Extractor', icon: Images, color: 'from-rose-600 to-pink-600', activeBg: 'bg-rose-600/15 ring-1 ring-rose-500/30', group: 'media' },

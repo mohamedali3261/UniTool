@@ -12,7 +12,7 @@ export function Header({ lang, mobileTab, onTabChange }: Props) {
   return (
     <>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-[#0F1115]/50 shrink-0 sm:px-4 sm:py-3">
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-600 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 sm:w-8 sm:h-8">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-600 to-emerald-600 flex items-center justify-center shadow-lg shadow-amber-500/20 sm:w-8 sm:h-8">
           <Unlock size={14} className="text-white" />
         </div>
         <div className="flex-1 min-w-0">

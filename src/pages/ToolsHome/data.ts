@@ -60,7 +60,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'PDF → صور', titleEn: 'PDF → Images',
         descAr: 'صدّر صفحات PDF كصور PNG أو JPG عالية الدقة مع قص قبل التحميل',
         descEn: 'Export PDF pages as high-res PNG or JPG with crop before download',
-        gradient: 'from-orange-500 to-amber-500', border: 'border-orange-500/25 hover:border-orange-400/50', glow: 'group-hover:shadow-orange-500/20',
+        gradient: 'from-emerald-500 to-amber-500', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
       },
       {
         id: 'pdfToWord', icon: Type,
@@ -109,7 +109,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'فتح PDF محمي', titleEn: 'Unlock PDF',
         descAr: 'أزل كلمة المرور من ملف PDF محمي لتعديله أو طباعته',
         descEn: 'Remove the password from a protected PDF for editing or printing',
-        gradient: 'from-amber-500 to-orange-600', border: 'border-amber-500/25 hover:border-amber-400/50', glow: 'group-hover:shadow-amber-500/20',
+        gradient: 'from-amber-500 to-emerald-600', border: 'border-amber-500/25 hover:border-amber-400/50', glow: 'group-hover:shadow-amber-500/20',
       },
       {
         id: 'pdfSigner', icon: FileSignature,
@@ -130,7 +130,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'كل أدوات PDF', titleEn: 'All PDF Tools',
         descAr: 'صفحة تجمع أدوات PDF كلها في مكان واحد',
         descEn: 'A hub that gathers every PDF tool in one place',
-        gradient: 'from-red-500 to-orange-500', border: 'border-red-500/25 hover:border-red-400/50', glow: 'group-hover:shadow-red-500/20',
+        gradient: 'from-red-500 to-emerald-500', border: 'border-red-500/25 hover:border-red-400/50', glow: 'group-hover:shadow-red-500/20',
       },
     ],
   },
@@ -157,7 +157,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'ضغط الصور', titleEn: 'Compress Images',
         descAr: 'قلّل حجم الصور بذكاء مع الحفاظ على الجودة',
         descEn: 'Smartly compress images while preserving quality',
-        gradient: 'from-amber-500 to-orange-500', border: 'border-amber-500/25 hover:border-amber-400/50', glow: 'group-hover:shadow-amber-500/20',
+        gradient: 'from-amber-500 to-emerald-500', border: 'border-amber-500/25 hover:border-amber-400/50', glow: 'group-hover:shadow-amber-500/20',
       },
       {
         id: 'imageTools', icon: LayoutGrid,
@@ -205,7 +205,7 @@ export const toolCategories: ToolCategory[] = [
         titleAr: 'فيديو → GIF', titleEn: 'Video → GIF',
         descAr: 'اصنع GIF متحرك من أي جزء من الفيديو',
         descEn: 'Create an animated GIF from any part of your video',
-        gradient: 'from-amber-500 to-orange-600', border: 'border-amber-500/25 hover:border-amber-400/50', glow: 'group-hover:shadow-amber-500/20',
+        gradient: 'from-amber-500 to-emerald-600', border: 'border-amber-500/25 hover:border-amber-400/50', glow: 'group-hover:shadow-amber-500/20',
       },
       {
         id: 'videoSubtitles', icon: Subtitles,
