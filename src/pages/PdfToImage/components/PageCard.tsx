@@ -58,7 +58,7 @@ export function PageCard({ page, position, selected, lang, onToggle, onRemove, o
       <div className="px-2.5 py-2 min-w-0">
         <p className="text-[11px] text-white truncate">{page.name}</p>
         <div className="flex items-center gap-1.5 mt-0.5">
-          <p className="text-[10px] font-mono text-gray-500 truncate">{ar ? 'معاينة' : 'Preview'} {page.width}×{page.height}</p>
+          <p className="text-[10px] font-mono text-gray-500 truncate">{ar ? 'معاينة' : 'Preview'} <span dir="ltr">{page.width}×{page.height}</span></p>
           {page.originalDataUrl && (
             <span className="px-1.5 py-px rounded bg-emerald-600/80 text-[9px] font-medium text-white shrink-0">{ar ? 'مقصوصة' : 'Cropped'}</span>
           )}

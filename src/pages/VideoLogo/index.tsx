@@ -807,7 +807,7 @@ export function VideoLogo({ t, lang }: VideoLogoProps) {
                   {lang === 'ar' ? 'أبعاد الفيديو' : 'Video Dimensions'}
                 </div>
                 <div className="text-[9px] text-blue-400 font-mono">
-                  {videoMetadata.width} × {videoMetadata.height}
+                  <span dir="ltr">{videoMetadata.width} × {videoMetadata.height}</span>
                 </div>
               </div>
             )}

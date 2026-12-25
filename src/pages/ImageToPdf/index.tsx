@@ -430,7 +430,7 @@ export function ImageToPdf({ lang, fileHandoff, onFileHandoffConsumed }: Props) 
                   className="inline-flex items-center gap-2 px-5 h-10 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-500/20">
                   <ImagePlus size={14} />{ar ? 'اختر صور' : 'Choose images'}
                 </button>
-                <p className="text-[10px] text-gray-600 mt-4">{ar ? 'يمكنك اللصق بـ Ctrl+V أيضًا' : 'You can also paste with Ctrl+V'}</p>
+                <p className="text-[10px] text-gray-600 mt-4">{ar ? <>يمكنك اللصق بـ <bdi dir="ltr">Ctrl+V</bdi> أيضًا</> : 'You can also paste with Ctrl+V'}</p>
               </div>
             </div>
           ) : (

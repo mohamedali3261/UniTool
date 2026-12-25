@@ -42,7 +42,7 @@ export function UploadPanel({
           {imageCount > 0 ? (ar ? 'أضف صورًا أخرى' : 'Add more images') : (ar ? 'اختر الصور أو اسحبها هنا' : 'Choose images or drop them here')}
         </span>
         <span className="text-[11px] text-gray-500">
-          {ar ? 'يمكنك أيضًا اللصق بـ Ctrl+V' : 'You can also paste with Ctrl+V'}
+          {ar ? <>يمكنك أيضًا اللصق بـ <bdi dir="ltr">Ctrl+V</bdi></> : 'You can also paste with Ctrl+V'}
         </span>
         <span className="text-[10px] font-mono text-gray-600">PNG · JPG · WEBP · BMP · GIF · AVIF</span>
         <input ref={inputRef} type="file" accept="image/*,.heic,.heif" multiple className="hidden" onChange={onFiles} />

@@ -96,7 +96,7 @@ export function ImageCard({
           className="w-full bg-transparent text-[11px] text-white truncate leading-tight outline-none focus:bg-black/40 rounded px-1 -mx-1 border border-transparent focus:border-emerald-500/40"
         />
         <div className="flex items-center gap-1.5 mt-1 min-w-0">
-          <p className="text-[10px] font-mono text-gray-500 truncate">{img.width}×{img.height} · {formatBytes(img.sizeBytes)}</p>
+          <p className="text-[10px] font-mono text-gray-500 truncate"><span dir="ltr">{img.width}×{img.height}</span> · {formatBytes(img.sizeBytes)}</p>
           {img.originalDataUrl && (
             <span className="px-1.5 py-px rounded bg-emerald-600/80 text-[9px] font-medium text-white shrink-0">
               {ar ? 'مقصوصة' : 'Cropped'}

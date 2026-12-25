@@ -92,7 +92,7 @@ export function ImageCropModal({
               {lang === 'ar' ? 'قص الصورة' : 'Crop image'}
             </h2>
             <p className="text-[8px] font-mono text-gray-500 truncate">
-              {name ? `${name} · ` : ''}{output.width}×{output.height} px
+              {name ? `${name} · ` : ''}<span dir="ltr">{output.width}×{output.height}</span> px
             </p>
           </div>
           <button

@@ -564,7 +564,7 @@ export function ImageCropper({ t, lang, fileHandoff, onSendFilesToTool, onFileHa
                       <div className="w-8 h-8 sm:w-10 sm:h-10 rounded overflow-hidden bg-[#1A1D23] shrink-0 flex items-center justify-center"><img src={item.url} alt="" className="w-full h-full object-cover" /></div>
                       <div className="flex-1 min-w-0">
                         <div className="text-[7px] sm:text-[8px] font-mono text-gray-400 truncate">{item.originalName}</div>
-                        <div className="text-[6px] sm:text-[7px] font-mono text-gray-600">{item.width}×{item.height}</div>
+                        <div className="text-[6px] sm:text-[7px] font-mono text-gray-600"><span dir="ltr">{item.width}×{item.height}</span></div>
                       </div>
                       <button onClick={() => downloadItem(item)} className="p-1 sm:p-1.5 bg-green-500/20 hover:bg-green-500/30 rounded text-green-400 transition-all"><Download size={10} className="sm:size-3" /></button>
                       <button onClick={() => removeItem(item.id)} className="p-1 sm:p-1.5 hover:bg-red-500/20 rounded text-gray-500 hover:text-red-400 transition-all"><X size={10} className="sm:size-3" /></button>

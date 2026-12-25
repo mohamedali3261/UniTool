@@ -143,7 +143,7 @@ export function SettingsPanel({
           />
           {sampleSize && (
             <p className="text-[10px] font-mono text-gray-500 mt-1.5">
-              {ar ? 'حجم الناتج التقريبي' : 'Output size'}: {sampleSize.width}×{sampleSize.height}px
+              {ar ? 'حجم الناتج التقريبي' : 'Output size'}: <span dir="ltr">{sampleSize.width}×{sampleSize.height}px</span>
             </p>
           )}
         </div>
