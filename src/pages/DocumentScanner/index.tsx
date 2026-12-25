@@ -7,6 +7,7 @@ import {
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { cn } from '../../lib/utils';
 import type { FileHandoff } from '../../types/app';
+import { HowItWorks } from './components/HowItWorks';
 import { downloadBlob, downloadDataUrl, downloadText as downloadTextFile } from '../../utils/download';
 
 interface Props {
@@ -1671,7 +1672,7 @@ export function DocumentScanner({ lang, fileHandoff, onFileHandoffConsumed }: Pr
               {camError && <p className="text-[9px] text-red-400 mt-2 font-mono bg-red-500/10 border border-red-500/20 rounded p-2">{camError}</p>}
               <label className="mt-3 flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed border-[#2D3139] rounded-lg cursor-pointer hover:border-teal-500/50 transition-colors bg-[#0F1115]">
                 <Upload size={18} className="text-gray-500" />
-                <span className="text-[9px] font-mono text-gray-300 font-bold">{lang === 'ar' ? 'رفع صور / سحب / لصق (Ctrl+V)' : 'Upload / drop / paste (Ctrl+V)'}</span>
+                <span className="text-[9px] font-mono text-gray-300 font-bold">{lang === 'ar' ? <>رفع صور / سحب / لصق (<bdi dir="ltr">Ctrl+V</bdi>)</> : 'Upload / drop / paste (Ctrl+V)'}</span>
                 <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
               </label>
               {loading && <div className="flex items-center gap-2 mt-2 text-[9px] text-gray-400 font-mono"><Loader2 size={11} className="animate-spin" />{lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</div>}
@@ -1774,8 +1775,8 @@ export function DocumentScanner({ lang, fileHandoff, onFileHandoffConsumed }: Pr
             {pages.length === 0 ? (
               <div className="h-full flex items-center justify-center">
                 <div className="text-center max-w-xs">
-                  <div className="w-16 h-16 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center mx-auto mb-4"><ScanLine size={26} className="text-teal-500/60" /></div>
-                  <p className="text-[11px] font-bold text-gray-300 mb-1">{lang === 'ar' ? 'ابدأ المسح' : 'Start scanning'}</p>
+                  <HowItWorks lang={lang} />
+                  <p className="text-[11px] font-bold text-gray-300 mb-1 mt-2">{lang === 'ar' ? 'ابدأ المسح' : 'Start scanning'}</p>
                   <p className="text-[9px] font-mono text-gray-600">{lang === 'ar' ? 'صوّر بالكاميرا أو ارفع صور المستندات' : 'Capture with camera or upload document photos'}</p>
                 </div>
               </div>
@@ -1932,7 +1933,7 @@ export function DocumentScanner({ lang, fileHandoff, onFileHandoffConsumed }: Pr
                 </div>
                 {selDims && (
                   <p className="-mt-1.5 text-center text-[8px] font-mono text-gray-500">
-                    {lang === 'ar' ? 'الإخراج' : 'Output'} ≈ {selDims.w}×{selDims.h}px
+                    {lang === 'ar' ? 'الإخراج' : 'Output'} ≈ <span dir="ltr">{selDims.w}×{selDims.h}px</span>
                     {!isValidQuad(selected.quad) && selected.quad ? (lang === 'ar' ? ' — الزوايا غير صالحة، يُستخدم الإطار الكامل' : ' — invalid corners, full frame used') : ''}
                   </p>
                 )}

@@ -1,0 +1,228 @@
+/* Images → PDF explainer. Loop length: 6s.
+   Timeline: 0–32% photos fly in, 32–58% they stack onto a page,
+   58–92% the page becomes a PDF file card. --dir is 1 (LTR) or -1 (RTL). */
+
+.ut-how {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ut-how-stage {
+  position: relative;
+  width: 100%;
+  height: 176px;
+  border-radius: 1rem;
+  background: transparent;
+  border: 0;
+  overflow: hidden;
+}
+
+/* Photo tiles: start off-centre on the start side, then stack at the centre. */
+.ut-tile {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 50%;
+  width: 92px;
+  height: 66px;
+  margin: -33px 0 0 -46px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+  opacity: 0;
+  animation: ut-how-tile 6s cubic-bezier(.45, .05, .25, 1) infinite;
+}
+
+.ut-tile img {
+  display: block;
+  width: 100%;
+  height: calc(100% - 14px);
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.ut-tile figcaption {
+  display: block;
+  margin-top: 2px;
+  font: 600 7px/1 ui-monospace, monospace;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Page the photos land on. */
+.ut-page {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 50%;
+  width: 84px;
+  height: 108px;
+  margin: -54px 0 0 -42px;
+  padding: 10px 8px;
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  animation: ut-how-page 6s ease-in-out infinite;
+}
+
+.ut-page-photo {
+  display: block;
+  width: 100%;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.ut-page-line {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #cbd5e1;
+  align-self: flex-start;
+}
+
+/* PDF file card: red chip, name + meta, green download button. */
+.ut-file {
+  position: absolute;
+  top: 50%;
+  inset-inline: 22px;
+  margin-top: -36px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #171B21;
+  border: 1px solid #2D3139;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  opacity: 0;
+  transform: scale(0.92);
+  animation: ut-how-file 6s cubic-bezier(.3, 1.2, .5, 1) infinite;
+}
+
+.ut-file-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 46px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5px;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #dc2626;
+  font: 800 9px/1 ui-sans-serif, system-ui, sans-serif;
+  border-top: 6px solid #dc2626;
+}
+
+.ut-file-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ut-file-meta strong {
+  font: 700 11px/1.2 ui-sans-serif, system-ui, sans-serif;
+  color: #f3f4f6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ut-file-meta small {
+  font: 500 9px/1.2 ui-monospace, monospace;
+  color: #9ca3af;
+}
+
+.ut-file-btn {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #24795e, #57b192);
+  color: #ffffff;
+  font: 700 9px/1 ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 0 0 14px rgba(36, 121, 94, 0.55);
+  animation: ut-how-btn 6s ease-in-out infinite;
+}
+
+.ut-how-captions {
+  position: relative;
+  height: 20px;
+  width: 100%;
+  text-align: center;
+}
+
+.ut-cap {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tools-ink, #243d31);
+  opacity: 0;
+  animation: ut-how-cap 6s ease-in-out infinite;
+}
+/* Caption windows: 0–2s, 2–4s, 4–6s (negative delays align them to the loop). */
+.ut-cap-0 { animation-delay: 0s; }
+.ut-cap-1 { animation-delay: -4s; }
+.ut-cap-2 { animation-delay: -2s; }
+
+/* Tiles: slide in from the start side, then stack at the centre with a tilt. */
+@keyframes ut-how-tile {
+  0%      { opacity: 0; transform: translate(calc(var(--dir) * (var(--sx) - 40px)), var(--sy)) rotate(0deg); }
+  6%      { opacity: 1; transform: translate(calc(var(--dir) * var(--sx)), var(--sy)) rotate(0deg); }
+  26%     { opacity: 1; transform: translate(calc(var(--dir) * var(--sx)), var(--sy)) rotate(0deg); }
+  38%     { opacity: 1; transform: translate(0, 0) rotate(var(--r)); }
+  58%     { opacity: 1; transform: translate(0, 0) rotate(var(--r)); }
+  64%, 100% { opacity: 0; transform: translate(0, 0) rotate(var(--r)) scale(0.9); }
+}
+
+/* Page: appears when the photos land, then morphs away into the file card. */
+@keyframes ut-how-page {
+  0%, 34%  { opacity: 0; transform: scale(0.85); }
+  42%      { opacity: 1; transform: scale(1); }
+  56%      { opacity: 1; transform: scale(1); }
+  62%, 100% { opacity: 0; transform: scale(1.04); }
+}
+
+/* File card: pops in after the page, holds, then resets. */
+@keyframes ut-how-file {
+  0%, 56%  { opacity: 0; transform: scale(0.92); }
+  66%      { opacity: 1; transform: scale(1.02); }
+  72%      { opacity: 1; transform: scale(1); }
+  92%      { opacity: 1; transform: scale(1); }
+  100%     { opacity: 0; transform: scale(0.96); }
+}
+
+@keyframes ut-how-btn {
+  0%, 70%, 100% { transform: scale(1); }
+  80%           { transform: scale(1.08); }
+  88%           { transform: scale(1); }
+}
+
+@keyframes ut-how-cap {
+  0%, 33%   { opacity: 0; }
+  6%, 28%   { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ut-how * { animation: none !important; }
+  .ut-tile { opacity: 1; transform: translate(0, 0) rotate(var(--r)); }
+  .ut-file { opacity: 1; transform: none; }
+  .ut-cap-0 { opacity: 1; }
+  .ut-cap-1, .ut-cap-2 { display: none; }
+}

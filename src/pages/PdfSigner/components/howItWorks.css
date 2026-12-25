@@ -1,0 +1,177 @@
+/* PDF signing explainer. Loop length: 6s. --dir is 1 for LTR and -1 for RTL. */
+
+.ps-hi {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 14px 0 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ps-hi-stage {
+  position: relative;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-hi-sheet {
+  position: relative;
+  width: 150px;
+  height: 128px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  padding: 22px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ps-hi-chip {
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #65a30d;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ps-hi-line {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #d6dbe2;
+}
+
+.ps-hi-sign {
+  margin-top: auto;
+  position: relative;
+  height: 44px;
+}
+
+.ps-hi-sign-rule {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 4px;
+  height: 1px;
+  background: #6b7280;
+}
+
+.ps-hi-scribble {
+  position: absolute;
+  inset-inline-start: 2px;
+  bottom: 6px;
+  width: 92%;
+  height: 30px;
+  fill: none;
+  stroke: #1f2937;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ps-hi-write 6s ease-in-out infinite;
+}
+
+.ps-hi-stamp {
+  position: absolute;
+  inset-inline-end: -6px;
+  top: -10px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #65a30d;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.6) rotate(-6deg);
+  animation: ps-hi-stamp 6s ease-out infinite;
+}
+
+.ps-hi-pen {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 50%;
+  width: 6px;
+  height: 46px;
+  margin-top: -23px;
+  border-radius: 3px;
+  background: linear-gradient(#bef264, #65a30d);
+  opacity: 0;
+  animation: ps-hi-pen 6s ease-in-out infinite;
+}
+
+.ps-hi-captions {
+  position: relative;
+  height: 18px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.ps-hi-cap {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  font-size: 10px;
+  color: #3f4f45;
+  opacity: 0;
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+.ps-hi-cap-1 { animation-name: ps-hi-cap-a; }
+.ps-hi-cap-2 { animation-name: ps-hi-cap-b; }
+.ps-hi-cap-3 { animation-name: ps-hi-cap-c; }
+
+@keyframes ps-hi-write {
+  0%, 12% { stroke-dashoffset: 100; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+
+@keyframes ps-hi-pen {
+  0%, 10% { opacity: 0; transform: translate(calc(var(--dir) * 40px), -40px) rotate(20deg); }
+  14% { opacity: 1; transform: translate(calc(var(--dir) * 40px), -40px) rotate(20deg); }
+  38% { opacity: 1; transform: translate(calc(var(--dir) * -20px), 18px) rotate(-10deg); }
+  42%, 100% { opacity: 0; transform: translate(calc(var(--dir) * -20px), 18px) rotate(-10deg); }
+}
+
+@keyframes ps-hi-stamp {
+  0%, 62% { opacity: 0; transform: scale(0.6) rotate(-6deg); }
+  70% { opacity: 1; transform: scale(1.08) rotate(-6deg); }
+  76%, 92% { opacity: 1; transform: scale(1) rotate(-6deg); }
+  100% { opacity: 0; transform: scale(1) rotate(-6deg); }
+}
+
+@keyframes ps-hi-cap-a {
+  0%, 2% { opacity: 0; }
+  6%, 30% { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+
+@keyframes ps-hi-cap-b {
+  0%, 32% { opacity: 0; }
+  36%, 62% { opacity: 1; }
+  66%, 100% { opacity: 0; }
+}
+
+@keyframes ps-hi-cap-c {
+  0%, 64% { opacity: 0; }
+  68%, 94% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-hi *, .ps-hi-cap { animation: none !important; }
+  .ps-hi-scribble { stroke-dashoffset: 0; }
+  .ps-hi-stamp { opacity: 1; transform: rotate(-6deg); }
+  .ps-hi-cap-1 { opacity: 1; }
+}

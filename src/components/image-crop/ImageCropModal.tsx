@@ -14,26 +14,18 @@ interface Props {
   src: string;
   name?: string;
   lang: 'ar' | 'en';
-  accent?: 'orange' | 'red';
   canRestore?: boolean;
   onApply: (result: CropResult) => void;
   onRestore?: () => void;
   onClose: () => void;
 }
 
-const ACCENTS = {
-  orange: {
-    iconBg: 'bg-emerald-500/15',
-    icon: 'text-emerald-400',
-    handle: 'border-emerald-500',
-    button: 'from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/20',
-  },
-  red: {
-    iconBg: 'bg-emerald-500/15',
-    icon: 'text-emerald-400',
-    handle: 'border-emerald-500',
-    button: 'from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/20',
-  },
+/** Single site accent (emerald) for the crop modal. */
+const SITE_ACCENT = {
+  iconBg: 'bg-emerald-500/15',
+  icon: 'text-emerald-400',
+  handle: 'border-emerald-500',
+  button: 'from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/20',
 } as const;
 
 const HANDLES = [
@@ -51,7 +43,6 @@ export function ImageCropModal({
   src,
   name,
   lang,
-  accent = 'orange',
   canRestore = false,
   onApply,
   onRestore,
@@ -59,7 +50,7 @@ export function ImageCropModal({
 }: Props) {
   const imageRef = useRef<HTMLImageElement | null>(null);
   const { box, displaySize, init, startDrag, outputSize, toSourceRect, reset } = useCropBox();
-  const theme = ACCENTS[accent];
+  const theme = SITE_ACCENT;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -101,7 +92,7 @@ export function ImageCropModal({
               {lang === 'ar' ? 'قص الصورة' : 'Crop image'}
             </h2>
             <p className="text-[8px] font-mono text-gray-500 truncate">
-              {name ? `${name} · ` : ''}{output.width}×{output.height} px
+              {name ? `${name} · ` : ''}<span dir="ltr">{output.width}×{output.height}</span> px
             </p>
           </div>
           <button

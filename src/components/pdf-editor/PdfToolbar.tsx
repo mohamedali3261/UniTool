@@ -76,7 +76,7 @@ export const PdfToolbar: React.FC<ToolbarProps> = ({
                     initial={{ opacity: 0, y: 5, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute left-0 mt-1 w-36 bg-[#1A1D23] border border-[#2D3139] rounded-xl overflow-hidden z-50 shadow-2xl"
+                    className="absolute start-0 mt-1 w-36 bg-[#1A1D23] border border-[#2D3139] rounded-xl overflow-hidden z-50 shadow-2xl"
                   >
                     {[
                       { type: 'rectangle' as const, icon: Square, label: lang === 'ar' ? 'مربع' : 'Rectangle' },

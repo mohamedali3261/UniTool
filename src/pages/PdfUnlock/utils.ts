@@ -1,23 +1,46 @@
-import { PDFDocument } from 'pdf-lib';
-import type { UnlockFile } from './types';
-import { downloadBlob } from '../../utils/download';
+import { PDFDocument } from '@cantoo/pdf-lib';
 
-export class PdfPasswordRequiredError extends Error {}
+export interface UnlockFile {
+  name: string;
+  data: Uint8Array;
+}
 
-export const readPdfFile = async (f: File): Promise<UnlockFile> => {
-  const data = new Uint8Array(await f.arrayBuffer());
-  return { name: f.name.replace(/\.pdf$/i, ''), data };
-};
+export type Inspection =
+  | { kind: 'open'; restricted: boolean; pages: number }
+  | { kind: 'password'; pages: null };
 
-export const unlockPdfFile = async (file: UnlockFile, password: string): Promise<void> => {
+export class WrongPasswordError extends Error {}
+
+export const readPdfFile = async (f: File): Promise<UnlockFile> => ({
+  name: f.name.replace(/\.pdf$/i, ''),
+  data: new Uint8Array(await f.arrayBuffer()),
+});
+
+/**
+ * Tells whether the file opens without a password. "restricted" means it opens,
+ * but the owner has limited printing, copying or editing.
+ */
+export async function inspectPdf(data: Uint8Array): Promise<Inspection> {
+  try {
+    const doc = await PDFDocument.load(data);
+    return { kind: 'open', restricted: doc.isEncrypted, pages: doc.getPageCount() };
+  } catch {
+    return { kind: 'password', pages: null };
+  }
+}
+
+/** Decrypts with the password and writes an unencrypted copy. */
+export async function unlockPdf(data: Uint8Array, password: string): Promise<{ bytes: Uint8Array; pages: number }> {
   let doc: PDFDocument;
   try {
-    doc = await PDFDocument.load(file.data);
+    doc = await PDFDocument.load(data, { password });
   } catch {
-    if (!password) throw new PdfPasswordRequiredError();
-    doc = await PDFDocument.load(file.data, { password } as any);
+    throw new WrongPasswordError('wrong-password');
   }
-  const bytes = await doc.save();
-  const blob = new Blob([bytes], { type: 'application/pdf' });
-  downloadBlob(blob, `${file.name}_unlocked.pdf`);
-};
+  // Copy pages into a fresh document so the encryption dictionary is not carried over.
+  const clean = await PDFDocument.create();
+  const count = doc.getPageCount();
+  const copied = await clean.copyPages(doc, doc.getPageIndices());
+  copied.forEach(p => clean.addPage(p));
+  return { bytes: await clean.save(), pages: count };
+}

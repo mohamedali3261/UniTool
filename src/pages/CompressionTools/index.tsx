@@ -29,9 +29,9 @@ const tools = [
     titleEn: 'Image Compression',
     descAr: 'ضغط الصور مع الحفاظ على الجودة — WebP, JPEG, PNG',
     descEn: 'Compress images while preserving quality — WebP, JPEG, PNG',
-    color: 'from-amber-500/20 to-orange-500/20',
+    color: 'from-amber-500/20 to-emerald-500/20',
     border: 'border-amber-500/20 hover:border-amber-400/40',
-    iconBg: 'bg-gradient-to-br from-amber-500 to-orange-500',
+    iconBg: 'bg-gradient-to-br from-amber-500 to-emerald-500',
     glow: 'group-hover:shadow-amber-500/20',
     featured: false,
   },
@@ -114,7 +114,7 @@ export function CompressionTools({ t, lang, onNavigate }: Props) {
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0, type: 'spring', stiffness: 300, damping: 25 }}
             onClick={() => onNavigate(featured.id)}
-            className="group relative w-full text-left mb-3"
+            className="group relative w-full text-start mb-3"
           >
             <div className={cn(
               "relative rounded-2xl overflow-hidden transition-all duration-300 border",
@@ -123,7 +123,7 @@ export function CompressionTools({ t, lang, onNavigate }: Props) {
               "backdrop-blur-sm hover:shadow-xl", featured.glow,
               "hover:-translate-y-0.5"
             )}>
-              <div className="absolute -bottom-6 -left-6 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
+              <div className="absolute -bottom-6 -start-6 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
                 <featured.icon size={140} className="text-white" />
               </div>
               <div className="relative z-10 p-5 sm:p-6 flex items-center gap-5">
@@ -153,7 +153,7 @@ export function CompressionTools({ t, lang, onNavigate }: Props) {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.08 + i * 0.06, type: 'spring', stiffness: 300, damping: 25 }}
                 onClick={() => onNavigate(tool.id)}
-                className="group relative text-left"
+                className="group relative text-start"
               >
                 <div className={cn(
                   "relative rounded-2xl overflow-hidden transition-all duration-300 border h-full",
@@ -162,7 +162,7 @@ export function CompressionTools({ t, lang, onNavigate }: Props) {
                   "backdrop-blur-sm hover:shadow-xl", tool.glow,
                   "hover:-translate-y-0.5"
                 )}>
-                  <div className="absolute -bottom-4 -left-4 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
+                  <div className="absolute -bottom-4 -start-4 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
                     <tool.icon size={80} className="text-white" />
                   </div>
                   <div className="relative z-10 p-4 flex items-center gap-3">
@@ -188,7 +188,7 @@ export function CompressionTools({ t, lang, onNavigate }: Props) {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.2 + i * 0.06, type: 'spring', stiffness: 300, damping: 25 }}
                 onClick={() => onNavigate(tool.id)}
-                className="group relative text-left"
+                className="group relative text-start"
               >
                 <div className={cn(
                   "relative rounded-2xl overflow-hidden transition-all duration-300 border h-full",
@@ -197,7 +197,7 @@ export function CompressionTools({ t, lang, onNavigate }: Props) {
                   "backdrop-blur-sm hover:shadow-xl", tool.glow,
                   "hover:-translate-y-0.5"
                 )}>
-                  <div className="absolute -bottom-4 -left-4 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
+                  <div className="absolute -bottom-4 -start-4 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
                     <tool.icon size={60} className="text-white" />
                   </div>
                   <div className="relative z-10 p-3.5 flex items-center gap-2.5">

@@ -598,7 +598,7 @@ export function VideoSubtitles({ t, lang }: VideoSubtitlesProps) {
                   />
 
                   {currentSubtitle && (
-                    <div className="absolute bottom-4 left-0 right-0 flex justify-center pointer-events-none px-4 z-10">
+                    <div className="absolute bottom-4 start-0 end-0 flex justify-center pointer-events-none px-4 z-10">
                       <div
                         className="text-center leading-snug"
                         style={{
@@ -695,7 +695,7 @@ export function VideoSubtitles({ t, lang }: VideoSubtitlesProps) {
 
           </div>
           {showMainPanelScroll && (
-            <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-[#14171C] via-[#14171C]/80 to-transparent pointer-events-none flex items-end justify-center pb-1.5">
+            <div className="absolute bottom-0 start-0 end-0 h-10 bg-gradient-to-t from-[#14171C] via-[#14171C]/80 to-transparent pointer-events-none flex items-end justify-center pb-1.5">
               <div className="w-7 h-1.5 rounded-full bg-gray-600 animate-bounce" />
             </div>
           )}
@@ -703,7 +703,7 @@ export function VideoSubtitles({ t, lang }: VideoSubtitlesProps) {
       </div>
 
         {/* Right: Controls */}
-        <div className={`lg:w-72 border-t lg:border-t-0 lg:border-l border-[#2D3139] bg-[#14171C] flex-col relative overflow-hidden ${mobileTab === 'controls' ? 'flex' : 'hidden'} lg:flex`}>
+        <div className={`lg:w-72 border-t lg:border-t-0 lg:border-s border-[#2D3139] bg-[#14171C] flex-col relative overflow-hidden ${mobileTab === 'controls' ? 'flex' : 'hidden'} lg:flex`}>
           <div
             className="flex-1 p-2 sm:p-3 space-y-2 sm:space-y-3 overflow-y-auto"
             onScroll={e => {
@@ -734,7 +734,7 @@ export function VideoSubtitles({ t, lang }: VideoSubtitlesProps) {
                   placeholder="AIza..."
                   className="w-full bg-[#1A1D23] border border-[#2D3139] rounded px-2 py-1.5 text-[9px] font-mono text-gray-300 outline-none focus:border-cyan-500/50"
                 />
-                <button onClick={() => setShowKey(!showKey)} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+                <button onClick={() => setShowKey(!showKey)} className="absolute end-1.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
                   {showKey ? <X size={12} /> : <Key size={12} />}
                 </button>
               </div>
@@ -830,7 +830,7 @@ export function VideoSubtitles({ t, lang }: VideoSubtitlesProps) {
                         [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:h-3.5
                         [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-cyan-400 [&::-moz-range-thumb]:border-0"
                     />
-                    <span className="text-[8px] font-mono text-cyan-400 w-8 text-right min-w-[28px]">{subtitleFontSize}px</span>
+                    <span className="text-[8px] font-mono text-cyan-400 w-8 text-end min-w-[28px]">{subtitleFontSize}px</span>
                   </div>
                 </div>
 
@@ -940,7 +940,7 @@ export function VideoSubtitles({ t, lang }: VideoSubtitlesProps) {
           </div>
 
           {showPanelScroll && (
-            <div className="absolute bottom-12 left-0 right-0 h-10 bg-gradient-to-t from-[#14171C] via-[#14171C]/80 to-transparent pointer-events-none flex items-end justify-center pb-1.5">
+            <div className="absolute bottom-12 start-0 end-0 h-10 bg-gradient-to-t from-[#14171C] via-[#14171C]/80 to-transparent pointer-events-none flex items-end justify-center pb-1.5">
               <div className="w-7 h-1.5 rounded-full bg-gray-600 animate-bounce" />
             </div>
           )}

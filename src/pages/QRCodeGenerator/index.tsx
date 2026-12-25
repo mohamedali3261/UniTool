@@ -945,7 +945,7 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
           <button
             onClick={() => onNavigate("qrScanner")}
             title={lang === "ar" ? "قارئ QR" : "QR Scanner"}
-            className="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-blue-600/15 border border-white/[0.06] hover:border-blue-500/30 transition-colors"
+            className="ms-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-blue-600/15 border border-white/[0.06] hover:border-blue-500/30 transition-colors"
           >
             <ScanQrCode size={10} className="text-blue-400" />
             <span className="text-[9px] font-mono text-gray-400 hover:text-blue-300">
@@ -989,7 +989,7 @@ export function QRCodeGenerator({ t, lang, onNavigate }: Props) {
         {/* Settings Panel */}
         <aside
           className={cn(
-            "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
+            "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
             mobileTab === "settings" ? "flex" : "hidden sm:flex",
           )}
         >

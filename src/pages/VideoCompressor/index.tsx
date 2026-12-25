@@ -238,7 +238,7 @@ export function VideoCompressor({ t, lang }: Props) {
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className={cn("w-full sm:w-64 bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto", mobileTab === 'upload' || mobileTab === 'export' ? "flex" : "hidden sm:flex")}>
+        <aside className={cn("w-full sm:w-64 bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto", mobileTab === 'upload' || mobileTab === 'export' ? "flex" : "hidden sm:flex")}>
           <div className={cn(mobileTab === 'upload' ? "block" : "hidden sm:block")}>
             <div className="p-3 border-b border-[#2D3139] sm:p-4">
               <label className={cn("flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed border-[#2D3139] rounded-lg cursor-pointer hover:border-rose-500/50 transition-colors bg-[#0F1115]", files.length > 0 ? "border-rose-500/30" : "")}>
@@ -356,15 +356,15 @@ export function VideoCompressor({ t, lang }: Props) {
                         </div>
                         {f.keptOriginal && <p className="text-[6px] font-mono text-red-400 mt-0.5">{lang === 'ar' ? 'تم الاحتفاظ بالأصلي' : 'Original kept'}</p>}
                       </div>
-                      <div className={cn("absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-all", selectedIds.has(f.id) ? (f.keptOriginal ? "bg-red-500" : "bg-rose-500") : "bg-black/40 group-hover:bg-black/60")}>
+                      <div className={cn("absolute top-1.5 end-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-all", selectedIds.has(f.id) ? (f.keptOriginal ? "bg-red-500" : "bg-rose-500") : "bg-black/40 group-hover:bg-black/60")}>
                         {selectedIds.has(f.id) ? <CheckSquare size={12} className="text-white" /> : <Square size={12} className="text-white/60" />}
                       </div>
                       {f.compressedBlob && (
-                        <button onClick={e => { e.stopPropagation(); downloadSingle(f); }} className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-rose-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                        <button onClick={e => { e.stopPropagation(); downloadSingle(f); }} className="absolute top-1.5 start-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-rose-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
                           <Download size={10} className="text-white" />
                         </button>
                       )}
-                      <button onClick={e => { e.stopPropagation(); removeFile(f.id); }} className="absolute top-8 left-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-red-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                      <button onClick={e => { e.stopPropagation(); removeFile(f.id); }} className="absolute top-8 start-1.5 w-5 h-5 rounded-full bg-black/40 hover:bg-red-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
                         <Trash2 size={9} className="text-white" />
                       </button>
                     </div>

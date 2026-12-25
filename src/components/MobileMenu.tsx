@@ -28,7 +28,7 @@ export function MobileMenu({ open, lang, t, currentPage, onNavigate, onClose }: 
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 35, stiffness: 400 }}
-            className="fixed bottom-0 left-0 right-0 z-50 md:hidden max-h-[80vh]"
+            className="fixed bottom-0 start-0 end-0 z-50 md:hidden max-h-[80vh]"
           >
             <div className="bg-[#14171C] rounded-t-2xl border-t border-[#2D3139] mx-2 shadow-2xl max-h-[80vh] flex flex-col">
               <div className="flex justify-center pt-3 pb-1 shrink-0">

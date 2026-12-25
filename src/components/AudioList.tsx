@@ -65,8 +65,8 @@ export function AudioList({ files, onRemove, onDownload, selectedId, onSelect, l
             onClick={() => onSelect(file.id)}
             className={cn(
               "p-3 border-b border-[#1A1D23] transition-colors group relative cursor-pointer sm:p-2",
-              file.status === 'processing' ? "bg-[#1E2229] border-l-2 border-blue-500" : "hover:bg-[#1A1D23]",
-              selectedId === file.id && "bg-[#1A1D23] border-l-2 border-blue-500"
+              file.status === 'processing' ? "bg-[#1E2229] border-s-2 border-blue-500" : "hover:bg-[#1A1D23]",
+              selectedId === file.id && "bg-[#1A1D23] border-s-2 border-blue-500"
             )}
           >
             <div className="flex flex-col gap-1">
@@ -134,7 +134,7 @@ export function AudioList({ files, onRemove, onDownload, selectedId, onSelect, l
             </div>
 
             {file.status === 'processing' && (
-              <div className="absolute bottom-0 left-0 h-[1px] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)] transition-all duration-300" 
+              <div className="absolute bottom-0 start-0 h-[1px] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)] transition-all duration-300" 
                    style={{ width: `${file.progress}%` }} />
             )}
           </motion.div>

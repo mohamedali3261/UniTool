@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { HowItWorks } from './components/HowItWorks';
 import {
   FileSignature, Upload, Loader2, AlertTriangle, X,
   PenLine, Type, Eraser, MousePointerClick, FileText, Check,
@@ -8,7 +9,10 @@ import { PDFDocument } from 'pdf-lib';
 import { cn } from '../../lib/utils';
 import { downloadBlob } from '../../utils/download';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/build/pdf.worker.min.mjs',
+  import.meta.url
+).toString();
 
 interface Props {
   t: any;
@@ -319,6 +323,7 @@ export function PdfSigner({ t, lang, onNavigate }: Props) {
                   e.target.value = '';
                 }}
               />
+              <HowItWorks lang={lang} />
             </>
           ) : (
             <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06]">

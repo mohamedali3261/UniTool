@@ -138,7 +138,7 @@ export function SegmentsList({
       </div>
 
       {/* Segment List */}
-      <div className="space-y-2 max-h-[410px] overflow-y-auto pr-0.5">
+      <div className="space-y-2 max-h-[410px] overflow-y-auto pe-0.5">
         {filtered.length === 0 && (
           <div className="rounded-xl border border-dashed border-[#2D3139] bg-[#14171C] p-6 text-center text-[11px] text-gray-400">
             {lang === 'ar' ? 'لا توجد مقاطع مطابقة لهذا التصفية.' : 'No segments match this filter.'}

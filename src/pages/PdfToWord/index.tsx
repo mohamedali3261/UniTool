@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { FileText } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import type { MobileTab, PdfPage } from './types';
-import { downloadBlob, extractPdfPages, generateWordBlob } from './utils/pdf';
+import type { MobileTab, PdfPage, ConvertOptions } from './types';
+import { downloadBlob } from '../../utils/download';
+import { extractPdfPages, generateDocxBlob, generatePlainTextBlob } from './utils/pdf';
 import { MobileTabs } from './components/MobileTabs';
-import { UploadPanel } from './components/UploadPanel';
+import { UploadPanel, type OutputFormat } from './components/UploadPanel';
 import { PagesPreview } from './components/PagesPreview';
 
 interface Props {
@@ -12,75 +13,78 @@ interface Props {
   lang: 'ar' | 'en';
 }
 
-export function PdfToWord({ t, lang }: Props) {
+const DEFAULT_OPTIONS: ConvertOptions = {
+  direction: 'auto',
+  fontSize: 11,
+  pageHeadings: false,
+  pageBreaks: false,
+};
+
+export function PdfToWord({ lang }: Props) {
+  const ar = lang === 'ar';
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pages, setPages] = useState<PdfPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [options, setOptions] = useState<ConvertOptions>(DEFAULT_OPTIONS);
+  const [format, setFormat] = useState<OutputFormat>('docx');
+  const [result, setResult] = useState<{ blob: Blob; name: string } | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>('upload');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    return () => {
-      if (resultBlob) URL.revokeObjectURL(URL.createObjectURL(resultBlob));
-    };
-  }, [resultBlob]);
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || file.type !== 'application/pdf') {
-      setError(lang === 'ar' ? 'الرجاء اختيار ملف PDF' : 'Please select a PDF file');
+    e.target.value = '';
+    if (!file || (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'))) {
+      setError(ar ? 'الرجاء اختيار ملف PDF' : 'Please select a PDF file');
       return;
     }
-
     setPdfFile(file);
     setLoading(true);
     setError(null);
     setPages([]);
-    setResultBlob(null);
-
+    setResult(null);
     try {
-      const extractedPages = await extractPdfPages(file);
-
-      setPages(extractedPages);
-      setLoading(false);
-      if (extractedPages.length > 0) {
-        setMobileTab('preview');
-      }
+      const extracted = await extractPdfPages(file);
+      setPages(extracted);
+      if (extracted.length > 0) setMobileTab('preview');
     } catch (err) {
       console.error(err);
-      setError(lang === 'ar' ? 'خطأ في قراءة ملف PDF' : 'Error reading PDF file');
+      setError(ar ? 'تعذّر قراءة ملف PDF. قد يكون تالفًا أو محميًا بكلمة مرور.' : 'Could not read this PDF. It may be corrupted or password-protected.');
+    } finally {
       setLoading(false);
     }
   };
 
-  const generateWord = async () => {
+  const convert = async () => {
     if (pages.length === 0) return;
     setGenerating(true);
-
+    setError(null);
     try {
-      const blob = await generateWordBlob(pages, lang);
-      setResultBlob(blob);
+      const pageLabel = (n: number) => (ar ? `صفحة ${n}` : `Page ${n}`);
+      const base = (pdfFile?.name ?? 'document').replace(/\.pdf$/i, '');
+      const blob = format === 'docx'
+        ? await generateDocxBlob(pages, options, pageLabel)
+        : generatePlainTextBlob(pages, options, pageLabel);
+      setResult({ blob, name: `${base}.${format}` });
       setMobileTab('export');
     } catch (err) {
       console.error(err);
-      setError(lang === 'ar' ? 'فشل إنشاء ملف Word' : 'Failed to generate Word file');
+      setError(ar ? 'فشل إنشاء الملف. حاول مرة أخرى.' : 'Could not create the file. Please try again.');
     } finally {
       setGenerating(false);
     }
   };
 
-  const downloadResult = () => {
-    if (!resultBlob || !pdfFile) return;
-    downloadBlob(resultBlob, `${pdfFile.name.replace('.pdf', '')}.docx`);
+  const download = () => {
+    if (result) downloadBlob(result.blob, result.name);
   };
 
   const removeFile = () => {
     setPdfFile(null);
     setPages([]);
-    setResultBlob(null);
+    setResult(null);
     setError(null);
     setMobileTab('upload');
   };
@@ -92,19 +96,17 @@ export function PdfToWord({ t, lang }: Props) {
           <FileText size={14} className="text-white" />
         </div>
         <div>
-          <h1 className="text-xs font-bold text-white sm:text-sm">{lang === 'ar' ? 'PDF إلى Word' : 'PDF to Word'}</h1>
-          <p className="text-[8px] text-gray-500 font-mono sm:text-[9px]">{lang === 'ar' ? 'تحويل ملف PDF إلى مستند Word' : 'Convert PDF files to Word documents'}</p>
+          <h1 className="text-xs font-bold text-white sm:text-sm">{ar ? 'PDF إلى Word' : 'PDF to Word'}</h1>
+          <p className="text-[8px] text-gray-500 font-mono sm:text-[9px]">{ar ? 'تحويل ملف PDF إلى مستند Word أو نص' : 'Convert PDF files to Word or plain text'}</p>
         </div>
       </div>
 
-      {pdfFile && (
-        <MobileTabs lang={lang} mobileTab={mobileTab} onChange={setMobileTab} />
-      )}
+      {pdfFile && <MobileTabs lang={lang} mobileTab={mobileTab} onChange={setMobileTab} />}
 
       <div className="flex flex-1 overflow-hidden">
         <aside className={cn(
-          "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
-          mobileTab === 'upload' ? "flex" : "hidden sm:flex"
+          'w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll',
+          mobileTab === 'upload' ? 'flex' : 'hidden sm:flex',
         )}>
           <UploadPanel
             lang={lang}
@@ -113,22 +115,27 @@ export function PdfToWord({ t, lang }: Props) {
             generating={generating}
             error={error}
             fileInputRef={fileInputRef}
+            options={options}
+            format={format}
+            onOptionsChange={setOptions}
+            onFormatChange={setFormat}
             onFileUpload={handleFileUpload}
-            onGenerate={generateWord}
+            onGenerate={convert}
             onRemove={removeFile}
           />
         </aside>
 
         <main className={cn(
-          "flex-1 flex flex-col min-h-0 overflow-hidden",
-          mobileTab === 'preview' || mobileTab === 'export' ? "flex" : "hidden sm:flex"
+          'flex-1 flex flex-col min-h-0 overflow-hidden',
+          mobileTab === 'preview' || mobileTab === 'export' ? 'flex' : 'hidden sm:flex',
         )}>
           <PagesPreview
             lang={lang}
             pages={pages}
             loading={loading}
-            resultBlob={resultBlob}
-            onDownload={downloadResult}
+            resultBlob={result?.blob ?? null}
+            resultName={result?.name ?? null}
+            onDownload={download}
           />
         </main>
       </div>

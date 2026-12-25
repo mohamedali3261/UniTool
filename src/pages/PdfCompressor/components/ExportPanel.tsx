@@ -1,74 +1,125 @@
-import { Download, Loader2, CheckSquare, Square, ImageDown } from 'lucide-react';
+import { Download, Archive, Square, Loader2, Gauge } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { formatBytes } from '../utils';
+import { PRESETS, type PresetId } from '../types';
 
 interface Props {
   lang: 'ar' | 'en';
+  preset: PresetId;
+  quality: number;
+  dpi: number;
+  onPreset: (id: PresetId) => void;
+  onQuality: (q: number) => void;
+  onDpi: (d: number) => void;
   fileCount: number;
-  selectedCount: number;
-  totalOriginalSize: number;
-  totalEffectiveSize: number;
-  allCompressed: boolean;
+  doneCount: number;
+  originalTotal: number;
+  resultTotal: number;
   compressing: boolean;
-  currentFile: string;
-  pageProgress: string;
-  onCompressAll: () => void;
-  onToggleAll: () => void;
+  canCompress: boolean;
+  onCompress: () => void;
+  onStop: () => void;
   onDownloadAll: () => void;
+  zipping: boolean;
+  zipCount: number;
+  error: string | null;
 }
 
-export function ExportPanel({
-  lang, fileCount, selectedCount, totalOriginalSize, totalEffectiveSize, allCompressed,
-  compressing, currentFile, pageProgress, onCompressAll, onToggleAll, onDownloadAll,
-}: Props) {
+const PRESET_LABELS: { id: PresetId; en: string; ar: string; hint: { en: string; ar: string } }[] = [
+  { id: 'light', en: 'Light', ar: 'خفيف', hint: { en: 'Best quality', ar: 'أفضل جودة' } },
+  { id: 'balanced', en: 'Balanced', ar: 'متوازن', hint: { en: 'Good for sharing', ar: 'مناسب للمشاركة' } },
+  { id: 'strong', en: 'Strong', ar: 'قوي', hint: { en: 'Smallest file', ar: 'أصغر ملف' } },
+  { id: 'custom', en: 'Custom', ar: 'مخصص', hint: { en: 'Your numbers', ar: 'أرقامك' } },
+];
+
+export function ExportPanel(props: Props) {
+  const { lang, preset, quality, dpi, onPreset, onQuality, onDpi, fileCount, doneCount, originalTotal, resultTotal, compressing, canCompress, onCompress, onStop, onDownloadAll, zipping, zipCount, error } = props;
+  const ar = lang === 'ar';
+  const saved = originalTotal > 0 && doneCount > 0 ? Math.max(0, 1 - resultTotal / originalTotal) : 0;
+  const allDone = fileCount > 0 && doneCount === fileCount;
+
   return (
-    <>
-      {allCompressed && (
-        <div className="p-3 border-b border-[#2D3139] sm:p-4">
-          <div className="space-y-2 text-[8px] font-mono text-gray-500">
-            <div className="flex justify-between"><span>{lang === 'ar' ? 'الملفات' : 'Files'}:</span><span>{fileCount}</span></div>
-            <div className="flex justify-between"><span>{lang === 'ar' ? 'الحجم الأصلي' : 'Original'}:</span><span className="text-gray-400">{formatBytes(totalOriginalSize)}</span></div>
-            <div className="flex justify-between"><span>{lang === 'ar' ? 'بعد الضغط' : 'Result'}:</span><span className="text-emerald-400">{formatBytes(totalEffectiveSize)}</span></div>
-            <div className="flex justify-between border-t border-[#2D3139] pt-2 mt-1">
-              <span className="text-gray-400">{lang === 'ar' ? 'التوفير' : 'Saved'}:</span>
-              <span className="text-emerald-400 font-bold">
-                {totalEffectiveSize < totalOriginalSize ? `-${((1 - totalEffectiveSize / totalOriginalSize) * 100).toFixed(1)}%` : (lang === 'ar' ? 'بدون توفير' : 'No savings')}
-              </span>
-            </div>
-          </div>
+    <div className="space-y-5">
+      <section className="space-y-2">
+        <h3 className="text-[9px] font-mono uppercase tracking-wider text-gray-500">{ar ? 'مستوى الضغط' : 'Compression level'}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {PRESET_LABELS.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              disabled={compressing}
+              onClick={() => onPreset(p.id)}
+              aria-pressed={preset === p.id}
+              className={cn(
+                'text-start p-2.5 rounded-lg border transition-colors disabled:opacity-50',
+                preset === p.id ? 'bg-emerald-600/20 border-emerald-500/60' : 'bg-[#0F1115] border-[#2D3139] hover:border-gray-600',
+              )}
+            >
+              <span className="block text-[11px] font-semibold text-white">{ar ? p.ar : p.en}</span>
+              <span className="block text-[8px] text-gray-500">{ar ? p.hint.ar : p.hint.en}</span>
+            </button>
+          ))}
         </div>
+        {preset !== 'custom' && (
+          <p className="text-[9px] font-mono text-gray-500">
+            {ar ? 'الجودة' : 'Quality'} {PRESETS[preset].quality} · {PRESETS[preset].dpi} DPI
+          </p>
+        )}
+      </section>
+
+      {preset === 'custom' && (
+        <section className="space-y-3">
+          <label className="block space-y-1">
+            <span className="flex justify-between text-[10px] text-gray-300"><span>{ar ? 'جودة الصورة' : 'Image quality'}</span><span className="font-mono text-emerald-300">{quality}</span></span>
+            <input type="range" min={20} max={95} value={quality} disabled={compressing} onChange={e => onQuality(+e.target.value)} className="w-full accent-emerald-500" />
+          </label>
+          <label className="block space-y-1">
+            <span className="flex justify-between text-[10px] text-gray-300"><span>{ar ? 'دقة الصفحة' : 'Page resolution'}</span><span className="font-mono text-emerald-300">{dpi} DPI</span></span>
+            <input type="range" min={60} max={200} step={6} value={dpi} disabled={compressing} onChange={e => onDpi(+e.target.value)} className="w-full accent-emerald-500" />
+          </label>
+        </section>
       )}
 
-      <div className="p-3 mt-auto space-y-2 sm:p-4">
-        {!allCompressed && fileCount > 0 && (
-          <button onClick={onCompressAll} disabled={compressing}
-            className="w-full py-3 flex items-center justify-center gap-2 text-[9px] font-mono uppercase tracking-wider rounded-lg transition-all sm:py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-500/20 disabled:opacity-60">
-            {compressing ? <Loader2 size={12} className="animate-spin" /> : <ImageDown size={12} />}
-            {compressing ? (lang === 'ar' ? 'جاري الضغط...' : 'Compressing...') : (lang === 'ar' ? 'ضغط الكل' : 'Compress All')}
-          </button>
-        )}
-        {compressing && (
-          <div className="space-y-1 px-1">
-            {currentFile && <p className="text-[7px] font-mono text-gray-500 truncate">{currentFile}</p>}
-            {pageProgress && <p className="text-[7px] font-mono text-emerald-500/70">{pageProgress}</p>}
-            <div className="h-1 bg-[#2D3139] rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300 animate-pulse" style={{ width: '60%' }} />
-            </div>
+      <section className="rounded-xl bg-[#0F1115] border border-[#2D3139] p-4 space-y-3">
+        <p className="flex items-center gap-1.5 text-[9px] font-mono uppercase text-gray-500"><Gauge size={11} />{ar ? 'الإجمالي' : 'Total'}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-[9px] text-gray-500">{ar ? 'قبل' : 'Before'}</p>
+            <p className="text-sm font-semibold text-gray-200 font-mono">{formatBytes(originalTotal)}</p>
           </div>
-        )}
-        <div className="flex items-center justify-between text-[8px] font-mono text-gray-500">
-          <span>{lang === 'ar' ? 'المحدد' : 'Selected'}: {selectedCount}/{fileCount}</span>
-          <button onClick={onToggleAll} className="text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
-            {selectedCount === fileCount ? <Square size={10} /> : <CheckSquare size={10} />}
-            {selectedCount === fileCount ? (lang === 'ar' ? 'إلغاء' : 'Deselect') : (lang === 'ar' ? 'الكل' : 'All')}
-          </button>
+          <div>
+            <p className="text-[9px] text-gray-500">{ar ? 'بعد' : 'After'}</p>
+            <p className="text-sm font-semibold text-emerald-300 font-mono">{doneCount > 0 ? formatBytes(resultTotal) : '—'}</p>
+          </div>
         </div>
-        <button onClick={onDownloadAll} disabled={selectedCount === 0 || !allCompressed}
-          className={cn("w-full py-3 flex items-center justify-center gap-2 text-[9px] font-mono uppercase tracking-wider rounded-lg transition-all sm:py-3.5",
-            selectedCount > 0 && allCompressed ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-500/20" : "bg-[#2D3139] text-gray-600 cursor-not-allowed")}>
-          <Download size={12} />{lang === 'ar' ? 'تحميل المحدد' : 'Download Selected'}
+        {doneCount > 0 && (
+          <p className="text-[10px] text-emerald-300">
+            {ar ? `وفّرت ${Math.round(saved * 100)}% من الحجم` : `You saved ${Math.round(saved * 100)}% of the size`}
+          </p>
+        )}
+        <p className="text-[9px] text-gray-500">{doneCount}/{fileCount} {ar ? 'ملفات مكتملة' : 'files done'}</p>
+      </section>
+
+      <div className="space-y-2">
+        {compressing ? (
+          <button type="button" onClick={onStop} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-200 text-xs font-bold">
+            <Square size={12} />{ar ? 'إيقاف' : 'Stop'}
+          </button>
+        ) : (
+          <button type="button" onClick={onCompress} disabled={!canCompress}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 disabled:from-gray-800 disabled:to-gray-800 disabled:text-gray-500 text-white text-xs font-bold uppercase tracking-wider disabled:cursor-not-allowed">
+            {allDone ? (ar ? 'أعد الضغط' : 'Compress again') : (ar ? 'ابدأ الضغط' : 'Start compressing')}
+          </button>
+        )}
+        <button type="button" onClick={onDownloadAll} disabled={zipCount === 0 || zipping || compressing}
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/10 disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold">
+          {zipping ? <Loader2 size={12} className="animate-spin" /> : <Archive size={12} />}
+          {ar ? 'تحميل الكل (ZIP)' : 'Download all (ZIP)'}
         </button>
+        {zipCount === 0 && <p className="text-[9px] text-gray-600 text-center"><Download size={9} className="inline me-1" />{ar ? 'يظهر ZIP عند وجود ملفات مضغوطة' : 'ZIP appears when at least one file is compressed'}</p>}
       </div>
-    </>
+
+      {error && <div role="alert" className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-[10px] text-red-300">{error}</div>}
+    </div>
   );
 }

@@ -482,15 +482,15 @@ export function QrScanner({ t, lang, onNavigate }: Props) {
                 {cameraOn && scanningVisual && (
                   <>
                     <div className="absolute inset-x-8 inset-y-[12%] pointer-events-none">
-                      <div className="qr-scanline absolute left-0 right-0 h-0.5 bg-blue-400/70 shadow-[0_0_12px_rgba(96,165,250,0.6)]" />
+                      <div className="qr-scanline absolute start-0 end-0 h-0.5 bg-blue-400/70 shadow-[0_0_12px_rgba(96,165,250,0.6)]" />
                     </div>
                     {/* corner brackets */}
-                    <div className="absolute top-3 start-3 w-8 h-8 border-t-2 border-s-2 border-blue-400 rounded-tl-xl pointer-events-none" />
-                    <div className="absolute top-3 end-3 w-8 h-8 border-t-2 border-e-2 border-blue-400 rounded-tr-xl pointer-events-none" />
-                    <div className="absolute bottom-3 start-3 w-8 h-8 border-b-2 border-s-2 border-blue-400 rounded-bl-xl pointer-events-none" />
-                    <div className="absolute bottom-3 end-3 w-8 h-8 border-b-2 border-e-2 border-blue-400 rounded-br-xl pointer-events-none" />
+                    <div className="absolute top-3 start-3 w-8 h-8 border-t-2 border-s-2 border-blue-400 rounded-ss-xl pointer-events-none" />
+                    <div className="absolute top-3 end-3 w-8 h-8 border-t-2 border-e-2 border-blue-400 rounded-se-xl pointer-events-none" />
+                    <div className="absolute bottom-3 start-3 w-8 h-8 border-b-2 border-s-2 border-blue-400 rounded-es-xl pointer-events-none" />
+                    <div className="absolute bottom-3 end-3 w-8 h-8 border-b-2 border-e-2 border-blue-400 rounded-ee-xl pointer-events-none" />
                     {continuous && (
-                      <div className="absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-black/60 border border-emerald-500/30 flex items-center gap-1.5 backdrop-blur-sm">
+                      <div className="absolute top-3 start-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-black/60 border border-emerald-500/30 flex items-center gap-1.5 backdrop-blur-sm">
                         <Repeat size={9} className="text-emerald-400 shrink-0" />
                         <span className="text-[8px] font-mono text-emerald-300 whitespace-nowrap">
                           {ar(`مسح متصل · ${sessionCount} كود`, `Continuous · ${sessionCount} found`)}

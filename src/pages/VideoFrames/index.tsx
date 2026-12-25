@@ -420,7 +420,7 @@ export function VideoFrames({ t, lang, onNavigate }: Props) {
                         {f}
                       </button>
                     ))}
-                    <span className="text-[9px] font-mono text-gray-500 ml-2">{ar('العرض', 'Width')}</span>
+                    <span className="text-[9px] font-mono text-gray-500 ms-2">{ar('العرض', 'Width')}</span>
                     {GIF_WIDTHS.map(w => (
                       <button
                         key={w}

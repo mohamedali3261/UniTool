@@ -59,7 +59,7 @@ export function SegmentCard({
     >
       {/* Top accent bar */}
       <div 
-        className="absolute top-0 left-0 right-0 h-1"
+        className="absolute top-0 start-0 end-0 h-1"
         style={{ backgroundColor: segment.color }}
       />
 
@@ -85,7 +85,7 @@ export function SegmentCard({
                 <div className="absolute inset-0 rounded-lg bg-white opacity-20 animate-pulse" />
               </>
             ) : (
-              <Play size={14} className="ml-0.5 sm:size-4" />
+              <Play size={14} className="ms-0.5 sm:size-4" />
             )}
           </button>
 
@@ -169,7 +169,7 @@ export function SegmentCard({
 
       {/* Status badge */}
       {segment.status === 'completed' && (
-        <div className="absolute top-2 right-2">
+        <div className="absolute top-2 end-2">
           <div className="w-2 h-2 bg-green-500 rounded-full shadow-lg shadow-green-500/50" 
             style={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }} />
         </div>

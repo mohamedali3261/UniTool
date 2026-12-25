@@ -9,6 +9,11 @@ export interface SplitFile {
   pageCount: number;
 }
 
-export type SplitMode = 'extract' | 'remove';
+/** extract / remove use the page grid; every and ranges create several files. */
+export type SplitMode = 'extract' | 'remove' | 'every' | 'ranges';
 
-export type PdfSplitterTab = 'upload' | 'pages' | 'export';
+/** One output file: its name and the 1-based pages it contains. */
+export interface SplitPart {
+  name: string;
+  pages: number[];
+}

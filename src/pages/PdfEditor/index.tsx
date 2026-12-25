@@ -251,7 +251,7 @@ export function PdfEditor({ t, lang }: Props) {
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Left: Page Navigator (sidebar) */}
         {file && (
-          <div className="hidden lg:flex flex-col p-2 border-r border-[#2D3139] bg-[#14171C]">
+          <div className="hidden lg:flex flex-col p-2 border-e border-[#2D3139] bg-[#14171C]">
             <PdfPages file={file} numPages={numPages} currentPage={currentPage} onPageSelect={setCurrentPage} />
           </div>
         )}
@@ -273,7 +273,7 @@ export function PdfEditor({ t, lang }: Props) {
         </div>
 
         {/* Right: Properties Panel */}
-        <div className={`lg:w-64 border-t lg:border-t-0 lg:border-l border-[#2D3139] bg-[#14171C] flex-col ${file ? (mobileTab === 'properties' ? 'flex' : 'hidden') : 'hidden'} lg:flex`}>
+        <div className={`lg:w-64 border-t lg:border-t-0 lg:border-s border-[#2D3139] bg-[#14171C] flex-col ${file ? (mobileTab === 'properties' ? 'flex' : 'hidden') : 'hidden'} lg:flex`}>
           <PdfProperties
             selectedElement={selectedElement}
             onUpdateElement={handleUpdateElement}
@@ -286,7 +286,7 @@ export function PdfEditor({ t, lang }: Props) {
 
       {/* Error */}
       {error && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-red-600/90 text-white px-4 py-2 rounded-xl shadow-2xl border border-red-500/30 z-[100] flex items-center gap-3 text-[9px] font-mono">
+        <div className="fixed bottom-10 start-1/2 -translate-x-1/2 bg-red-600/90 text-white px-4 py-2 rounded-xl shadow-2xl border border-red-500/30 z-[100] flex items-center gap-3 text-[9px] font-mono">
           <span>{error}</span>
           <button onClick={() => setError(null)} className="bg-white/20 hover:bg-white/30 rounded p-0.5">✕</button>
         </div>

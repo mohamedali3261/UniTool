@@ -704,7 +704,7 @@ export function VideoLogo({ t, lang }: VideoLogoProps) {
                       <span className="text-gray-600">→</span>
                       <span className="text-emerald-400 font-bold">{formatTime(trimSettings.endTime)}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[9px] font-mono text-orange-400">
+                    <div className="flex items-center gap-1.5 text-[9px] font-mono text-emerald-400">
                       <Clock size={10} />
                       <span className="font-bold">{formatTime(trimSettings.endTime - trimSettings.startTime)}</span>
                     </div>
@@ -807,7 +807,7 @@ export function VideoLogo({ t, lang }: VideoLogoProps) {
                   {lang === 'ar' ? 'أبعاد الفيديو' : 'Video Dimensions'}
                 </div>
                 <div className="text-[9px] text-blue-400 font-mono">
-                  {videoMetadata.width} × {videoMetadata.height}
+                  <span dir="ltr">{videoMetadata.width} × {videoMetadata.height}</span>
                 </div>
               </div>
             )}

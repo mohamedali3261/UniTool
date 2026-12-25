@@ -535,7 +535,7 @@ export function VideoToGif({ t, lang }: Props) {
                 <div className="flex items-center gap-2">
                   <div className="flex-1 h-1.5 bg-[#2D3139] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 rounded-full transition-all duration-300"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -546,7 +546,7 @@ export function VideoToGif({ t, lang }: Props) {
             <button
               onClick={convertToGif}
               disabled={converting}
-              className="w-full py-3 flex items-center justify-center gap-2 text-[9px] font-mono uppercase tracking-wider rounded-lg transition-all sm:py-3.5 bg-gradient-to-r from-amber-600 to-orange-600 text-white hover:from-amber-500 hover:to-orange-500 shadow-lg shadow-amber-500/20 disabled:opacity-60"
+              className="w-full py-3 flex items-center justify-center gap-2 text-[9px] font-mono uppercase tracking-wider rounded-lg transition-all sm:py-3.5 bg-gradient-to-r from-amber-600 to-emerald-600 text-white hover:from-amber-500 hover:to-emerald-500 shadow-lg shadow-amber-500/20 disabled:opacity-60"
             >
               {converting ? <Loader2 size={12} className="animate-spin" /> : <Film size={12} />}
               {converting
@@ -606,7 +606,7 @@ export function VideoToGif({ t, lang }: Props) {
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-[#0F1115]/50 shrink-0 sm:px-4 sm:py-3">
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-600 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 sm:w-8 sm:h-8">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-600 to-emerald-600 flex items-center justify-center shadow-lg shadow-amber-500/20 sm:w-8 sm:h-8">
           <Film size={14} className="text-white" />
         </div>
         <div>
@@ -631,7 +631,7 @@ export function VideoToGif({ t, lang }: Props) {
 
       <div className="flex flex-1 overflow-hidden flex-col sm:flex-row">
         <aside className={cn(
-          "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-r border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
+          "w-full sm:w-80 max-h-[55vh] sm:max-h-none bg-[#14171C] border-e border-[#2D3139] flex flex-col shrink-0 overflow-y-auto settings-scroll",
           mobileTab === 'upload' ? "flex" : "hidden sm:flex"
         )}>
           {renderSettingsContent()}

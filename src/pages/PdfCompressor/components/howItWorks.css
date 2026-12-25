@@ -1,0 +1,178 @@
+/* PDF compressor explainer. Loop length: 6s.
+   0–20% card arrives, 20–45% size reads 4.7 MB, 45–75% bar and size drop,
+   75–92% savings badge holds. --dir is 1 (LTR) or -1 (RTL). */
+
+.pc-how {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pc-stage {
+  position: relative;
+  width: 100%;
+  height: 176px;
+  border-radius: 1rem;
+  background: transparent;
+  border: 0;
+  overflow: hidden;
+}
+
+.pc-card {
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 50%;
+  width: 96px;
+  height: 128px;
+  margin: 0 0 0 -48px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  opacity: 0;
+  animation: pc-card 6s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+.pc-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.pc-chip {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #dc2626;
+  color: #fff;
+  font: 800 8px/1.2 ui-monospace, monospace;
+}
+
+.pc-size {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 3px 4px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #f9fafb;
+  font: 700 9px/1.2 ui-monospace, monospace;
+  text-align: center;
+  opacity: 0;
+}
+
+.pc-size-before { animation: pc-size-before 6s linear infinite; }
+.pc-size-after  { animation: pc-size-after 6s linear infinite; color: #7fe0b8; }
+
+.pc-badge {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0;
+  margin-top: -12px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #24795e, #57b192);
+  color: #fff;
+  font: 800 11px/1 ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 0 0 14px rgba(36, 121, 94, 0.6);
+  opacity: 0;
+  animation: pc-badge 6s cubic-bezier(.3, 1.2, .5, 1) infinite;
+}
+
+/* Size comparison bars under the card. */
+.pc-bars {
+  position: absolute;
+  inset-inline: 22px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pc-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  transform-origin: var(--origin, left);
+}
+
+.pc-bar-before { background: #4b5563; width: 100%; }
+.pc-bar-after  {
+  background: linear-gradient(90deg, #24795e, #57b192);
+  animation: pc-bar-after 6s ease-in-out infinite;
+}
+
+.pc-captions {
+  position: relative;
+  height: 20px;
+  width: 100%;
+  text-align: center;
+}
+
+.pc-cap {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tools-ink, #243d31);
+  opacity: 0;
+  animation: pc-cap 6s ease-in-out infinite;
+}
+.pc-cap-0 { animation-delay: 0s; }
+.pc-cap-1 { animation-delay: -4s; }
+.pc-cap-2 { animation-delay: -2s; }
+
+@keyframes pc-card {
+  0%       { opacity: 0; transform: translate(calc(var(--dir) * -40px), 0) scale(0.96); }
+  12%, 80% { opacity: 1; transform: translate(0, 0) scale(1); }
+  92%, 100% { opacity: 0; transform: translate(0, 0) scale(0.98); }
+}
+
+@keyframes pc-size-before {
+  0%, 20%  { opacity: 0; }
+  24%, 44% { opacity: 1; }
+  48%, 100% { opacity: 0; }
+}
+
+@keyframes pc-size-after {
+  0%, 50%  { opacity: 0; }
+  56%, 88% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+
+@keyframes pc-bar-after {
+  0%, 44%  { width: 100%; }
+  72%, 92% { width: 26%; }
+  100%     { width: 100%; }
+}
+
+@keyframes pc-badge {
+  0%, 70%  { opacity: 0; transform: scale(0.6); }
+  78%      { opacity: 1; transform: scale(1.08); }
+  84%, 92% { opacity: 1; transform: scale(1); }
+  100%     { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes pc-cap {
+  0%, 33%   { opacity: 0; }
+  6%, 28%   { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-how * { animation: none !important; }
+  .pc-card { opacity: 1; }
+  .pc-size-after { opacity: 1; }
+  .pc-bar-after { width: 26%; }
+  .pc-badge { opacity: 1; }
+  .pc-cap-0 { opacity: 1; }
+  .pc-cap-1, .pc-cap-2 { display: none; }
+}

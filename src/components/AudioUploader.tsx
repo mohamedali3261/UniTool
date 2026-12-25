@@ -89,10 +89,10 @@ export function AudioUploader({ onFilesAdded, t }: AudioUploaderProps) {
         </div>
       </div>
 
-      <div className="absolute top-0 left-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-l-2 border-[#2D3139] -translate-x-[1px] -translate-y-[1px]" />
-      <div className="absolute top-0 right-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-r-2 border-[#2D3139] translate-x-[1px] -translate-y-[1px]" />
-      <div className="absolute bottom-0 left-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-l-2 border-[#2D3139] -translate-x-[1px] translate-y-[1px]" />
-      <div className="absolute bottom-0 right-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-r-2 border-[#2D3139] translate-x-[1px] translate-y-[1px]" />
+      <div className="absolute top-0 start-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-s-2 border-[#2D3139] -translate-x-[1px] -translate-y-[1px]" />
+      <div className="absolute top-0 end-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-e-2 border-[#2D3139] translate-x-[1px] -translate-y-[1px]" />
+      <div className="absolute bottom-0 start-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-s-2 border-[#2D3139] -translate-x-[1px] translate-y-[1px]" />
+      <div className="absolute bottom-0 end-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-e-2 border-[#2D3139] translate-x-[1px] translate-y-[1px]" />
     </div>
   );
 }

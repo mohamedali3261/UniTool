@@ -386,7 +386,7 @@ export function AudioTranscriber({ t, lang }: AudioTranscriberProps) {
                   <p className="text-gray-200 whitespace-pre-wrap">{transcript}</p>
                 </div>
                 {showScrollIndicator && (
-                  <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-[#14171C] via-[#14171C]/80 to-transparent pointer-events-none flex items-end justify-center pb-1">
+                  <div className="absolute bottom-0 start-0 end-0 h-8 bg-gradient-to-t from-[#14171C] via-[#14171C]/80 to-transparent pointer-events-none flex items-end justify-center pb-1">
                     <div className="w-6 h-1 rounded-full bg-gray-600 animate-bounce" />
                   </div>
                 )}
@@ -421,7 +421,7 @@ export function AudioTranscriber({ t, lang }: AudioTranscriberProps) {
         </div>
 
         {/* Right: Controls */}
-        <div className={`lg:w-72 border-t lg:border-t-0 lg:border-l border-[#2D3139] bg-[#14171C] flex-col overflow-y-auto ${mobileTab === 'controls' ? 'flex' : 'hidden'} lg:flex`}>
+        <div className={`lg:w-72 border-t lg:border-t-0 lg:border-s border-[#2D3139] bg-[#14171C] flex-col overflow-y-auto ${mobileTab === 'controls' ? 'flex' : 'hidden'} lg:flex`}>
           <div className="flex-1 p-2 sm:p-3 space-y-2 sm:space-y-3">
 
             {/* API Key */}
@@ -445,7 +445,7 @@ export function AudioTranscriber({ t, lang }: AudioTranscriberProps) {
                   placeholder="AIza..."
                   className="w-full bg-[#1A1D23] border border-[#2D3139] rounded px-2 py-1.5 text-[9px] font-mono text-gray-300 outline-none focus:border-cyan-500/50"
                 />
-                <button onClick={() => setShowKey(!showKey)} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+                <button onClick={() => setShowKey(!showKey)} className="absolute end-1.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
                   {showKey ? <X size={12} /> : <Key size={12} />}
                 </button>
               </div>
