@@ -9,6 +9,7 @@ import { useFontLab } from '../../state/FontLabContext';
 import { displayName, filterGlyphs, GLYPH_GROUPS, type ScriptTab } from '../../core/naming';
 import { scriptCoverage, type GlyphEntry } from '../../core/glyphIndex';
 import { contoursToPathData } from '../../core/outline';
+import { glyphPreviewFrame } from '../../core/geometry';
 import { Segmented } from '../../ui/controls';
 import { glyphState } from '../../core/project';
 
@@ -186,11 +187,12 @@ function GlyphCell({
   upm: number;
 }) {
   const path = useMemo(() => contoursToPathData(contours, upm), [contours, upm]);
+  const frame = useMemo(() => glyphPreviewFrame(contours, upm), [contours, upm]);
   return (
     <div role="option" aria-selected={selected} className={`fl-glyph${selected ? ' is-selected' : ''}${edited ? ' is-edited' : ''}`}>
       <button type="button" className="fl-glyph-main" onClick={onClick} title={`${displayName(entry, ar ? 'ar' : 'en')} — ${entry.unicodeHex}`}>
-        <svg viewBox={`0 0 ${upm} ${upm}`} aria-hidden="true">
-          {path ? <path d={path} /> : <text x={upm / 2} y={upm * 0.72} textAnchor="middle" fontSize={upm * 0.5}>{entry.label}</text>}
+        <svg viewBox={`${frame.x} ${frame.y} ${frame.size} ${frame.size}`} aria-hidden="true">
+          {path ? <path d={path} /> : <text x={frame.x + frame.size / 2} y={frame.y + frame.size / 2} textAnchor="middle" dominantBaseline="central" fontSize={frame.size * 0.35}>{entry.label}</text>}
         </svg>
         <small>{entry.label}</small>
       </button>

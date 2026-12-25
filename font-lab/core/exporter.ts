@@ -7,7 +7,7 @@
  */
 import opentype from 'opentype.js';
 import type { LoadedFont, GlyphContour } from './fontEngine';
-import { bboxOf } from './geometry';
+import { bboxOf, glyphPreviewFrame } from './geometry';
 import { contoursToCommands, type PathCommand } from './outline';
 import { pairKey, type ProjectDocument } from './project';
 import { canPatch, patchTruetype } from './ttfWriter';
@@ -180,7 +180,7 @@ export function downloadBlob(data: BlobPart, fileName: string, type: string) {
   return true;
 }
 
-/** Renders a glyph preview to a PNG data URL using an offscreen canvas. */
+/** Renders a centred glyph preview to a PNG data URL using an offscreen canvas. */
 export function glyphPngDataUrl(
   contours: GlyphContour[],
   upm: number,
@@ -188,42 +188,40 @@ export function glyphPngDataUrl(
   colour = '#123a2e',
 ): string | null {
   if (typeof document === 'undefined') return null;
+  const em = Math.max(1, upm);
+  const outputSize = Number.isFinite(size) ? Math.max(1, Math.round(size)) : 512;
+  const frame = glyphPreviewFrame(contours, em);
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = outputSize;
+  canvas.height = outputSize;
   const context = canvas.getContext('2d');
   if (!context) return null;
-  context.clearRect(0, 0, size, size);
-  const scale = size / upm;
+  context.clearRect(0, 0, outputSize, outputSize);
+  const scale = outputSize / frame.size;
+  const toX = (value: number) => (value - frame.x) * scale;
+  const toY = (value: number) => (em - value - frame.y) * scale;
   const commands = contoursToCommands(contours);
   const path = new Path2D();
-  let current = { x: 0, y: 0 };
   for (const command of commands) {
-    const x = (command.x ?? 0) * scale;
-    const y = size - (command.y ?? 0) * scale;
     switch (command.type) {
       case 'M':
-        path.moveTo(x, y);
-        current = { x: command.x ?? 0, y: command.y ?? 0 };
+        path.moveTo(toX(command.x ?? 0), toY(command.y ?? 0));
         break;
       case 'L':
-        path.lineTo(x, y);
-        current = { x: command.x ?? 0, y: command.y ?? 0 };
+        path.lineTo(toX(command.x ?? 0), toY(command.y ?? 0));
         break;
       case 'Q':
-        path.quadraticCurveTo((command.x1 ?? 0) * scale, size - (command.y1 ?? 0) * scale, x, y);
-        current = { x: command.x ?? 0, y: command.y ?? 0 };
+        path.quadraticCurveTo(toX(command.x1 ?? 0), toY(command.y1 ?? 0), toX(command.x ?? 0), toY(command.y ?? 0));
         break;
       case 'C':
         path.bezierCurveTo(
-          (command.x1 ?? 0) * scale,
-          size - (command.y1 ?? 0) * scale,
-          (command.x2 ?? 0) * scale,
-          size - (command.y2 ?? 0) * scale,
-          x,
-          y,
+          toX(command.x1 ?? 0),
+          toY(command.y1 ?? 0),
+          toX(command.x2 ?? 0),
+          toY(command.y2 ?? 0),
+          toX(command.x ?? 0),
+          toY(command.y ?? 0),
         );
-        current = { x: command.x ?? 0, y: command.y ?? 0 };
         break;
       case 'Z':
         path.closePath();
@@ -232,7 +230,6 @@ export function glyphPngDataUrl(
         break;
     }
   }
-  void current;
   context.fillStyle = colour;
   context.fill(path, 'nonzero');
   return canvas.toDataURL('image/png');
