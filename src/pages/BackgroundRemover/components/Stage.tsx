@@ -14,6 +14,7 @@ interface StageProps {
   ready: boolean;
   decoded: Decoded | null;
   alpha: Uint8ClampedArray | null;
+  showMask: boolean;
   busy: boolean;
   width: number;
   height: number;
@@ -33,7 +34,7 @@ interface StageProps {
  * and strokes paint on it in image pixels.
  */
 export function Stage({
-  ar, srcUrl, ready, decoded, alpha, busy, width, height, bg, compare, onCompare, brush, canvasRef,
+  ar, srcUrl, ready, decoded, alpha, showMask, busy, width, height, bg, compare, onCompare, brush, canvasRef,
   onBeginStroke, onStamp,
 }: StageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -49,17 +50,25 @@ export function Stage({
     const off = offRef.current;
     if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
     const out = new ImageData(w, h);
-    applyAlpha(decoded.data.data, alpha, out.data);
+    if (showMask) {
+      // Mask view: the alpha as grey on black, to check edges precisely.
+      for (let i = 0, p = 0; i < alpha.length; i++, p += 4) {
+        out.data[p] = out.data[p + 1] = out.data[p + 2] = alpha[i];
+        out.data[p + 3] = 255;
+      }
+    } else {
+      applyAlpha(decoded.data.data, alpha, out.data);
+    }
     off.getContext('2d')?.putImageData(out, 0, 0);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
-    if (bg !== 'transparent') {
+    if (bg !== 'transparent' && !showMask) {
       ctx.fillStyle = bg === 'white' ? '#ffffff' : '#000000';
       ctx.fillRect(0, 0, w, h);
     }
     ctx.drawImage(off, 0, 0);
-  }, [alpha, decoded, bg, canvasRef]);
+  }, [alpha, decoded, bg, canvasRef, showMask]);
   const strokingRef = useRef(false);
   const draggingDivider = useRef(false);
   const lastRef = useRef<{ x: number; y: number } | null>(null);
@@ -146,6 +155,7 @@ export function Stage({
         src={srcUrl}
         alt=""
         draggable={false}
+        hidden={showMask}
         className={cn(
           'bgr-layer absolute inset-0 w-full h-full object-contain pointer-events-none transition-[filter] duration-500',
           busy && 'bgr-blur',

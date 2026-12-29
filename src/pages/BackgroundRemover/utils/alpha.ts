@@ -120,6 +120,107 @@ export function fitWithin(w: number, h: number, maxSide: number, maxPixels: numb
   return { w: Math.max(1, Math.floor(w * s)), h: Math.max(1, Math.floor(h * s)), scaled: true };
 }
 
+/** Luminance (0..1) of an RGBA buffer, one value per pixel. */
+export function luminance(rgba: Uint8ClampedArray, w: number, h: number): Float32Array {
+  const out = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < out.length; i++, p += 4) {
+    out[i] = (0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]) / 255;
+  }
+  return out;
+}
+
+/** Separable box mean over (2r+1)² with clamped edges, on float buffers. */
+function boxMean(src: Float32Array, w: number, h: number, r: number): Float32Array {
+  const span = 2 * r + 1;
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let i = -r; i <= r; i++) sum += src[row + clamp(i, 0, w - 1)];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / span;
+      sum += src[row + clamp(x + r + 1, 0, w - 1)] - src[row + clamp(x - r, 0, w - 1)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let i = -r; i <= r; i++) sum += tmp[clamp(i, 0, h - 1) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / span;
+      sum += tmp[clamp(y + r + 1, 0, h - 1) * w + x] - tmp[clamp(y - r, 0, h - 1) * w + x];
+    }
+  }
+  return out;
+}
+
+/**
+ * Guided filter (He et al.) of the mask, using the photo luminance as the guide.
+ * Only a band around each mask transition is refined (within ~2px of an edge).
+ * Soft mask edges and hard model edges snap to real edges in the photo (hair,
+ * fabric, glass). Flat interior and far background are left exactly as the model
+ * produced them.
+ */
+export function guidedAlpha(
+  alpha: Uint8ClampedArray,
+  guide: Float32Array,
+  w: number,
+  h: number,
+  opts: { radius?: number; eps?: number } = {},
+): Uint8ClampedArray {
+  const r = opts.radius ?? clamp(Math.round(Math.min(w, h) / 200), 2, 12);
+  const eps = opts.eps ?? 5e-4;
+  const n = w * h;
+
+  // Band: pixels with a large mask change within 2px.
+  const band = new Uint8Array(n);
+  const offs = [-2, 0, 2];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let lo = 255, hi = 0;
+      for (const dy of offs) {
+        const yy = clamp(y + dy, 0, h - 1) * w;
+        for (const dx of offs) {
+          const v = alpha[yy + clamp(x + dx, 0, w - 1)];
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+      }
+      if (hi - lo > 64) band[y * w + x] = 1;
+    }
+  }
+
+  const p = new Float32Array(n);
+  const gII = new Float32Array(n);
+  const gIp = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    p[i] = alpha[i] / 255;
+    gII[i] = guide[i] * guide[i];
+    gIp[i] = guide[i] * p[i];
+  }
+  const meanI = boxMean(guide, w, h, r);
+  const meanP = boxMean(p, w, h, r);
+  const meanII = boxMean(gII, w, h, r);
+  const meanIp = boxMean(gIp, w, h, r);
+  const a = new Float32Array(n);
+  const b = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const varI = meanII[i] - meanI[i] * meanI[i];
+    const cov = meanIp[i] - meanI[i] * meanP[i];
+    a[i] = cov / (varI + eps);
+    b[i] = meanP[i] - a[i] * meanI[i];
+  }
+  const meanA = boxMean(a, w, h, r);
+  const meanB = boxMean(b, w, h, r);
+  const out = Uint8ClampedArray.from(alpha);
+  for (let i = 0; i < n; i++) {
+    if (!band[i]) continue;
+    const q = meanA[i] * guide[i] + meanB[i];
+    out[i] = Math.round(clamp(q, 0, 1) * 255);
+  }
+  return out;
+}
+
 function clamp(v: number, lo: number, hi: number) {
   return v < lo ? lo : v > hi ? hi : v;
 }

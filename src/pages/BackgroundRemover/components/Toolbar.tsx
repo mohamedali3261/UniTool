@@ -1,4 +1,4 @@
-import { Download, Eraser, Paintbrush, RotateCcw, Undo2 } from 'lucide-react';
+import { Download, Eraser, Layers, Paintbrush, Redo2, RotateCcw, Undo2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 
 export type BgChoice = 'transparent' | 'white' | 'black';
@@ -11,6 +11,10 @@ interface ToolbarProps {
   onBrush: (b: BrushTool) => void;
   canUndo: boolean;
   onUndo: () => void;
+  canRedo: boolean;
+  onRedo: () => void;
+  showMask: boolean;
+  onToggleMask: () => void;
   onReset: () => void;
   bg: BgChoice;
   onBg: (b: BgChoice) => void;
@@ -21,7 +25,7 @@ const btn = 'h-9 min-w-9 px-2.5 rounded-lg border text-[11px] font-semibold flex
 const off = 'border-[#2D3139] text-gray-300 hover:border-emerald-500/50';
 const on = 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300';
 
-export function Toolbar({ ar, enabled, brush, onBrush, canUndo, onUndo, onReset, bg, onBg, onDownload }: ToolbarProps) {
+export function Toolbar({ ar, enabled, brush, onBrush, canUndo, onUndo, canRedo, onRedo, showMask, onToggleMask, onReset, bg, onBg, onDownload }: ToolbarProps) {
   const swatches: { id: BgChoice; label: string; style: React.CSSProperties }[] = [
     { id: 'transparent', label: ar ? 'شفافة' : 'Transparent', style: { backgroundImage: 'linear-gradient(45deg,#3a3f48 25%,transparent 25%),linear-gradient(-45deg,#3a3f48 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#3a3f48 75%),linear-gradient(-45deg,transparent 75%,#3a3f48 75%)', backgroundSize: '8px 8px', backgroundPosition: '0 0,0 4px,4px -4px,-4px 0', backgroundColor: '#23272e' } },
     { id: 'white', label: ar ? 'أبيض' : 'White', style: { background: '#ffffff' } },
@@ -44,9 +48,19 @@ export function Toolbar({ ar, enabled, brush, onBrush, canUndo, onUndo, onReset,
         aria-label={ar ? 'تراجع' : 'Undo'} className={cn(btn, off)}>
         <Undo2 size={14} />
       </button>
+      <button type="button" disabled={!enabled || !canRedo} onClick={onRedo} title={ar ? 'إعادة (Ctrl+Shift+Z)' : 'Redo (Ctrl+Shift+Z)'}
+        aria-label={ar ? 'إعادة' : 'Redo'} className={cn(btn, off)}>
+        <Redo2 size={14} />
+      </button>
       <button type="button" disabled={!enabled} onClick={onReset} title={ar ? 'إعادة للأصل' : 'Reset'}
         aria-label={ar ? 'إعادة للأصل' : 'Reset'} className={cn(btn, off)}>
         <RotateCcw size={14} />
+      </button>
+
+      <button type="button" disabled={!enabled} aria-pressed={showMask} onClick={onToggleMask}
+        title={ar ? 'عرض القناع للتحقق من الحواف' : 'Show mask to check edges'}
+        className={cn(btn, showMask ? on : off)}>
+        <Layers size={14} />{ar ? 'القناع' : 'Mask'}
       </button>
 
       <span className="mx-1 h-6 w-px bg-[#2D3139]" aria-hidden="true" />

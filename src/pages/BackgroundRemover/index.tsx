@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Eraser, Upload } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { downloadBlob } from '../../utils/download';
-import { refineAlpha, brushStamp } from './utils/alpha';
+import { brushStamp, cleanAlpha, guidedAlpha, luminance } from './utils/alpha';
 import { decodeImage, segment, canvasToBlob, type Decoded } from './utils/remove';
 import { Stage, type BrushMode } from './components/Stage';
 import { Toolbar, type BgChoice, type BrushTool } from './components/Toolbar';
@@ -16,8 +16,7 @@ type Phase = 'idle' | 'decoding' | 'processing' | 'ready' | 'error';
 
 // Best-quality defaults. The page exposes no sliders.
 const MODEL = 'precise' as const;
-const FEATHER = 1;
-const HALO_CLEANUP = 20;
+const HALO_CLEANUP = 12;
 const BRUSH_PCT = 3;
 const HISTORY_LIMIT = 25;
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/avif';
@@ -33,10 +32,12 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   const [edited, setEdited] = useState<Uint8ClampedArray | null>(null);
   const [editVersion, setEditVersion] = useState(0);
   const [history, setHistory] = useState<Uint8ClampedArray[]>([]);
+  const [redoStack, setRedoStack] = useState<Uint8ClampedArray[]>([]);
 
   const [brush, setBrush] = useState<BrushTool>('off');
   const [bg, setBg] = useState<BgChoice>('transparent');
   const [compare, setCompare] = useState(50);
+  const [showMask, setShowMask] = useState(false);
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +47,21 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   const busy = phase === 'decoding' || phase === 'processing';
   const ready = phase === 'ready';
 
-  // Refined alpha: feather and cleanup applied on top of the edited mask.
+  // Photo luminance is the guide for edge snapping. Computed once per image.
+  const guide = useMemo(() => {
+    if (!decoded) return null;
+    return luminance(decoded.data.data, decoded.data.width, decoded.data.height);
+  }, [decoded]);
+
+  // Refined alpha: edges snapped to the photo, then halo cleanup. Brush strokes
+  // are included because the edited mask is the input.
   const alpha = useMemo(() => {
-    if (!edited || !decoded) return null;
-    return refineAlpha(edited, decoded.data.width, decoded.data.height, { feather: FEATHER, clean: HALO_CLEANUP });
+    if (!edited || !decoded || !guide) return null;
+    const { width: w, height: h } = decoded.data;
+    return cleanAlpha(guidedAlpha(edited, guide, w, h), HALO_CLEANUP);
     // editVersion is a signal: the edited array is mutated in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [edited, editVersion, decoded]);
+  }, [edited, editVersion, decoded, guide]);
 
   useEffect(() => () => { if (srcUrl) URL.revokeObjectURL(srcUrl); }, [srcUrl]);
 
@@ -63,6 +72,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
     setEdited(Uint8ClampedArray.from(alphaBase));
     setEditVersion(v => v + 1);
     setHistory([]);
+    setRedoStack([]);
     setPhase('ready');
   };
 
@@ -77,6 +87,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
     setBase(null);
     setEdited(null);
     setHistory([]);
+    setRedoStack([]);
     setBrush('off');
     setCompare(50);
     setPhase('decoding');
@@ -110,25 +121,34 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
     setEdited(Uint8ClampedArray.from(base));
     setEditVersion(v => v + 1);
     setHistory([]);
+    setRedoStack([]);
   };
 
   const undo = () => {
-    setHistory(prev => {
-      if (!prev.length || !edited) return prev;
-      const snapshot = prev[prev.length - 1];
-      setEdited(snapshot);
-      setEditVersion(v => v + 1);
-      return prev.slice(0, -1);
-    });
+    if (!history.length || !edited) return;
+    const snapshot = history[history.length - 1];
+    setRedoStack(r => [...r.slice(-(HISTORY_LIMIT - 1)), Uint8ClampedArray.from(edited)]);
+    setHistory(prev => prev.slice(0, -1));
+    setEdited(snapshot);
+    setEditVersion(v => v + 1);
   };
 
-  // Ctrl/Cmd+Z undoes the last brush stroke.
+  const redo = () => {
+    if (!redoStack.length || !edited) return;
+    const snapshot = redoStack[redoStack.length - 1];
+    setHistory(prev => [...prev.slice(-(HISTORY_LIMIT - 1)), Uint8ClampedArray.from(edited)]);
+    setRedoStack(prev => prev.slice(0, -1));
+    setEdited(snapshot);
+    setEditVersion(v => v + 1);
+  };
+
+  // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && history.length) {
-        e.preventDefault();
-        undo();
-      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -138,6 +158,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   const beginStroke = () => {
     if (!edited) return;
     setHistory(prev => [...prev.slice(-(HISTORY_LIMIT - 1)), Uint8ClampedArray.from(edited)]);
+    setRedoStack([]);
   };
 
   /** Stamps the brush between two image-pixel points so fast strokes stay continuous. */
@@ -232,6 +253,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
                 ready={ready}
                 decoded={decoded}
                 alpha={alpha}
+                showMask={showMask}
                 busy={busy}
                 width={decoded?.data.width ?? 4}
                 height={decoded?.data.height ?? 3}
@@ -258,6 +280,10 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
               onBrush={setBrush}
               canUndo={history.length > 0}
               onUndo={undo}
+              canRedo={redoStack.length > 0}
+              onRedo={redo}
+              showMask={showMask}
+              onToggleMask={() => setShowMask(v => !v)}
               onReset={reset}
               bg={bg}
               onBg={setBg}

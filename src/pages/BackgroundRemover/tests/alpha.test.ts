@@ -87,3 +87,34 @@ test('fitWithin keeps large photos inside the side and pixel budget', () => {
 test('fitWithin leaves small images untouched', () => {
   assert.deepEqual(fitWithin(1200, 800, 4096, 16_000_000), { w: 1200, h: 800, scaled: false });
 });
+
+import { guidedAlpha, luminance } from '../utils/alpha';
+
+test('guided filter snaps a misaligned mask edge to the photo edge', () => {
+  const w = 16, h = 16;
+  // Photo: dark background left of column 8, bright subject from column 8 on.
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = x >= 8 ? 220 : 40, p = (y * w + x) * 4;
+    rgba[p] = rgba[p + 1] = rgba[p + 2] = v; rgba[p + 3] = 255;
+  }
+  // Mask is one column too wide: column 7 wrongly marked as subject.
+  const mask = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) for (let x = 7; x < w; x++) mask[y * w + x] = 255;
+  const g = luminance(rgba, w, h);
+  const out = guidedAlpha(mask, g, w, h, { radius: 2 });
+  const mid = 8 * h; // a row well inside the image
+  assert.ok(out[mid + 7] < 160, `column 7 should drop toward background, got ${out[mid + 7]}`);
+  assert.ok(out[mid + 8] > 200, `column 8 should stay subject, got ${out[mid + 8]}`);
+});
+
+test('guided filter leaves flat interior and far background unchanged', () => {
+  const w = 40, h = 40;
+  const rgba = new Uint8ClampedArray(w * h * 4).fill(128);
+  const g = luminance(rgba, w, h);
+  const mask = new Uint8ClampedArray(w * h);
+  for (let y = 15; y < 25; y++) for (let x = 15; x < 25; x++) mask[y * w + x] = 255;
+  const out = guidedAlpha(mask, g, w, h, { radius: 2 });
+  assert.equal(out[0], 0);
+  assert.equal(out[20 * w + 20], 255);
+});
