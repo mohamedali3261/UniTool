@@ -1,5 +1,5 @@
 import {
-  FileText, Image, Type, Shrink, Merge, Scissors, Lock, Unlock, ScanLine, Files,
+  FileText, Image, Type, Shrink, Merge, Scissors, Lock, Unlock, ScanLine, Files, Eraser,
   LayoutGrid, Percent, Film, Subtitles, Plus, Combine, Video, Images,
   AudioLines, FileAudio, MessageSquareText, Zap, QrCode, ScanQrCode, Briefcase, Sparkles,
   FileSignature, ArrowLeftRight, Table2, FileUser, Presentation,
@@ -151,6 +151,14 @@ export const toolCategories: ToolCategory[] = [
         descEn: 'Crop, rotate and resize images with live preview',
         gradient: 'from-emerald-500 to-emerald-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
         badgeAr: 'محرر كامل', badgeEn: 'Full editor',
+      },
+      {
+        id: 'backgroundRemover', icon: Eraser,
+        titleAr: 'إزالة الخلفية', titleEn: 'Remove Background',
+        descAr: 'فصل الشخص أو الجسم عن الخلفية بدقة، يعمل على جهازك ولا يرفع الصورة',
+        descEn: 'Precisely cut out the subject; runs on your device, never uploads',
+        gradient: 'from-emerald-500 to-teal-600', border: 'border-emerald-500/25 hover:border-emerald-400/50', glow: 'group-hover:shadow-emerald-500/20',
+        badgeAr: 'على جهازك', badgeEn: 'On-device',
       },
       {
         id: 'imageCompressor', icon: Percent,

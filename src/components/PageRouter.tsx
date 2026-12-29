@@ -4,6 +4,7 @@ import type { CompressionSettings } from '../types';
 import { AudioSplitter } from '../pages/AudioSplitter';
 import { VideoLogo } from '../pages/VideoLogo';
 import { ImageCropper } from '../pages/ImageCropper';
+import { BackgroundRemover } from '../pages/BackgroundRemover';
 import { SpeechToText } from '../pages/SpeechToText';
 import { AudioTranscriber } from '../pages/AudioTranscriber';
 import { VideoSubtitles } from '../pages/VideoSubtitles';
@@ -92,6 +93,8 @@ export function PageRouter({
       return <AudioSplitter {...p} />;
     case 'videoLogo':
       return <VideoLogo {...p} />;
+    case 'backgroundRemover':
+      return <BackgroundRemover {...p} />;
     case 'imageCropper':
       return <ImageCropper {...p} fileHandoff={fileHandoff} onSendFilesToTool={onSendFilesToTool} onFileHandoffConsumed={onFileHandoffConsumed} />;
     case 'pdfToImage':

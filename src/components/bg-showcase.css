@@ -1,0 +1,192 @@
+/* Background-remover motion graphic. 9s loop, colours from the site palette only. */
+
+.bgs {
+  --bgs-accent: #34d399;
+  --bgs-accent-2: #14b8a6;
+  --bgs-ink: #e5e7eb;
+  --bgs-muted: #6b7280;
+  --bgs-panel: #0f1115;
+  --bgs-line: #2d3139;
+  --bgs-loop: 9s;
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.bgs-stage {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  max-width: 340px;
+  margin-inline: auto;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--bgs-line);
+  background: var(--bgs-panel);
+  isolation: isolate;
+}
+
+.bgs-original,
+.bgs-cutout {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  user-select: none;
+}
+
+/* Phase 1 (0–2.5s): original photo. Phase 2 (2.5–4.5s): cut-out dissolves in. */
+.bgs-original {
+  animation: bgs-orig var(--bgs-loop) ease-in-out infinite;
+}
+.bgs-cutout {
+  opacity: 0;
+  animation: bgs-cut var(--bgs-loop) ease-in-out infinite;
+}
+
+/* Backdrop cycles: checkerboard → white → brand colour → dark. */
+.bgs-backdrop {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(45deg, #1f2329 25%, transparent 25%),
+    linear-gradient(-45deg, #1f2329 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1f2329 75%),
+    linear-gradient(-45deg, transparent 75%, #1f2329 75%);
+  background-size: 22px 22px;
+  background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+  background-color: #17191e;
+  opacity: 0;
+  animation: bgs-backdrop var(--bgs-loop) ease-in-out infinite;
+}
+
+/* Scan line sweeps the photo during detection. */
+.bgs-scan {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--bgs-accent), transparent);
+  box-shadow: 0 0 18px 4px rgba(52, 211, 153, 0.45);
+  animation: bgs-scan var(--bgs-loop) ease-in-out infinite;
+  pointer-events: none;
+}
+
+.bgs-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--bgs-accent);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  animation: bgs-corner var(--bgs-loop) ease-in-out infinite;
+}
+.bgs-c-tl { top: 10px; inset-inline-start: 10px; border-top-width: 2px; border-inline-start-width: 2px; border-start-start-radius: 6px; }
+.bgs-c-tr { top: 10px; inset-inline-end: 10px; border-top-width: 2px; border-inline-end-width: 2px; border-start-end-radius: 6px; }
+.bgs-c-bl { bottom: 10px; inset-inline-start: 10px; border-bottom-width: 2px; border-inline-start-width: 2px; border-end-start-radius: 6px; }
+.bgs-c-br { bottom: 10px; inset-inline-end: 10px; border-bottom-width: 2px; border-inline-end-width: 2px; border-end-end-radius: 6px; }
+
+/* Download pill appears last. */
+.bgs-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #059669, #0d9488);
+  color: #fff;
+  font: 700 11px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.9;
+  animation: bgs-pill var(--bgs-loop) ease-out infinite;
+}
+
+.bgs-captions {
+  position: relative;
+  display: grid;
+  margin-top: 12px;
+  min-height: 1.6em;
+  text-align: center;
+  font: 600 12px/1.4 system-ui, sans-serif;
+  color: var(--bgs-ink);
+}
+.bgs-cap {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: bgs-cap var(--bgs-loop) ease-in-out infinite;
+}
+.bgs-cap-1 { animation-name: bgs-cap-1; }
+.bgs-cap-2 { animation-name: bgs-cap-2; }
+.bgs-cap-3 { animation-name: bgs-cap-3; }
+
+/* Compact variant for empty states. */
+.bgs-compact .bgs-stage { aspect-ratio: 4 / 3; max-width: 100%; }
+.bgs-compact .bgs-captions { font-size: 11px; }
+
+/* Keyframes. Percentages are of the 9s loop. */
+@keyframes bgs-orig {
+  0%, 26% { opacity: 1; }
+  34%, 92% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes bgs-cut {
+  0%, 34% { opacity: 0; }
+  46%, 88% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+@keyframes bgs-backdrop {
+  0%, 46% { opacity: 0; background-color: #17191e; }
+  54%, 62% { opacity: 1; background-color: #17191e; }
+  70%, 78% { opacity: 1; background-color: #ffffff; background-image: none; }
+  86%, 100% { opacity: 0; }
+}
+@keyframes bgs-scan {
+  0% { top: 0; opacity: 0; }
+  4% { opacity: 1; }
+  26% { top: 100%; opacity: 1; }
+  30%, 100% { top: 100%; opacity: 0; }
+}
+@keyframes bgs-corner {
+  0%, 4% { opacity: 0; }
+  10%, 30% { opacity: 1; }
+  36%, 100% { opacity: 0; }
+}
+@keyframes bgs-pill {
+  0%, 80% { opacity: 0; scale: 0.9; }
+  88%, 96% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.9; }
+}
+@keyframes bgs-cap {
+  0%, 100% { opacity: 0; transform: translateY(4px); }
+  6%, 28% { opacity: 1; transform: translateY(0); }
+  34% { opacity: 0; }
+}
+@keyframes bgs-cap-1 {
+  0%, 2% { opacity: 0; }
+  6%, 28% { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+@keyframes bgs-cap-2 {
+  0%, 32% { opacity: 0; }
+  38%, 62% { opacity: 1; }
+  68%, 100% { opacity: 0; }
+}
+@keyframes bgs-cap-3 {
+  0%, 66% { opacity: 0; }
+  72%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bgs * { animation: none !important; }
+  .bgs-original { opacity: 0; }
+  .bgs-cutout { opacity: 1; }
+  .bgs-cap-3 { opacity: 1; }
+  .bgs-cap-1, .bgs-cap-2 { opacity: 0; }
+  .bgs-pill { opacity: 1; scale: 1; }
+}
