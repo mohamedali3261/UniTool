@@ -7,7 +7,6 @@ const groups = [
   { id: 'start', ar: 'ابدأ من هنا', en: 'Start here', hrefs: ['/index.html', '/app.html'] },
   { id: 'create', ar: 'التصميم والإبداع', en: 'Design & create', hrefs: ['/product-studio/', '/font-lab/', '/designcraft.html', '/video-studio.html', '/logo-designer/', '/unitool-svg.html', '/colors.html'] },
   { id: 'work', ar: 'التعليم والبيانات', en: 'Teach & organize', hrefs: ['/teacher-board/', '/excel-studio/', '/cv-studio/', '/the-audio-reader.html', '/storage.html'] },
-  { id: 'portfolio', ar: 'البروفايل', en: 'Portfolio', hrefs: ['/mohamed-ali.html'] },
 ];
 let index = 0;
 export const navbarSections = groups.map(group => ({
