@@ -3,16 +3,24 @@ import { Eraser, Upload } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { downloadBlob } from '../../utils/download';
 import { refineAlpha, brushStamp } from './utils/alpha';
-import { decodeImage, segment, canvasToBlob, type Decoded, type ModelChoice } from './utils/remove';
-import { Stage } from './components/Stage';
-import { Controls, type BgChoice, type BrushMode, type Phase } from './components/Controls';
+import { decodeImage, segment, canvasToBlob, type Decoded } from './utils/remove';
+import { Stage, type BrushMode } from './components/Stage';
+import { Toolbar, type BgChoice, type BrushTool } from './components/Toolbar';
 import { BgShowcase } from '../../components/BgShowcase';
 
 interface BgRemoverProps {
   lang: 'ar' | 'en';
 }
 
+type Phase = 'idle' | 'decoding' | 'processing' | 'ready' | 'error';
+
+// Best-quality defaults. The page exposes no sliders.
+const MODEL = 'precise' as const;
+const FEATHER = 1;
+const HALO_CLEANUP = 20;
+const BRUSH_PCT = 3;
 const HISTORY_LIMIT = 25;
+const ACCEPT = 'image/png,image/jpeg,image/webp,image/avif';
 
 export function BackgroundRemover({ lang }: BgRemoverProps) {
   const ar = lang === 'ar';
@@ -26,39 +34,31 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   const [editVersion, setEditVersion] = useState(0);
   const [history, setHistory] = useState<Uint8ClampedArray[]>([]);
 
-  const [model, setModel] = useState<ModelChoice>('precise');
-  const [feather, setFeather] = useState(1);
-  const [clean, setClean] = useState(20);
-  const [brush, setBrush] = useState<BrushMode>('off');
-  const [brushPct, setBrushPct] = useState(3);
+  const [brush, setBrush] = useState<BrushTool>('off');
   const [bg, setBg] = useState<BgChoice>('transparent');
-  const [bgColor, setBgColor] = useState('#ffffff');
   const [compare, setCompare] = useState(50);
 
   const [phase, setPhase] = useState<Phase>('idle');
-  const [ratio, setRatio] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const busy = phase === 'decoding' || phase === 'download' || phase === 'compute';
+  const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const busy = phase === 'decoding' || phase === 'processing';
+  const ready = phase === 'ready';
 
   // Refined alpha: feather and cleanup applied on top of the edited mask.
   const alpha = useMemo(() => {
     if (!edited || !decoded) return null;
-    return refineAlpha(edited, decoded.data.width, decoded.data.height, { feather, clean });
+    return refineAlpha(edited, decoded.data.width, decoded.data.height, { feather: FEATHER, clean: HALO_CLEANUP });
     // editVersion is a signal: the edited array is mutated in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [edited, editVersion, decoded, feather, clean]);
+  }, [edited, editVersion, decoded]);
 
   useEffect(() => () => { if (srcUrl) URL.revokeObjectURL(srcUrl); }, [srcUrl]);
 
-  const runSegmentation = async (d: Decoded, m: ModelChoice) => {
-    setPhase('download');
-    setRatio(0);
-    const alphaBase = await segment(d.png, d.data.width, d.data.height, m, p => {
-      setPhase(p.stage === 'download' ? 'download' : 'compute');
-      setRatio(p.ratio);
-    });
+  const runSegmentation = async (d: Decoded) => {
+    setPhase('processing');
+    const alphaBase = await segment(d.png, d.data.width, d.data.height, MODEL, () => { /* progress is not shown */ });
     setBase(alphaBase);
     setEdited(Uint8ClampedArray.from(alphaBase));
     setEditVersion(v => v + 1);
@@ -73,35 +73,37 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
     }
     setError(null);
     setFile(f);
-    setSrcUrl(URL.createObjectURL(f));
+    setSrcUrl(prev => { if (prev) URL.revokeObjectURL(prev); return URL.createObjectURL(f); });
     setBase(null);
     setEdited(null);
     setHistory([]);
+    setBrush('off');
+    setCompare(50);
     setPhase('decoding');
     try {
       const d = await decodeImage(f);
       setDecoded(d);
-      await runSegmentation(d, model);
+      await runSegmentation(d);
     } catch (err) {
       console.error(err);
       setPhase('error');
       setError(ar
-        ? 'تعذّر تحميل النموذج أو معالجة الصورة. تأكد من اتصال الإنترنت أو جرّب صورة أصغر.'
-        : 'Could not load the model or process the image. Check your connection or try a smaller image.');
+        ? 'تعذّر معالجة الصورة. تأكد من اتصال الإنترنت أو جرّب صورة أصغر.'
+        : 'Could not process the image. Check your connection or try a smaller image.');
     }
   };
 
-  const changeModel = async (m: ModelChoice) => {
-    setModel(m);
-    if (!decoded || busy) return;
-    try {
-      await runSegmentation(decoded, m);
-    } catch (err) {
-      console.error(err);
-      setPhase('error');
-      setError(ar ? 'تعذّر تحميل النموذج.' : 'Could not load the model.');
-    }
-  };
+  // Paste and drop work anywhere on the page.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = Array.from(e.clipboardData?.files ?? []).find(x => x.type.startsWith('image/'));
+      if (f) { e.preventDefault(); void loadFile(f); }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // loadFile reads only stable state setters and ar, which is covered below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ar]);
 
   const reset = () => {
     if (!base) return;
@@ -123,8 +125,9 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   // Ctrl/Cmd+Z undoes the last brush stroke.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-        if (history.length) { e.preventDefault(); undo(); }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && history.length) {
+        e.preventDefault();
+        undo();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -140,35 +143,47 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   /** Stamps the brush between two image-pixel points so fast strokes stay continuous. */
   const stamp = (from: { x: number; y: number }, to: { x: number; y: number }) => {
     if (!edited || !base || !decoded || brush === 'off') return;
+    const mode: 'erase' | 'restore' = brush;
     const { width: w, height: h } = decoded.data;
-    const radius = Math.max(2, Math.round((Math.min(w, h) * brushPct) / 100));
+    const radius = Math.max(2, Math.round((Math.min(w, h) * BRUSH_PCT) / 100));
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
     const step = Math.max(1, radius / 3);
     const n = Math.max(1, Math.ceil(dist / step));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      brushStamp(edited, base, w, h, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, radius, brush, 0.6);
+      brushStamp(edited, base, w, h, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, radius, mode, 0.6);
     }
     setEditVersion(v => v + 1);
   };
 
-  const downloadResult = async (format: 'png' | 'jpg', canvas: HTMLCanvasElement | null) => {
+  const download = async () => {
+    const canvas = resultCanvasRef.current;
     if (!canvas || !file) return;
-    const blob = format === 'png'
-      ? await canvasToBlob(canvas, 'image/png')
-      : await canvasToBlob(canvas, 'image/jpeg', 0.95);
+    const blob = await canvasToBlob(canvas, 'image/png');
     const name = file.name.replace(/\.[^.]+$/, '');
-    downloadBlob(blob, `${name}-no-bg.${format}`);
+    downloadBlob(blob, `${name}-no-bg.png`);
   };
 
-  // The stage draws the cut-out here; export reads it back.
-  const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const onDropFile = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const f = e.dataTransfer.files[0];
+    if (f) void loadFile(f);
+  };
 
-  const hasResult = !!decoded && !!alpha;
-  const showResult = hasResult && phase === 'ready';
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) void loadFile(f);
+  };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
+    <div
+      className="flex flex-col flex-1 min-h-0 overflow-y-auto settings-scroll relative"
+      onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={e => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={onDropFile}
+    >
       <div className="flex items-center gap-3 px-3 py-2 border-b border-white/[0.06] bg-[#0F1115]/50 shrink-0 sm:px-4 sm:py-3">
         <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
           <Eraser size={15} className="text-white" />
@@ -185,91 +200,84 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
             {ar ? 'صورة أخرى' : 'Another image'}
           </button>
         )}
-        <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp,image/avif" className="hidden"
-          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void loadFile(f); }} />
+        <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" onChange={pick} />
       </div>
 
-      <div className="flex flex-1 min-h-0 flex-col lg:flex-row lg:overflow-hidden">
-        <main className="flex-none lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto settings-scroll p-3 sm:p-5">
-          {!file ? (
-            <div className="space-y-5">
-              <label
-                onDragOver={e => { e.preventDefault(); setDragging(true); }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={e => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) void loadFile(f); }}
-                className={cn(
-                  'flex flex-col items-center justify-center gap-3 p-10 rounded-xl border-2 border-dashed cursor-pointer transition-colors',
-                  dragging ? 'border-emerald-400 bg-emerald-500/10' : 'border-[#2D3139] bg-[#0F1115] hover:border-emerald-500/50',
-                )}
-              >
-                <span className="w-12 h-12 rounded-full bg-emerald-500/15 flex items-center justify-center">
-                  <Upload size={18} className="text-emerald-300" />
-                </span>
-                <span className="text-xs text-gray-200 font-medium text-center">
-                  {ar ? 'اسحب صورة هنا أو اضغط للاختيار (أو الصق بـ Ctrl+V)' : 'Drop an image here, click to choose, or paste with Ctrl+V'}
-                </span>
-                <span className="text-[9px] text-gray-500 font-mono">PNG · JPG · WebP · AVIF</span>
-                <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" className="hidden"
-                  onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void loadFile(f); }} />
-              </label>
-              <BgShowcase lang={lang} />
+      <main className="flex-1 min-w-0 p-3 sm:p-6 flex flex-col gap-4">
+        {!file ? (
+          <div className="space-y-5 max-w-2xl w-full mx-auto">
+            <label
+              className={cn(
+                'flex flex-col items-center justify-center gap-3 p-10 rounded-2xl border-2 border-dashed cursor-pointer transition-colors',
+                dragging ? 'border-emerald-400 bg-emerald-500/10' : 'border-[#2D3139] bg-[#0F1115] hover:border-emerald-500/50',
+              )}
+            >
+              <span className="w-12 h-12 rounded-full bg-emerald-500/15 flex items-center justify-center">
+                <Upload size={18} className="text-emerald-300" />
+              </span>
+              <span className="text-xs text-gray-200 font-medium text-center">
+                {ar ? 'اسحب صورة هنا أو اضغط للاختيار (أو الصق بـ Ctrl+V)' : 'Drop an image here, click to choose, or paste with Ctrl+V'}
+              </span>
+              <span className="text-[9px] text-gray-500 font-mono">PNG · JPG · WebP · AVIF</span>
+              <input type="file" accept={ACCEPT} className="hidden" onChange={pick} />
+            </label>
+            <BgShowcase lang={lang} />
+          </div>
+        ) : (
+          <>
+            <div className="w-full max-w-4xl mx-auto">
+              <Stage
+                ar={ar}
+                srcUrl={srcUrl!}
+                ready={ready}
+                decoded={decoded}
+                alpha={alpha}
+                busy={busy}
+                width={decoded?.data.width ?? 4}
+                height={decoded?.data.height ?? 3}
+                bg={bg}
+                compare={compare}
+                onCompare={setCompare}
+                brush={brush as BrushMode}
+                canvasRef={resultCanvasRef}
+                onBeginStroke={beginStroke}
+                onStamp={stamp}
+              />
             </div>
-          ) : (
-            <Stage
+            {ready && (
+              <p className="text-center text-[10px] text-gray-500">
+                {brush !== 'off'
+                  ? (ar ? 'ارسم فوق الصورة: امسح لإزالة جزء، أو استعد لإرجاعه' : 'Paint on the image: erase to remove, restore to bring back')
+                  : (ar ? 'اسحب الخط الفاصل للمقارنة بين قبل وبعد' : 'Drag the divider to compare before and after')}
+              </p>
+            )}
+            <Toolbar
               ar={ar}
-              srcUrl={srcUrl}
-              decoded={decoded}
-              alpha={alpha}
-              showResult={showResult}
-              bg={bg}
-              bgColor={bgColor}
-              compare={compare}
+              enabled={ready}
               brush={brush}
-              busy={busy}
-              phase={phase}
-              ratio={ratio}
-              canvasRef={resultCanvasRef}
-              onBeginStroke={beginStroke}
-              onStamp={stamp}
+              onBrush={setBrush}
+              canUndo={history.length > 0}
+              onUndo={undo}
+              onReset={reset}
+              bg={bg}
+              onBg={setBg}
+              onDownload={() => void download()}
             />
-          )}
-          {error && <div role="alert" className="mt-3 p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-[10px] font-semibold text-red-700 dark:text-red-200" style={{ color: 'var(--tools-ink, #7f1d1d)' }}>{error}</div>}
-        </main>
+            {decoded?.scaled && (
+              <p className="text-center text-[10px] text-amber-300/90">
+                {ar ? 'الصورة كبيرة جدًا، لذلك عُولجت بحجم مخفّض حفاظًا على الذاكرة.' : 'The image is very large, so it was processed at a reduced size to protect memory.'}
+              </p>
+            )}
+          </>
+        )}
+        {error && <div role="alert" className="mx-auto max-w-2xl w-full p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-[10px] font-semibold" style={{ color: 'var(--tools-ink, #fca5a5)' }}>{error}</div>}
+      </main>
 
-        <aside className="w-full lg:w-80 shrink-0 bg-[#14171C] border-t lg:border-t-0 lg:border-s border-[#2D3139] lg:overflow-y-auto settings-scroll p-4 space-y-5">
-          <Controls
-            ar={ar}
-            hasImage={!!file}
-            phase={phase}
-            model={model}
-            onModel={changeModel}
-            feather={feather}
-            onFeather={v => setFeather(v)}
-            clean={clean}
-            onClean={v => setClean(v)}
-            brush={brush}
-            onBrush={setBrush}
-            brushPct={brushPct}
-            onBrushPct={setBrushPct}
-            canUndo={history.length > 0}
-            onUndo={undo}
-            onReset={reset}
-            bg={bg}
-            onBg={setBg}
-            bgColor={bgColor}
-            onBgColor={setBgColor}
-            compare={compare}
-            onCompare={setCompare}
-            onDownload={format => void downloadResult(format, resultCanvasRef.current)}
-            canDownload={showResult}
-            canJpg={bg !== 'transparent'}
-            scaled={!!decoded?.scaled}
-            originalSize={decoded ? `${decoded.originalWidth}×${decoded.originalHeight}` : null}
-            processedSize={decoded ? `${decoded.data.width}×${decoded.data.height}` : null}
-          />
-        </aside>
-      </div>
+      {dragging && (
+        <div className="pointer-events-none absolute inset-2 rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-500/10 flex items-center justify-center">
+          <span className="text-xs font-semibold text-emerald-200">{ar ? 'أفلت الصورة هنا' : 'Drop the image here'}</span>
+        </div>
+      )}
     </div>
   );
 }
-

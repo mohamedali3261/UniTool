@@ -1,68 +1,72 @@
 import { useEffect, useRef, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
 import { Loader2 } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import type { BgChoice } from './Toolbar';
 import { applyAlpha } from '../utils/alpha';
 import type { Decoded } from '../utils/remove';
-import type { BgChoice, BrushMode, Phase } from './Controls';
+import './bgr.css';
+
+export type BrushMode = 'off' | 'erase' | 'restore';
 
 interface StageProps {
   ar: boolean;
-  srcUrl: string | null;
+  srcUrl: string;
+  ready: boolean;
   decoded: Decoded | null;
   alpha: Uint8ClampedArray | null;
-  showResult: boolean;
-  bg: BgChoice;
-  bgColor: string;
-  compare: number;
-  brush: BrushMode;
   busy: boolean;
-  phase: Phase;
-  ratio: number;
+  width: number;
+  height: number;
+  bg: BgChoice;
+  compare: number;
+  onCompare: (v: number) => void;
+  brush: BrushMode;
   canvasRef: MutableRefObject<HTMLCanvasElement | null>;
   onBeginStroke: () => void;
   onStamp: (from: { x: number; y: number }, to: { x: number; y: number }) => void;
 }
 
 /**
- * The preview. Shows the original photo while the model runs, then the cut-out
- * with a before/after divider. With a brush active, the cut-out is shown
- * full-size and strokes paint on it in image pixels.
+ * Before/after stage. The original photo is clipped to the left of the divider
+ * and the cut-out is clipped to the right, so both sides are exact. Dragging
+ * anywhere moves the divider. With the brush on, the cut-out fills the frame
+ * and strokes paint on it in image pixels.
  */
 export function Stage({
-  ar, srcUrl, decoded, alpha, showResult, bg, bgColor, compare, brush, busy, phase, ratio,
-  canvasRef, onBeginStroke, onStamp,
+  ar, srcUrl, ready, decoded, alpha, busy, width, height, bg, compare, onCompare, brush, canvasRef,
+  onBeginStroke, onStamp,
 }: StageProps) {
-  const offscreenRef = useRef<HTMLCanvasElement | null>(null);
-  const strokingRef = useRef(false);
-  const lastRef = useRef<{ x: number; y: number } | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const offRef = useRef<HTMLCanvasElement | null>(null);
 
-  if (!offscreenRef.current && typeof document !== 'undefined') {
-    offscreenRef.current = document.createElement('canvas');
-  }
-
-  // Redraw the cut-out whenever the mask, background, or image changes.
+  // Compose the cut-out: photo pixels with the refined mask, over the chosen background.
   useEffect(() => {
     const canvas = canvasRef.current;
-    const off = offscreenRef.current;
-    if (!canvas || !off || !decoded || !alpha || !showResult) return;
+    if (!canvas || !decoded || !alpha) return;
     const { width: w, height: h } = decoded.data;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (!offRef.current) offRef.current = document.createElement('canvas');
+    const off = offRef.current;
     if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
     const out = new ImageData(w, h);
     applyAlpha(decoded.data.data, alpha, out.data);
-    const offCtx = off.getContext('2d');
-    if (!offCtx) return;
-    offCtx.putImageData(out, 0, 0);
+    off.getContext('2d')?.putImageData(out, 0, 0);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
     if (bg !== 'transparent') {
-      ctx.fillStyle = bg === 'custom' ? bgColor : bg === 'white' ? '#ffffff' : '#000000';
+      ctx.fillStyle = bg === 'white' ? '#ffffff' : '#000000';
       ctx.fillRect(0, 0, w, h);
     }
     ctx.drawImage(off, 0, 0);
-  }, [alpha, decoded, showResult, bg, bgColor, canvasRef]);
+  }, [alpha, decoded, bg, canvasRef]);
+  const strokingRef = useRef(false);
+  const draggingDivider = useRef(false);
+  const lastRef = useRef<{ x: number; y: number } | null>(null);
+  const brushOn = brush !== 'off' && ready;
+  const pct = Math.max(0, Math.min(100, compare));
 
-  const toImagePoint = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+  const toImagePoint = (e: ReactPointerEvent<HTMLElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
@@ -72,18 +76,31 @@ export function Stage({
     };
   };
 
-  const onDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (brush === 'off') return;
-    const p = toImagePoint(e);
-    if (!p) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    strokingRef.current = true;
-    onBeginStroke();
-    lastRef.current = p;
-    onStamp(p, p);
+  const setFromPointer = (clientX: number) => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    onCompare(Math.round(((clientX - rect.left) / rect.width) * 100));
   };
 
-  const onMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!ready) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (brushOn) {
+      const p = toImagePoint(e);
+      if (!p) return;
+      strokingRef.current = true;
+      onBeginStroke();
+      lastRef.current = p;
+      onStamp(p, p);
+    } else {
+      draggingDivider.current = true;
+      setFromPointer(e.clientX);
+    }
+  };
+
+  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (draggingDivider.current) { setFromPointer(e.clientX); return; }
     if (!strokingRef.current || !lastRef.current) return;
     const p = toImagePoint(e);
     if (!p) return;
@@ -93,73 +110,79 @@ export function Stage({
 
   const onUp = () => {
     strokingRef.current = false;
+    draggingDivider.current = false;
     lastRef.current = null;
   };
 
-  const w = decoded?.data.width ?? 4;
-  const h = decoded?.data.height ?? 3;
-  const compareMode = showResult && brush === 'off';
-  const percent = Math.max(0, Math.min(100, compare));
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!ready || brushOn) return;
+    if (e.key === 'ArrowLeft') { onCompare(Math.max(0, pct - 5)); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { onCompare(Math.min(100, pct + 5)); e.preventDefault(); }
+  };
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div
-        className={`relative max-w-full overflow-hidden rounded-xl border border-[#2D3139] ${bg === 'transparent' && showResult ? 'bgr-checker' : 'bg-[#0F1115]'}`}
-        style={{
-          aspectRatio: `${w} / ${h}`,
-          width: `min(100%, calc(62vh * ${w} / ${h}))`,
-        }}
-      >
-        {srcUrl && (
-          <img
-            src={srcUrl}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 w-full h-full object-contain select-none"
-            style={compareMode ? { clipPath: `inset(0 ${100 - percent}% 0 0)` } : undefined}
-          />
+    <div
+      ref={wrapRef}
+      role={ready && !brushOn ? 'slider' : undefined}
+      aria-label={ar ? 'قبل وبعد' : 'Before and after'}
+      aria-valuenow={ready && !brushOn ? pct : undefined}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      tabIndex={ready && !brushOn ? 0 : -1}
+      onKeyDown={onKey}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      className={cn(
+        'bgr-stage relative mx-auto overflow-hidden rounded-2xl border border-[#2D3139] select-none',
+        bg === 'transparent' && ready ? 'bgr-checker' : 'bg-[#0F1115]',
+        ready && !brushOn ? 'cursor-ew-resize' : '',
+      )}
+      style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, calc(72vh * ${width} / ${height}))` }}
+    >
+      {/* Original, on the left of the divider. Blurred while processing. */}
+      <img
+        src={srcUrl}
+        alt=""
+        draggable={false}
+        className={cn(
+          'bgr-layer absolute inset-0 w-full h-full object-contain pointer-events-none transition-[filter] duration-500',
+          busy && 'bgr-blur',
         )}
+        style={ready && !brushOn ? { clipPath: `inset(0 ${100 - pct}% 0 0)` } : undefined}
+      />
 
-        <canvas
-          ref={canvasRef}
-          aria-label={ar ? 'الصورة بعد إزالة الخلفية' : 'Image with background removed'}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          className={`absolute inset-0 w-full h-full object-contain touch-none ${showResult ? '' : 'opacity-0 pointer-events-none'} ${brush !== 'off' ? 'cursor-crosshair' : ''}`}
-        />
-
-        {compareMode && (
-          <div aria-hidden="true" className="absolute top-0 bottom-0 w-0.5 bg-white/90 shadow pointer-events-none" style={{ left: `${percent}%` }} />
+      {/* Cut-out, on the right of the divider. */}
+      <canvas
+        ref={canvasRef}
+        aria-label={ar ? 'الصورة بعد إزالة الخلفية' : 'Image with background removed'}
+        className={cn(
+          'bgr-layer absolute inset-0 w-full h-full object-contain',
+          !ready && 'opacity-0',
+          brushOn ? 'cursor-crosshair touch-none' : 'pointer-events-none',
         )}
+        style={ready && !brushOn ? { clipPath: `inset(0 0 0 ${pct}%)` } : undefined}
+      />
 
-        {busy && (
-          <div className="absolute inset-0 bg-[#0F1115]/70 backdrop-blur-sm flex items-center justify-center p-6">
-            <div className="w-full max-w-xs space-y-3 text-center">
-              <Loader2 size={20} className="mx-auto text-emerald-300 animate-spin" />
-              <p className="text-[11px] font-semibold text-gray-100">
-                {phase === 'decoding' && (ar ? 'جارٍ تجهيز الصورة…' : 'Preparing the image…')}
-                {phase === 'download' && (ar ? 'جارٍ تحميل النموذج (مرة واحدة فقط)…' : 'Loading the model (first time only)…')}
-                {phase === 'compute' && (ar ? 'جارٍ فصل الشخصية عن الخلفية…' : 'Separating the subject from the background…')}
-              </p>
-              {phase !== 'decoding' && (
-                <div className="h-1.5 rounded-full bg-white/10 overflow-hidden" dir="ltr">
-                  <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-[width] duration-300" style={{ width: `${Math.round(ratio * 100)}%` }} />
-                </div>
-              )}
-              {phase !== 'decoding' && <p className="text-[9px] font-mono text-gray-400" dir="ltr">{Math.round(ratio * 100)}%</p>}
-            </div>
+      {ready && !brushOn && (
+        <>
+          <div aria-hidden="true" className="bgr-divider" style={{ left: `${pct}%` }}>
+            <span className="bgr-knob">
+              <span className="bgr-knob-arrows" aria-hidden="true">‹ ›</span>
+            </span>
           </div>
-        )}
-      </div>
+          <span className="bgr-tag bgr-tag-before" style={{ left: 10 }}>{ar ? 'قبل' : 'Before'}</span>
+          <span className="bgr-tag bgr-tag-after" style={{ right: 10 }}>{ar ? 'بعد' : 'After'}</span>
+        </>
+      )}
 
-      {showResult && (
-        <p className="text-[9px] font-mono text-gray-500">
-          {brush !== 'off'
-            ? (ar ? 'ارسم فوق الصورة: امسح لإزالة جزء، أو استعد لإرجاعه' : 'Paint on the image: erase to remove, restore to bring back')
-            : (ar ? 'قارن قبل وبعد باستخدام شريط المقارنة' : 'Compare before and after with the slider')}
-        </p>
+      {busy && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/10">
+          <span className="w-10 h-10 rounded-full bg-[#0F1115]/80 flex items-center justify-center shadow-lg">
+            <Loader2 size={18} className="text-emerald-300 animate-spin" />
+          </span>
+        </div>
       )}
     </div>
   );
