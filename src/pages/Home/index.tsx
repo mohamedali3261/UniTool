@@ -231,10 +231,6 @@ export default function HomePage() {
         <section className="bg-feature-section" id="remove-background">
           <div className="bg-feature-card">
             <div className="bg-feature-copy">
-              <span className="bg-feature-pill">
-                <i aria-hidden="true" />
-                {lang === "ar" ? "جديد في UniTool" : "New in UniTool"}
-              </span>
               <h2>
                 {lang === "ar"
                   ? "أزل الخلفية بدقة، والصورة لا تغادر جهازك"
@@ -242,8 +238,8 @@ export default function HomePage() {
               </h2>
               <p>
                 {lang === "ar"
-                  ? "نموذج دقيق يحافظ على الشعر والحواف، ومعه تنعيم للحواف وفرشاة للتعديل اليدوي."
-                  : "A precise model keeps hair and edges, with edge refinement and a manual brush."}
+                  ? "أزل خلفية أي صورة في ثوانٍ، بدقة تحفظ تفاصيلك كاملة، وكل شيء يتم داخل متصفحك."
+                  : "Remove any photo's background in seconds, with precision that keeps your details, all inside your browser."}
               </p>
               <ul className="bg-feature-list">
                 {(lang === "ar"
