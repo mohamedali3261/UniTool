@@ -33,6 +33,7 @@ import {
 } from "./components/Artwork";
 import { ToolDirectory } from "./components/ToolDirectory";
 import { BeforeAfter } from "../../components/BeforeAfter";
+import "../../components/bg-showcase.css";
 import { BrandLogo } from '../../components/BrandLogo';
 function stored(key: string) {
   try {
@@ -227,38 +228,45 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-        <section
-          className="home-section home-container bg-feature"
-          data-scroll-scene
-          id="remove-background"
-        >
-          <div className="bg-feature-grid">
+        <section className="bg-feature-section" id="remove-background">
+          <div className="bg-feature-card">
             <div className="bg-feature-copy">
-              <span className="section-eyebrow">
-                {lang === "ar" ? "جديد على UniTool" : "New on UniTool"}
+              <span className="bg-feature-pill">
+                <i aria-hidden="true" />
+                {lang === "ar" ? "جديد في UniTool" : "New in UniTool"}
               </span>
               <h2>
                 {lang === "ar"
-                  ? "أزل الخلفية بدقة، على جهازك"
-                  : "Remove the background, precisely, on your device"}
+                  ? "أزل الخلفية بدقة، والصورة لا تغادر جهازك"
+                  : "Remove backgrounds precisely, without leaving your device"}
               </h2>
               <p>
                 {lang === "ar"
-                  ? "نموذج دقيق يحافظ على الشعر والحواف، مع تنعيم وإزالة للهالة وفرشاة للتعديل اليدوي. صورتك لا تُرفع لأي خادم."
-                  : "A precise model keeps hair and edges, with feathering, halo cleanup and a manual brush. Your photo is never uploaded."}
+                  ? "نموذج دقيق يحافظ على الشعر والحواف، ومعه تنعيم للحواف وفرشاة للتعديل اليدوي."
+                  : "A precise model keeps hair and edges, with edge refinement and a manual brush."}
               </p>
-              <a href="/app.html#backgroundRemover" className="text-action">
-                {lang === "ar" ? "جرّب الأداة" : "Try the tool"}
-                <ArrowUpLeft size={18} />
+              <ul className="bg-feature-list">
+                {(lang === "ar"
+                  ? ["حواف دقيقة للشعر والتفاصيل", "المعالجة داخل المتصفح، بلا رفع", "قبل وبعد مع فرشاة للتعديل"]
+                  : ["Clean edges for hair and fine detail", "Runs in the browser, nothing uploaded", "Before and after with a manual brush"]
+                ).map(item => (
+                  <li key={item}><span aria-hidden="true" />{item}</li>
+                ))}
+              </ul>
+              <a href="/app.html#backgroundRemover" className="bg-feature-cta">
+                {lang === "ar" ? "جرّب الأداة الآن" : "Try the tool now"}
+                <ArrowUpLeft size={17} />
               </a>
             </div>
-            <BeforeAfter
-              lang={lang === "ar" ? "ar" : "en"}
-              original="/tools/background-remover/home-original.jpg"
-              cutout="/tools/background-remover/home-cutout.png"
-              width={720}
-              height={960}
-            />
+            <div className="bg-feature-visual">
+              <BeforeAfter
+                lang={lang === "ar" ? "ar" : "en"}
+                original="/tools/background-remover/home-original.jpg"
+                cutout="/tools/background-remover/home-cutout.png"
+                width={720}
+                height={960}
+              />
+            </div>
           </div>
         </section>
         <ScrollJourney lang={lang} />
