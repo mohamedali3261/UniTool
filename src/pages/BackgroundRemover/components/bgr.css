@@ -123,3 +123,19 @@
   .bgr-sweep { top: 0; height: 100%; opacity: 0.35; }
   .bgr-status-track i { left: 30%; }
 }
+
+/* Thumbnail sweep while an item is being processed. */
+.bgr-thumb-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40%;
+  top: -40%;
+  background: linear-gradient(to bottom, transparent, rgba(52, 211, 153, 0.45));
+  box-shadow: 0 2px 0 rgba(110, 231, 183, 0.9);
+  animation: bgr-sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bgr-thumb-sweep { animation: none; top: 0; height: 100%; opacity: 0.3; }
+}
