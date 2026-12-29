@@ -32,6 +32,7 @@ import {
   ToolsArt,
 } from "./components/Artwork";
 import { ToolDirectory } from "./components/ToolDirectory";
+import { BgShowcase } from "../../components/BgShowcase";
 import { BrandLogo } from '../../components/BrandLogo';
 function stored(key: string) {
   try {
@@ -226,6 +227,34 @@ export default function HomePage() {
             ))}
           </div>
         </div>
+        <section
+          className="home-section home-container bg-feature"
+          data-scroll-scene
+          id="remove-background"
+        >
+          <div className="bg-feature-grid">
+            <div className="bg-feature-copy">
+              <span className="section-eyebrow">
+                {lang === "ar" ? "جديد على UniTool" : "New on UniTool"}
+              </span>
+              <h2>
+                {lang === "ar"
+                  ? "أزل الخلفية بدقة، على جهازك"
+                  : "Remove the background, precisely, on your device"}
+              </h2>
+              <p>
+                {lang === "ar"
+                  ? "نموذج دقيق يحافظ على الشعر والحواف، مع تنعيم وإزالة للهالة وفرشاة للتعديل اليدوي. صورتك لا تُرفع لأي خادم."
+                  : "A precise model keeps hair and edges, with feathering, halo cleanup and a manual brush. Your photo is never uploaded."}
+              </p>
+              <a href="/app.html#backgroundRemover" className="text-action">
+                {lang === "ar" ? "جرّب الأداة" : "Try the tool"}
+                <ArrowUpLeft size={18} />
+              </a>
+            </div>
+            <BgShowcase lang={lang === "ar" ? "ar" : "en"} />
+          </div>
+        </section>
         <ScrollJourney lang={lang} />
         <section
           data-scroll-scene

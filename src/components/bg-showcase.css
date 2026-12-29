@@ -130,13 +130,13 @@
 
 /* Keyframes. Percentages are of the 9s loop. */
 @keyframes bgs-orig {
-  0%, 26% { opacity: 1; }
-  34%, 92% { opacity: 0; }
+  0%, 28% { opacity: 1; }
+  36%, 92% { opacity: 0; }
   100% { opacity: 1; }
 }
 @keyframes bgs-cut {
-  0%, 34% { opacity: 0; }
-  46%, 88% { opacity: 1; }
+  0%, 30% { opacity: 0; }
+  40%, 88% { opacity: 1; }
   96%, 100% { opacity: 0; }
 }
 @keyframes bgs-backdrop {
@@ -190,3 +190,23 @@
   .bgs-cap-1, .bgs-cap-2 { opacity: 0; }
   .bgs-pill { opacity: 1; scale: 1; }
 }
+
+/* Featured block on the home page. */
+.bg-feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.bg-feature-copy h2 { margin-block: 10px 12px; }
+.bg-feature-copy p { color: #9ca3af; line-height: 1.8; max-width: 52ch; }
+.bg-feature-copy .text-action { margin-top: 18px; }
+@media (max-width: 800px) {
+  .bg-feature-grid { grid-template-columns: 1fr; }
+}
+.bg-feature {
+  padding-block: clamp(56px, 8vw, 96px);
+  padding-inline: clamp(20px, 4vw, 48px);
+  overflow: visible;
+}
+.bg-feature .bgs-captions { margin-top: 16px; }
