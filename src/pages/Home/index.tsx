@@ -32,6 +32,8 @@ import {
   ToolsArt,
 } from "./components/Artwork";
 import { ToolDirectory } from "./components/ToolDirectory";
+import { BeforeAfter } from "../../components/BeforeAfter";
+import "../../components/bg-showcase.css";
 import { BrandLogo } from '../../components/BrandLogo';
 function stored(key: string) {
   try {
@@ -226,6 +228,43 @@ export default function HomePage() {
             ))}
           </div>
         </div>
+        <section className="bg-feature-section" id="remove-background">
+          <div className="bg-feature-card">
+            <div className="bg-feature-copy">
+              <h2>
+                {lang === "ar"
+                  ? "أزل الخلفية بدقة، والصورة لا تغادر جهازك"
+                  : "Remove backgrounds precisely, without leaving your device"}
+              </h2>
+              <p>
+                {lang === "ar"
+                  ? "أزل خلفية أي صورة في ثوانٍ، بدقة تحفظ تفاصيلك كاملة، وكل شيء يتم داخل متصفحك."
+                  : "Remove any photo's background in seconds, with precision that keeps your details, all inside your browser."}
+              </p>
+              <ul className="bg-feature-list">
+                {(lang === "ar"
+                  ? ["حواف دقيقة للشعر والتفاصيل", "المعالجة داخل المتصفح، بلا رفع", "قبل وبعد مع فرشاة للتعديل"]
+                  : ["Clean edges for hair and fine detail", "Runs in the browser, nothing uploaded", "Before and after with a manual brush"]
+                ).map(item => (
+                  <li key={item}><span aria-hidden="true" />{item}</li>
+                ))}
+              </ul>
+              <a href="/app.html#backgroundRemover" className="bg-feature-cta">
+                {lang === "ar" ? "جرّب الأداة الآن" : "Try the tool now"}
+                <ArrowUpLeft size={17} />
+              </a>
+            </div>
+            <div className="bg-feature-visual">
+              <BeforeAfter
+                lang={lang === "ar" ? "ar" : "en"}
+                original="/tools/background-remover/home-original.jpg"
+                cutout="/tools/background-remover/home-cutout.png"
+                width={720}
+                height={960}
+              />
+            </div>
+          </div>
+        </section>
         <ScrollJourney lang={lang} />
         <section
           data-scroll-scene

@@ -5,6 +5,7 @@ export type PageId =
   | 'splitter'
   | 'videoLogo'
   | 'imageCropper'
+  | 'backgroundRemover'
   | 'speechToText'
   | 'audioTranscriber'
   | 'videoSubtitles'

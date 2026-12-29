@@ -137,8 +137,8 @@ export function PreviewLab({ studio, lang, notify }: { studio: PaletteStudio; la
   };
   const swap = () => setSettings((current) => ({ ...current, template: current.compareTemplate, compareTemplate: current.template, mode: current.compareMode, compareMode: current.mode }));
 
-  return <section className="preview-lab section-shell" id="preview" aria-labelledby="preview-lab-title">
-    <div className="section-heading-row preview-lab-heading"><div><span className="section-kicker">{t.previewLabEyebrow}</span><h2 id="preview-lab-title">{t.previewLabTitle}</h2><p>{t.previewLabDescription}</p></div><a className="pf-button secondary preview-page-link" href={fullPreviewHref}><Monitor size={15} />{t.openPreviewPage}</a></div>
+  return <section className="preview-lab pf-section-shell" id="preview" aria-labelledby="preview-lab-title">
+    <div className="pf-section-heading-row preview-lab-heading"><div><span className="pf-section-kicker">{t.previewLabEyebrow}</span><h2 id="preview-lab-title">{t.previewLabTitle}</h2><p>{t.previewLabDescription}</p></div><a className="pf-button secondary preview-page-link" href={fullPreviewHref}><Monitor size={15} />{t.openPreviewPage}</a></div>
     <TemplateGallery lang={lang} palette={studio.palette} selected={settings.template} onSelect={(template) => update("template", template)} />
     <div className="preview-lab-panel">
       <div className="preview-lab-toolbar">

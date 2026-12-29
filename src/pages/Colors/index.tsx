@@ -9,6 +9,7 @@ import { PaletteBuilder } from "./components/PaletteBuilder";
 import { ContrastLab } from "./components/ContrastLab";
 import { PaletteExport } from "./components/PaletteExport";
 import { WebsitePreview } from "./components/WebsitePreview";
+import { PortfolioSection } from "./components/PortfolioSection";
 import { SavedPalettes } from "./components/SavedPalettes";
 import { PaletteTemplates } from "./components/PaletteTemplates";
 
@@ -58,6 +59,7 @@ export default function ColorsPage() {
         <PaletteTemplates studio={studio} lang={lang} notify={notify} />
         <ContrastLab studio={studio} lang={lang} />
         <WebsitePreview studio={studio} lang={lang} />
+        <PortfolioSection studio={studio} lang={lang} theme={theme} notify={notify} />
         <SavedPalettes studio={studio} lang={lang} notify={notify} />
         <PaletteExport studio={studio} lang={lang} notify={notify} />
       </main>

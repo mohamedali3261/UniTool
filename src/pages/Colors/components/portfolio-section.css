@@ -1,0 +1,8 @@
+/* The portfolio inside the Color Studio: fit as a normal page section
+   instead of a full-viewport page. */
+.pf-embedded {
+  min-height: 0;
+  border-top: 1px solid var(--pf-border);
+  padding-block: 56px;
+  overflow: visible;
+}

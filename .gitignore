@@ -20,3 +20,6 @@ coverage/
 
 # Regenerated from installed dependencies and PDF Studio OCR assets
 /public/pdf-studio/vendor/
+
+# Local copy of the background-removal model (large; served from CDN in production)
+/public/bg-model/
