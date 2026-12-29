@@ -168,7 +168,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   const showResult = hasResult && phase === 'ready';
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
       <div className="flex items-center gap-3 px-3 py-2 border-b border-white/[0.06] bg-[#0F1115]/50 shrink-0 sm:px-4 sm:py-3">
         <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
           <Eraser size={15} className="text-white" />
@@ -189,8 +189,8 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void loadFile(f); }} />
       </div>
 
-      <div className="flex flex-1 overflow-hidden flex-col lg:flex-row">
-        <main className="flex-1 min-w-0 overflow-y-auto settings-scroll p-3 sm:p-5">
+      <div className="flex flex-1 min-h-0 flex-col lg:flex-row lg:overflow-hidden">
+        <main className="flex-none lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto settings-scroll p-3 sm:p-5">
           {!file ? (
             <div className="space-y-5">
               <label
@@ -236,7 +236,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
           {error && <div role="alert" className="mt-3 p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-[10px] font-semibold text-red-700 dark:text-red-200" style={{ color: 'var(--tools-ink, #7f1d1d)' }}>{error}</div>}
         </main>
 
-        <aside className="w-full lg:w-80 shrink-0 bg-[#14171C] border-t lg:border-t-0 lg:border-s border-[#2D3139] overflow-y-auto settings-scroll p-4 space-y-5">
+        <aside className="w-full lg:w-80 shrink-0 bg-[#14171C] border-t lg:border-t-0 lg:border-s border-[#2D3139] lg:overflow-y-auto settings-scroll p-4 space-y-5">
           <Controls
             ar={ar}
             hasImage={!!file}
