@@ -150,7 +150,7 @@ export function Stage({
         bg === 'transparent' && ready ? 'bgr-checker' : 'bg-[#0F1115]',
         ready && !brushOn ? 'cursor-ew-resize' : '',
       )}
-      style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, calc(72vh * ${width} / ${height}))` }}
+      style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, calc(84vh * ${width} / ${height}))` }}
     >
       {/* Original, on the left of the divider. Blurred while processing. */}
       <img

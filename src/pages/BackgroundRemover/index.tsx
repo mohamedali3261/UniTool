@@ -451,15 +451,16 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
                 </div>
               ))}
               {canAdd && (
-                <button type="button" onClick={() => inputRef.current?.click()} aria-label={ar ? 'إضافة صورة' : 'Add image'}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-dashed border-[#2D3139] text-gray-500 hover:border-emerald-500/50 hover:text-emerald-300 flex items-center justify-center">
-                  <Plus size={18} />
+                <button type="button" onClick={() => inputRef.current?.click()}
+                  className="h-16 sm:h-20 px-4 rounded-xl border-2 border-dashed border-emerald-500/40 bg-emerald-500/5 text-xs font-semibold text-emerald-200 hover:border-emerald-400 hover:bg-emerald-500/10 flex items-center gap-2">
+                  <Plus size={16} />
+                  {ar ? `إضافة صور (${items.length}/${MAX_ITEMS})` : `Add images (${items.length}/${MAX_ITEMS})`}
                 </button>
               )}
             </div>
 
             {selected && (
-              <div className="w-full max-w-4xl mx-auto">
+              <div className="w-full max-w-6xl mx-auto">
                 <Stage
                   ar={ar}
                   srcUrl={selected.url}
