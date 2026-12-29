@@ -88,7 +88,7 @@ test('fitWithin leaves small images untouched', () => {
   assert.deepEqual(fitWithin(1200, 800, 4096, 16_000_000), { w: 1200, h: 800, scaled: false });
 });
 
-import { guidedAlpha, luminance } from '../utils/alpha';
+import { guidedAlpha, luminance, keepLargestComponents } from '../utils/alpha';
 
 test('guided filter snaps a misaligned mask edge to the photo edge', () => {
   const w = 16, h = 16;
@@ -117,4 +117,14 @@ test('guided filter leaves flat interior and far background unchanged', () => {
   const out = guidedAlpha(mask, g, w, h, { radius: 2 });
   assert.equal(out[0], 0);
   assert.equal(out[20 * w + 20], 255);
+});
+
+test('stray specks are removed while the main subject stays', () => {
+  const w = 40, h = 40;
+  const m = new Uint8ClampedArray(w * h);
+  for (let y = 10; y < 30; y++) for (let x = 10; x < 30; x++) m[y * w + x] = 255; // main body
+  m[2 * w + 2] = 255; m[2 * w + 3] = 255; m[3 * w + 2] = 255; // 3-pixel speck
+  const out = keepLargestComponents(m, w, h);
+  assert.equal(out[2 * w + 2], 0, 'speck removed');
+  assert.equal(out[20 * w + 20], 255, 'body kept');
 });

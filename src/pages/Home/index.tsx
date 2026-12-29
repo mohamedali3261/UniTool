@@ -32,7 +32,7 @@ import {
   ToolsArt,
 } from "./components/Artwork";
 import { ToolDirectory } from "./components/ToolDirectory";
-import { BgShowcase } from "../../components/BgShowcase";
+import { BeforeAfter } from "../../components/BeforeAfter";
 import { BrandLogo } from '../../components/BrandLogo';
 function stored(key: string) {
   try {
@@ -252,7 +252,13 @@ export default function HomePage() {
                 <ArrowUpLeft size={18} />
               </a>
             </div>
-            <BgShowcase lang={lang === "ar" ? "ar" : "en"} />
+            <BeforeAfter
+              lang={lang === "ar" ? "ar" : "en"}
+              original="/tools/background-remover/home-original.jpg"
+              cutout="/tools/background-remover/home-cutout.png"
+              width={720}
+              height={960}
+            />
           </div>
         </section>
         <ScrollJourney lang={lang} />

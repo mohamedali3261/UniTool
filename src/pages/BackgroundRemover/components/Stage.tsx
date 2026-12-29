@@ -1,5 +1,4 @@
 import { useEffect, useRef, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
-import { Loader2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import type { BgChoice } from './Toolbar';
 import { applyAlpha } from '../utils/alpha';
@@ -14,6 +13,7 @@ interface StageProps {
   ready: boolean;
   decoded: Decoded | null;
   alpha: Uint8ClampedArray | null;
+  version: number;
   showMask: boolean;
   busy: boolean;
   width: number;
@@ -34,11 +34,12 @@ interface StageProps {
  * and strokes paint on it in image pixels.
  */
 export function Stage({
-  ar, srcUrl, ready, decoded, alpha, showMask, busy, width, height, bg, compare, onCompare, brush, canvasRef,
+  ar, srcUrl, ready, decoded, alpha, version, showMask, busy, width, height, bg, compare, onCompare, brush, canvasRef,
   onBeginStroke, onStamp,
 }: StageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const offRef = useRef<HTMLCanvasElement | null>(null);
+  const outRef = useRef<ImageData | null>(null);
 
   // Compose the cut-out: photo pixels with the refined mask, over the chosen background.
   useEffect(() => {
@@ -48,8 +49,9 @@ export function Stage({
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     if (!offRef.current) offRef.current = document.createElement('canvas');
     const off = offRef.current;
-    if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
-    const out = new ImageData(w, h);
+    if (off.width !== w || off.height !== h) { off.width = w; off.height = h; outRef.current = null; }
+    if (!outRef.current || outRef.current.width !== w || outRef.current.height !== h) outRef.current = new ImageData(w, h);
+    const out = outRef.current;
     if (showMask) {
       // Mask view: the alpha as grey on black, to check edges precisely.
       for (let i = 0, p = 0; i < alpha.length; i++, p += 4) {
@@ -68,7 +70,7 @@ export function Stage({
       ctx.fillRect(0, 0, w, h);
     }
     ctx.drawImage(off, 0, 0);
-  }, [alpha, decoded, bg, canvasRef, showMask]);
+  }, [alpha, version, decoded, bg, canvasRef, showMask]);
   const strokingRef = useRef(false);
   const draggingDivider = useRef(false);
   const lastRef = useRef<{ x: number; y: number } | null>(null);
@@ -188,10 +190,8 @@ export function Stage({
       )}
 
       {busy && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/10">
-          <span className="w-10 h-10 rounded-full bg-[#0F1115]/80 flex items-center justify-center shadow-lg">
-            <Loader2 size={18} className="text-emerald-300 animate-spin" />
-          </span>
+        <div className="bgr-sweep-wrap" aria-hidden="true">
+          <span className="bgr-sweep" />
         </div>
       )}
     </div>

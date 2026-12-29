@@ -221,6 +221,43 @@ export function guidedAlpha(
   return out;
 }
 
+/**
+ * Removes stray specks: connected foreground blobs (alpha >= 128, 4-connected)
+ * whose area is below `minFraction` of the largest blob are set to transparent.
+ * Large parts of the subject stay even if they are not joined to the main body.
+ */
+export function keepLargestComponents(mask: Uint8ClampedArray, w: number, h: number, minFraction = 0.005): Uint8ClampedArray {
+  const n = w * h;
+  const label = new Int32Array(n);
+  const queue = new Int32Array(n);
+  const sizes: number[] = [0];
+  for (let start = 0; start < n; start++) {
+    if (mask[start] < 128 || label[start] !== 0) continue;
+    const id = sizes.length;
+    let head = 0, tail = 0, count = 0;
+    queue[tail++] = start;
+    label[start] = id;
+    while (head < tail) {
+      const i = queue[head++];
+      count++;
+      const x = i % w, y = (i - x) / w;
+      if (x > 0 && mask[i - 1] >= 128 && label[i - 1] === 0) { label[i - 1] = id; queue[tail++] = i - 1; }
+      if (x < w - 1 && mask[i + 1] >= 128 && label[i + 1] === 0) { label[i + 1] = id; queue[tail++] = i + 1; }
+      if (y > 0 && mask[i - w] >= 128 && label[i - w] === 0) { label[i - w] = id; queue[tail++] = i - w; }
+      if (y < h - 1 && mask[i + w] >= 128 && label[i + w] === 0) { label[i + w] = id; queue[tail++] = i + w; }
+    }
+    sizes.push(count);
+  }
+  const largest = Math.max(0, ...sizes);
+  const minSize = Math.max(32, Math.round(largest * minFraction));
+  const out = Uint8ClampedArray.from(mask);
+  for (let i = 0; i < n; i++) {
+    const id = label[i];
+    if (id !== 0 && sizes[id] < minSize) out[i] = 0;
+  }
+  return out;
+}
+
 function clamp(v: number, lo: number, hi: number) {
   return v < lo ? lo : v > hi ? hi : v;
 }

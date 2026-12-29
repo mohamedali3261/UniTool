@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Eraser, Upload } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { downloadBlob } from '../../utils/download';
-import { brushStamp, cleanAlpha, guidedAlpha, luminance } from './utils/alpha';
+import { brushStamp, cleanAlpha, guidedAlpha, keepLargestComponents, luminance } from './utils/alpha';
 import { decodeImage, segment, canvasToBlob, type Decoded } from './utils/remove';
 import { Stage, type BrushMode } from './components/Stage';
+import { ScanStatus } from './components/ScanStatus';
 import { Toolbar, type BgChoice, type BrushTool } from './components/Toolbar';
 import { BgShowcase } from '../../components/BgShowcase';
 
@@ -47,29 +48,29 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
   const busy = phase === 'decoding' || phase === 'processing';
   const ready = phase === 'ready';
 
-  // Photo luminance is the guide for edge snapping. Computed once per image.
-  const guide = useMemo(() => {
-    if (!decoded) return null;
-    return luminance(decoded.data.data, decoded.data.width, decoded.data.height);
-  }, [decoded]);
-
-  // Refined alpha: edges snapped to the photo, then halo cleanup. Brush strokes
-  // are included because the edited mask is the input.
-  const alpha = useMemo(() => {
-    if (!edited || !decoded || !guide) return null;
-    const { width: w, height: h } = decoded.data;
-    return cleanAlpha(guidedAlpha(edited, guide, w, h), HALO_CLEANUP);
-    // editVersion is a signal: the edited array is mutated in place.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [edited, editVersion, decoded, guide]);
+  // `edited` is the refined mask plus brush strokes. It is the only thing the
+  // stage draws, so strokes never re-run the edge filter.
+  const alpha = edited;
+  const rafRef = useRef(0);
+  /** Batches brush updates to one redraw per animation frame. */
+  const scheduleRender = () => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => { rafRef.current = 0; setEditVersion(v => v + 1); });
+  };
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
 
   useEffect(() => () => { if (srcUrl) URL.revokeObjectURL(srcUrl); }, [srcUrl]);
 
   const runSegmentation = async (d: Decoded) => {
     setPhase('processing');
-    const alphaBase = await segment(d.png, d.data.width, d.data.height, MODEL, () => { /* progress is not shown */ });
-    setBase(alphaBase);
-    setEdited(Uint8ClampedArray.from(alphaBase));
+    const { width: w, height: h } = d.data;
+    const raw = await segment(d.png, w, h, MODEL, () => { /* progress is not shown */ });
+    // Let the status line paint before the heavy edge pass.
+    await new Promise(r => setTimeout(r, 0));
+    const guide = luminance(d.data.data, w, h);
+    const refined = keepLargestComponents(cleanAlpha(guidedAlpha(raw, guide, w, h), HALO_CLEANUP), w, h);
+    setBase(refined);
+    setEdited(Uint8ClampedArray.from(refined));
     setEditVersion(v => v + 1);
     setHistory([]);
     setRedoStack([]);
@@ -174,7 +175,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
       const t = i / n;
       brushStamp(edited, base, w, h, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, radius, mode, 0.6);
     }
-    setEditVersion(v => v + 1);
+    scheduleRender();
   };
 
   const download = async () => {
@@ -253,6 +254,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
                 ready={ready}
                 decoded={decoded}
                 alpha={alpha}
+                version={editVersion}
                 showMask={showMask}
                 busy={busy}
                 width={decoded?.data.width ?? 4}
@@ -266,6 +268,7 @@ export function BackgroundRemover({ lang }: BgRemoverProps) {
                 onStamp={stamp}
               />
             </div>
+            {busy && <ScanStatus ar={ar} />}
             {ready && (
               <p className="text-center text-[10px] text-gray-500">
                 {brush !== 'off'
